@@ -1,4 +1,5 @@
 import { CachedMetadata, getAllTags, Notice, parseFrontMatterAliases, Platform, Plugin, TAbstractFile, TFile } from "obsidian";
+import { AgentLink } from "./agent";
 import { Engine, NoteInput } from "./engine/engine";
 import { t } from "./i18n";
 import { ALL, allProfile, findProfile, Profile, readProfiles } from "./profiles";
@@ -34,6 +35,8 @@ export default class GistWisePlugin extends Plugin {
 	history = new QueryHistory([], 0);
 	panel: SearchPanel | null = null;
 	highlighter: NoteHighlighter | null = null;
+	/** The command line tool for AI agents, put next to the plugin on request. */
+	readonly agent = new AgentLink(this);
 	/** The search fields on screen (the panel, a search window), told when the profile changes. */
 	readonly views = new Set<SearchView>();
 	/** The profile chosen on this device; "All" until another is picked. */
@@ -59,6 +62,7 @@ export default class GistWisePlugin extends Plugin {
 
 		this.app.workspace.onLayoutReady(() => {
 			this.updatePanel();
+			void this.agent.check();
 			void this.buildIndex().then(() => this.panel?.refresh());
 			this.registerEvent(this.app.metadataCache.on("changed", (file, data, cache) => this.indexFile(file, data, cache)));
 			this.registerEvent(this.app.vault.on("delete", (file) => this.forget(file)));

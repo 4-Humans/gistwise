@@ -1,4 +1,5 @@
 import { App, Notice, PluginSettingTab, Setting, SettingDefinitionItem, SettingPage } from "obsidian";
+import type { AgentFile } from "./agent";
 import { DEFAULT_WEIGHTS, Field, FIELDS, Granularity, Weights } from "./engine/engine";
 import { Strings, t } from "./i18n";
 import type GistWisePlugin from "./main";
@@ -142,6 +143,7 @@ export class GistWiseSettingTab extends PluginSettingTab {
 					},
 				],
 			},
+			...this.agentGroup(),
 			{
 				type: "group",
 				heading: s.index,
@@ -153,6 +155,42 @@ export class GistWiseSettingTab extends PluginSettingTab {
 							void this.plugin.buildIndex(true).then(() => this.update());
 						},
 					},
+				],
+			},
+		];
+	}
+
+	/** Connecting an AI agent: only on a computer, where agents run. Rows that need the tool show once it is in place. */
+	private agentGroup(): SettingDefinitionItem[] {
+		const s = t();
+		const link = this.plugin.agent;
+		if (!link.available) return [];
+		const ready = () => link.ready;
+		const copy = (text: string) => () => void navigator.clipboard.writeText(text).then(() => new Notice(s.agentCopied));
+		const write = (name: AgentFile) => () =>
+			void link.addTo(name, s.agentLang).then(() => {
+				new Notice(s.agentDone(name));
+				this.update();
+			});
+		return [
+			{
+				type: "group",
+				heading: s.agents,
+				items: [
+					{
+						name: s.agentConnect,
+						desc: link.ready ? s.agentConnected(link.fullPath) : s.agentConnectDesc,
+						aliases: ["Claude Code", "Codex", "MCP", "CLI"],
+						action: () =>
+							void link.install().then(() => {
+								new Notice(s.agentInstalled);
+								this.update();
+							}),
+					},
+					{ name: s.agentClaude, desc: link.written.has("CLAUDE.md") ? s.agentWritten("CLAUDE.md") : s.agentClaudeDesc, visible: ready, action: write("CLAUDE.md") },
+					{ name: s.agentAgents, desc: link.written.has("AGENTS.md") ? s.agentWritten("AGENTS.md") : s.agentAgentsDesc, visible: ready, action: write("AGENTS.md") },
+					{ name: s.agentCopy, desc: s.agentCopyDesc, visible: ready, action: () => copy(link.instructions(s.agentLang))() },
+					{ name: s.agentMcp, desc: s.agentMcpDesc, visible: ready, action: () => copy(link.mcpConfig())() },
 				],
 			},
 		];
