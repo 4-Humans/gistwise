@@ -1,0 +1,90 @@
+import assert from "node:assert/strict";
+import { QueryHistory, placeBox, anchorOf, readAnchor, ALL, allProfile, findProfile, makeProfile, parseTags, readProfiles, searchOptions, uniqueName, EMPHASIS } from "./ui.bundle.mjs";
+
+let saved = null;
+const h = new QueryHistory(["b", "a", "b", "", 5], 3, (x) => (saved = [...x]));
+assert.deepEqual([...h.list], ["b", "a"], "cleans repeats, empties and non-strings");
+h.push("  c ");
+assert.deepEqual(saved, ["c", "b", "a"]);
+h.push("a");
+assert.deepEqual([...h.list], ["a", "c", "b"], "a repeat moves to the front");
+h.push("d");
+assert.deepEqual([...h.list], ["d", "a", "c"], "keeps at most max");
+
+// Back and forward like a browser, the typed text comes back at the end.
+assert.equal(h.canForward, false);
+assert.equal(h.back("typed"), "d");
+assert.equal(h.back("ignored"), "a");
+assert.equal(h.back(""), "c");
+assert.equal(h.canBack, false);
+assert.equal(h.back(""), null);
+assert.equal(h.forward(), "a");
+assert.equal(h.forward(), "d");
+assert.equal(h.forward(), "typed");
+assert.equal(h.canForward, false);
+h.back("x");
+h.typed();
+assert.equal(h.canForward, false, "typing starts again from the field");
+
+const old = h.clear();
+assert.deepEqual(old, ["d", "a", "c"]);
+assert.equal(h.size, 0);
+assert.deepEqual(saved, []);
+h.push("e");
+h.restore(old);
+assert.deepEqual([...h.list], ["d", "a", "c"], "restore puts the old ones back first, within max");
+h.setMax(0);
+assert.equal(h.size, 0, "switched off keeps nothing");
+h.push("f");
+assert.equal(h.size, 0);
+
+// Placement.
+const view = { w: 1600, h: 900 };
+let b = placeBox({ cx: 0.5, top: 0.1 }, 360, 48, view);
+assert.deepEqual(b, { left: 620, top: 90, room: 802 });
+b = placeBox({ cx: 0.99, top: 0.99 }, 760, 48, view);
+assert.equal(b.left, 1600 - 760 - 8, "kept inside on the right");
+assert.equal(b.top, 900 - 48 - 8, "the field stays in reach at the bottom");
+b = placeBox({ cx: 0, top: 0 }, 360, 48, view);
+assert.equal(b.left, 8);
+b = placeBox({ cx: 0.5, top: 0 }, 2000, 48, view);
+assert.equal(b.left, 8, "wider than the window: from the left margin");
+const a = anchorOf(620, 90, 360, view);
+assert.deepEqual(a, { cx: 0.5, top: 0.1 });
+// The same middle when the width changes: the panel grows to both sides.
+assert.equal(placeBox(a, 760, 48, view).left, 420);
+assert.equal(readAnchor(null), null);
+assert.equal(readAnchor({ cx: "1", top: 0 }), null);
+assert.deepEqual(readAnchor({ cx: 2, top: -1 }), { cx: 1, top: 0 });
+
+// Profiles: what reaches the engine, names, finding by name, reading saved data.
+{
+	const base = { granularity: "note", limit: 50, fuzzy: true, layout: true, exclude: ["Архив"], weights: { title: 5, alias: 4, heading: 3, tag: 3, prop: 2, path: 1, body: 1 } };
+	const all = allProfile(base, "Всё");
+	assert.equal(all.id, ALL);
+	let o = searchOptions(all, base);
+	assert.deepEqual([o.include, o.tags, o.exclude], [[], [], ["архив"]]);
+	const p = makeProfile([], { ...all, scope: "only", folders: ["Проекты/", "Работа/Клиенты"], tags: ["#Новости"], emphasis: "titles", granularity: "section" }, "Проекты", "Всё");
+	o = searchOptions(p, base);
+	assert.deepEqual(o.include, ["проекты", "работа/клиенты"]);
+	assert.deepEqual(o.tags, ["новости"]);
+	assert.deepEqual(o.exclude, ["архив"], "folders left out in the settings stay out");
+	assert.equal(o.weights.title, EMPHASIS.titles.title);
+	assert.equal(o.granularity, "section");
+	const ex = searchOptions({ ...p, scope: "except" }, base);
+	assert.deepEqual([ex.include, ex.exclude], [[], ["архив", "проекты", "работа/клиенты"]]);
+	assert.notEqual(p.id, ALL);
+	assert.equal(uniqueName([p], "проекты", "Всё"), "проекты 2");
+	assert.equal(uniqueName([p], "Всё", "Всё"), "Всё 2");
+	assert.equal(findProfile([all, p], "ПРОЕКТЫ"), p);
+	assert.equal(findProfile([all, p], p.id), p);
+	assert.deepEqual(parseTags("#a, b  #a\n#c/d"), ["a", "b", "c/d"]);
+	const read = readProfiles([{ id: "all", name: " X ", scope: "nope", limit: 9999, weights: { title: "x", body: 3 } }, { name: "" }, 5, { id: "q", name: "Y", tags: ["#t"] }], base);
+	assert.equal(read.length, 2, "broken entries without a name are dropped");
+	assert.notEqual(read[0].id, "all", "the id of All is never taken");
+	assert.deepEqual([read[0].name, read[0].scope, read[0].limit, read[0].weights.title, read[0].weights.body], ["X", "all", 500, 5, 3]);
+	assert.deepEqual(read[1].tags, ["t"]);
+	assert.deepEqual(readProfiles(null, base), []);
+}
+
+console.log("ui tests passed");
