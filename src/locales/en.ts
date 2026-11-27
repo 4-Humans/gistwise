@@ -153,6 +153,24 @@ export const en = {
 	partFlip: "Click: the other way round (with ↔ without)",
 	partWordTip: "Results without this word",
 	partRemove: "Take out of the query",
+	agents: "AI agents",
+	agentLang: "en",
+	agentConnect: "Connect an AI agent",
+	agentConnectDesc:
+		"Lets Claude Code, Codex and other agents search this vault the way you do here, reading only what they need. Puts a small tool next to the plugin, inside this vault. Needs Node.js 18 or newer on this computer. Nothing is downloaded.",
+	agentConnected: (path: string) => `Connected. The tool is at ${path} and is updated with the plugin. Now tell your agent about it with one of the rows below.`,
+	agentInstalled: "The tool is in place. Now add the instructions for your agent.",
+	agentClaude: "Add to CLAUDE.md",
+	agentClaudeDesc: "For Claude Code. Writes a short GistWise section into CLAUDE.md at the top of the vault. The rest of the file stays as it is.",
+	agentAgents: "Add to AGENTS.md",
+	agentAgentsDesc: "For Codex, Cursor and other agents that read AGENTS.md. The rest of the file stays as it is.",
+	agentWritten: (name: string) => `The section is already in ${name}. Choose this again to update it.`,
+	agentDone: (name: string) => `GistWise section written to ${name}.`,
+	agentCopy: "Copy the instructions",
+	agentCopyDesc: "To paste them into the agent's own settings or into a chat.",
+	agentMcp: "Copy the MCP connection",
+	agentMcpDesc: "For apps that connect tools over MCP, such as Claude Desktop or Cursor: paste it into the app's MCP settings.",
+	agentCopied: "Copied.",
 };
 
 export type Strings = typeof en;
