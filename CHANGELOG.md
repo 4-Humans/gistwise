@@ -2,6 +2,11 @@
 
 All notable changes to GistWise. Versions follow [Semantic Versioning](https://semver.org/).
 
+## 1.0.1 (2026-11-28)
+
+- AI agents: **Show the instructions and the MCP connection** opens both texts in a window, ready to copy. The plugin no longer touches the clipboard.
+- The command line tool is no longer attached to releases as a separate file: it comes inside the plugin, and **Connect an AI agent** puts it in place.
+
 ## 1.0.0 (2026-11-28)
 
 First stable version: everything planned for 1.0 is in.
@@ -16,7 +21,7 @@ First stable version: everything planned for 1.0 is in.
 - The command line tool finds the vault it sits in, follows a renamed config folder and skips hidden folders. Its MCP server is now built in, with no outside libraries. It needs Node.js 20.16 or newer.
 - A search by a condition alone, such as a tag or a property, in a note that opens with a heading points to that first section instead of an empty line range.
 - The command line tool and the MCP server know the new conditions; their saved index is rebuilt once.
-- Releases are built and signed by GitHub Actions; the command line tool is attached to every release as `gistwise.mjs`.
+- Releases are built and signed by GitHub Actions.
 - The README explains installing, the query syntax, and what GistWise keeps where.
 
 ## 0.6.0 (2026-11-28)

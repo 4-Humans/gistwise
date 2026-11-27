@@ -887,3 +887,20 @@
 	font-size: var(--font-ui-smaller);
 	white-space: nowrap;
 }
+
+/* The window with the texts for an AI agent: read-only text, selected at a click. */
+.gistwise-agent-block + .gistwise-agent-block {
+	margin-top: var(--size-4-4);
+}
+.gistwise-agent-block h4 {
+	margin: 0 0 var(--size-2-2);
+}
+.gistwise-agent-block p {
+	margin: 0 0 var(--size-4-2);
+}
+.gistwise-agent-text {
+	width: 100%;
+	resize: vertical;
+	font-family: var(--font-monospace);
+	font-size: var(--font-ui-smaller);
+}
