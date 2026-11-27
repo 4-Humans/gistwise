@@ -6,6 +6,7 @@ All notable changes to GistWise. Versions follow [Semantic Versioning](https://s
 
 First stable version: everything planned for 1.0 is in.
 
+- Needs Obsidian 1.13 or newer. The settings are declared, so they show up in the app's settings search; the older hand-built settings tab is gone.
 - Query builder: buttons add a folder, tag, property (with its values), note name, a note the results link to, a phrase or a word to leave out, chosen from lists of what the vault holds. The conditions in the query show as chips: a click turns one around, the cross takes it out.
 - A minus before any condition leaves it out: `-path:Archive`, `-tag:#old`, `-[status:done]`, `-file:draft`, `-link:Note`. A condition with a minus alone is a search too (all notes outside the archive).
 - `link:Note` finds the notes that link to a note, in the text or in properties.

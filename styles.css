@@ -164,8 +164,11 @@
 	position: absolute;
 	width: 1px;
 	height: 1px;
+	margin: -1px;
+	padding: 0;
+	border: 0;
 	overflow: hidden;
-	clip-path: inset(50%);
+	opacity: 0;
 	white-space: nowrap;
 }
 
@@ -642,16 +645,6 @@
 .gistwise-more-icon svg {
 	width: 14px;
 	height: 14px;
-}
-
-/* Older Obsidian: the unfolded settings of one profile. */
-.gistwise-profile-edit {
-	margin: 0 0 var(--size-4-4) var(--size-4-6);
-	padding-left: var(--size-4-3);
-	border-left: 2px solid var(--background-modifier-border);
-}
-.gistwise-profiles-empty {
-	padding-bottom: var(--size-4-3);
 }
 
 /* ── Search in the side panel, with a preview (0.6.0) ──────────────────── */
