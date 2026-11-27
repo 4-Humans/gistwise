@@ -157,7 +157,7 @@ export const en = {
 	agentLang: "en",
 	agentConnect: "Connect an AI agent",
 	agentConnectDesc:
-		"Lets Claude Code, Codex and other agents search this vault the way you do here, reading only what they need. Puts a small tool next to the plugin, inside this vault. Needs Node.js 18 or newer on this computer. Nothing is downloaded.",
+		"Lets Claude Code, Codex and other agents search this vault the way you do here, reading only what they need. Puts a small tool next to the plugin, inside this vault. Needs Node.js 20.16 or newer on this computer. Nothing is downloaded.",
 	agentConnected: (path: string) => `Connected. The tool is at ${path} and is updated with the plugin. Now tell your agent about it with one of the rows below.`,
 	agentInstalled: "The tool is in place. Now add the instructions for your agent.",
 	agentClaude: "Add to CLAUDE.md",
