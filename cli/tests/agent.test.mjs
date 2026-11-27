@@ -2,7 +2,9 @@ import assert from "node:assert/strict";
 import { mkdtempSync, mkdirSync, writeFileSync, utimesSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { DiskVault, noteFromText, searchAnswer, readAnswer, outlineAnswer, profilesAnswer, estimateTokens } from "./agent.bundle.mjs";
+import { spawnSync } from "node:child_process";
+import { existsSync } from "node:fs";
+import { DiskVault, noteFromText, searchAnswer, readAnswer, outlineAnswer, profilesAnswer, estimateTokens, handle, mcpTools, agentInstructions, withAgentSection, AGENT_START, AGENT_END } from "./agent.bundle.mjs";
 
 // Properties, aliases and tags read straight from the file.
 const n = noteFromText("Проекты/Ошейник.md", "---\naliases: [Collar]\ntags:\n  - pets\nstatus: draft\ndate: 2026-11-27\n---\n# Ошейник\nТекст #gps и `#нет` тут.\n```\n#код\n```\n");
@@ -88,5 +90,51 @@ const outside = searchAnswer(pv, { query: "ошейник", profile: "Без в�
 assert.match(outside, /Главная\.md/);
 assert.doesNotMatch(outside, /wiki\//);
 assert.match(searchAnswer(pv, { query: "ошейник", profile: "нет такого" }), /^No profile "нет такого"\. Profiles/);
+
+// The section for CLAUDE.md / AGENTS.md: added at the end, replaced in place, the person's own text kept.
+const sec = agentInstructions('node "/v/.obsidian/plugins/gistwise/gistwise.mjs"', "en");
+assert.doesNotMatch(sec, /--vault/, "the tool finds its own vault");
+assert.match(agentInstructions("node x", "ru", "/v"), /search "слова" --vault "\/v"/);
+assert.equal(withAgentSection("", "A"), `${AGENT_START}\nA\n${AGENT_END}\n`);
+const mine = "# My rules\nBe brief.\n";
+const once = withAgentSection(mine, "A");
+assert.ok(once.startsWith("# My rules\nBe brief.\n\n" + AGENT_START));
+const twice = withAgentSection(once + "\nMore of mine.\n", "B");
+assert.equal(twice.split(AGENT_START).length, 2, "one section only");
+assert.match(twice, /\nB\n/);
+assert.doesNotMatch(twice, /\nA\n/);
+assert.match(twice, /More of mine\./);
+
+// MCP: the handshake, the tool list and a call, answered as the protocol asks.
+const tl = mcpTools(pv);
+const call = (m) => handle(pv, "1.0.0", tl, { jsonrpc: "2.0", ...m });
+assert.equal(call({ id: 1, method: "initialize", params: { protocolVersion: "2025-06-18" } }).result.protocolVersion, "2025-06-18");
+assert.equal(call({ id: 2, method: "initialize", params: { protocolVersion: "1999-01-01" } }).result.protocolVersion, "2025-11-25");
+assert.equal(call({ method: "notifications/initialized" }), null, "notifications get no reply");
+assert.deepEqual(call({ id: 3, method: "tools/list" }).result.tools.map((t) => t.name), ["search", "profiles", "read", "outline"]);
+const hit = call({ id: 4, method: "tools/call", params: { name: "search", arguments: { query: "ошейник", profile: "вики" } } });
+assert.equal(hit.id, 4);
+assert.match(hit.result.content[0].text, /wiki\/Ошейник\.md/);
+assert.equal(call({ id: 5, method: "tools/call", params: { name: "read", arguments: {} } }).error.code, -32602);
+assert.equal(call({ id: 6, method: "tools/call", params: { name: "nope", arguments: {} } }).error.code, -32602);
+assert.equal(call({ id: 7, method: "nope" }).error.code, -32601);
+assert.deepEqual(call({ id: 8, method: "ping" }).result, {});
+
+// The built tool over real stdio, as an agent runs it.
+const built = new URL("../dist/gistwise.mjs", import.meta.url);
+if (existsSync(built)) {
+	const lines = [
+		{ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-11-25", capabilities: {}, clientInfo: { name: "test", version: "0" } } },
+		{ jsonrpc: "2.0", method: "notifications/initialized" },
+		{ jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "outline", arguments: {} } },
+	];
+	const run = spawnSync(process.execPath, [built.pathname, "mcp", "--vault", root], { input: lines.map((l) => JSON.stringify(l)).join("\n") + "\nnot json\n", encoding: "utf8", timeout: 20000 });
+	assert.equal(run.status, 0, run.stderr);
+	const out = run.stdout.trim().split("\n").map((l) => JSON.parse(l));
+	assert.equal(out.length, 3);
+	assert.equal(out[0].result.serverInfo.name, "gistwise");
+	assert.match(out[1].result.content[0].text, /^Vault: 4 notes/);
+	assert.equal(out[2].error.code, -32700);
+}
 
 console.log("agent: ok");
