@@ -41,12 +41,12 @@ Either way, GistWise only reads your notes. It never changes them and never conn
 
 - Reads `.md` files in the vault. Never writes to the vault.
 - Keeps its index in the user's cache folder (`%LOCALAPPDATA%\gistwise` on Windows, `~/.cache/gistwise` elsewhere). `GISTWISE_CACHE` sets another folder, `--no-cache` turns it off.
-- Makes no network connections. The bundled file uses only Node's `fs`, `path`, `os`, `crypto`, `timers` and `process`, and has no other dependencies to install.
+- Makes no network connections. The bundled file uses only Node's `fs`, `path`, `os`, `crypto`, `timers`, `module` and `process`, and has no other dependencies to install.
 - Reads the GistWise plugin settings from `plugins/gistwise/data.json` in the vault's config folder (`.obsidian` unless renamed; `GISTWISE_CONFIG_DIR` names it), if present, to use the same weights, excluded folders and profiles. Hidden folders are skipped, as Obsidian does.
 
 ## Get it
 
-Get `gistwise.mjs` from the plugin's settings (above), or download it from the [latest release](https://github.com/4-Humans/gistwise/releases/latest), and run it with Node 18 or newer: `node gistwise.mjs search "words" --vault "path/to/vault"`. A build from source is at `dist/gistwise.mjs`.
+Get `gistwise.mjs` from the plugin's settings (above), or download it from the [latest release](https://github.com/4-Humans/gistwise/releases/latest), and run it with Node 20.16 or newer: `node gistwise.mjs search "words" --vault "path/to/vault"`. A build from source is at `dist/gistwise.mjs`.
 
 To build it yourself: run `npm ci` in the repository root and in `cli`, then `npm run build` and `npm test` in `cli`.
 
