@@ -1,8 +1,8 @@
-import { existsSync } from "node:fs";
-import { resolve } from "node:path";
+import { agentInstructions } from "../../src/agent-text";
 import { Granularity } from "../../src/engine/engine";
 import { outlineAnswer, profilesAnswer, readAnswer, searchAnswer } from "./answer";
 import { runMcp } from "./mcp";
+import { fs, path } from "./node";
 import { DiskVault } from "./vault";
 
 declare const GISTWISE_VERSION: string;
@@ -17,7 +17,7 @@ Usage:
   gistwise instructions [--lang ru]  Text to paste into CLAUDE.md or AGENTS.md
   gistwise mcp                       Optional: MCP server over stdio
 
-Vault: --vault <folder>, or GISTWISE_VAULT, or the current folder.\nThe index is kept in the user's cache folder (GISTWISE_CACHE to change, --no-cache to skip).
+Vault: --vault <folder>, or GISTWISE_VAULT, or the vault the tool sits in (when the plugin put it there), or the current folder.\nThe index is kept in the user's cache folder (GISTWISE_CACHE to change, --no-cache to skip).
 Budget is the most tokens an answer may take (default 1200, read 2400).`;
 
 /** Answers go to standard output, notes about the run to standard error (the MCP channel stays clean). */
@@ -29,26 +29,16 @@ function printErr(text: string): void {
 	process.stderr.write(text + "\n");
 }
 
-/** What to tell an agent so it searches with GistWise instead of reading whole notes. */
-function instructions(root: string, lang: string): string {
-	const run = `node "${process.argv[1] ?? "gistwise.mjs"}"`;
-	const v = `--vault "${root}"`;
-	if (lang === "ru") {
-		return `## Поиск по хранилищу (GistWise)
-Не читай заметки целиком и не ищи grep. Сначала ищи, потом читай только нужный раздел:
-- \`${run} search "слова" ${v}\` — пути, строки, размер в токенах и строки с совпадениями; формы слов и опечатки учитываются; \`--text\` добавляет текст.
-- \`${run} read "заметка" --heading "заголовок" ${v}\` — один раздел; \`--from N --to N\` — строки.
-- \`${run} outline "папка или заметка" ${v}\` — карта папок или заголовков с размерами.
-- \`${run} profiles ${v}\` — профили поиска из плагина; \`search ... --profile "имя"\` ищет только в его папках и метках.
-Запросы: "фраза", -слово, path:папка, tag:метка, link:заметка (ссылаются на неё), [свойство:значение]; минус перед условием исключает (-path:Архив), кавычки для пробелов (path:"Мои проекты"). Ответ не больше \`--budget\` токенов (по умолчанию 1200).`;
-	}
-	return `## Vault search (GistWise)
-Do not read whole notes or grep. Search first, then read only the section you need:
-- \`${run} search "words" ${v}\` — paths, line ranges, token sizes and matching lines; word forms and typos are handled; \`--text\` adds the text.
-- \`${run} read "note" --heading "heading" ${v}\` — one section; \`--from N --to N\` for lines.
-- \`${run} outline "folder or note" ${v}\` — map of folders or headings with sizes.
-- \`${run} profiles ${v}\` — search profiles made in the plugin; \`search ... --profile "name"\` looks only in its folders and tags.
-Query syntax: "phrase", -word, path:folder, tag:x, link:note (notes linking to it), [property:value]; a minus before a condition leaves it out (-path:Archive), quotes allow spaces (path:"My projects"). Answers stay within \`--budget\` tokens (default 1200).`;
+/**
+ * The vault the tool sits in, when the plugin put it into its own folder:
+ * <vault>/<config folder>/plugins/<plugin>/gistwise.mjs. Then no --vault is needed.
+ */
+function ownVault(): string | undefined {
+	const script = process.argv[1];
+	if (!script) return undefined;
+	const plugins = path.dirname(path.dirname(path.resolve(script)));
+	const config = path.dirname(plugins);
+	return path.basename(plugins) === "plugins" && path.basename(config).startsWith(".") ? path.dirname(config) : undefined;
 }
 
 function parse(argv: string[]): { pos: string[]; opt: Map<string, string | true> } {
@@ -74,12 +64,13 @@ async function main(): Promise<void> {
 		print(HELP);
 		return;
 	}
-	const root = resolve(String(opt.get("vault") ?? process.env.GISTWISE_VAULT ?? process.cwd()));
-	if (!existsSync(root)) throw new Error(`No such folder: ${root}`);
+	const own = ownVault();
+	const root = path.resolve(String(opt.get("vault") ?? process.env.GISTWISE_VAULT ?? own ?? process.cwd()));
+	if (!fs.existsSync(root)) throw new Error(`No such folder: ${root}`);
 	const num = (k: string): number | undefined => (opt.has(k) ? Number(opt.get(k)) : undefined);
 	const str = (k: string): string | undefined => (typeof opt.get(k) === "string" ? (opt.get(k) as string) : undefined);
 	if (cmd === "instructions") {
-		print(instructions(root, str("lang") ?? "en"));
+		print(agentInstructions(`node "${path.resolve(process.argv[1] ?? "gistwise.mjs")}"`, str("lang") ?? "en", own === root ? undefined : root));
 		return;
 	}
 	const vault = new DiskVault(root, 2000, opt.has("no-cache") ? null : undefined);

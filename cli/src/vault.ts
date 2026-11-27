@@ -1,15 +1,40 @@
-import { createHash } from "node:crypto";
-import { mkdirSync, readdirSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
-import { homedir } from "node:os";
-import { join, relative, sep } from "node:path";
 import { parse as parseYaml } from "yaml";
 import { DEFAULT_OPTIONS, DEFAULT_WEIGHTS, Engine, EngineState, NoteInput, SearchOptions } from "../../src/engine/engine";
 import { frontmatterLines } from "../../src/engine/markdown";
 import { BaseSearch, Profile, readProfiles } from "../../src/profiles";
 import { estimateTokens, fold } from "../../src/text/fold";
+import { crypto, fs, os, path as nodePath, timers } from "./node";
 
-/** Folders an agent never needs: app config, version control, trash, packages. */
-const SKIP_DIRS = new Set([".obsidian", ".git", ".trash", ".gistwise", "node_modules"]);
+/** Folders an agent never needs. Hidden ones (the app's config, version control, trash) are skipped too, as Obsidian does. */
+const SKIP_DIRS = new Set(["node_modules"]);
+
+/**
+ * Obsidian's config folder, which the person may have renamed: the hidden folder at the top
+ * of the vault that holds the plugin's settings. GISTWISE_CONFIG_DIR names it outright.
+ */
+export function configDir(root: string): string {
+	const set = process.env.GISTWISE_CONFIG_DIR;
+	if (set) return set;
+	let names: string[] = [];
+	try {
+		names = fs.readdirSync(root).filter((n) => n.startsWith("."));
+	} catch {
+		return "";
+	}
+	const has = (n: string, file: string): boolean => {
+		try {
+			return fs.statSync(nodePath.join(root, n, file)).isFile();
+		} catch {
+			return false;
+		}
+	};
+	return names.find((n) => has(n, nodePath.join("plugins", "gistwise", "data.json"))) ?? "";
+}
+
+/** The plugin's settings file, if the plugin is installed in this vault. */
+function pluginDataFile(root: string): string {
+	return nodePath.join(root, configDir(root), "plugins", "gistwise", "data.json");
+}
 const SKIP_PROPS = new Set(["aliases", "alias", "tags", "tag", "cssclasses", "cssclass", "position"]);
 const INLINE_TAG = /(?:^|[\s(])#([\p{L}\p{N}_/-]*[\p{L}_/-][\p{L}\p{N}_/-]*)/gu;
 const FENCE = /^\s*(```|~~~)/;
@@ -36,8 +61,8 @@ interface CacheFile {
 
 /** Where the index of a vault is kept: the user's cache folder, never inside the vault. */
 export function cachePath(root: string): string {
-	const base = process.env.GISTWISE_CACHE ?? (process.platform === "win32" ? join(process.env.LOCALAPPDATA ?? join(homedir(), "AppData", "Local"), "gistwise") : join(process.env.XDG_CACHE_HOME ?? join(homedir(), ".cache"), "gistwise"));
-	return join(base, createHash("sha1").update(root).digest("hex").slice(0, 16) + ".json");
+	const base = process.env.GISTWISE_CACHE ?? (process.platform === "win32" ? nodePath.join(process.env.LOCALAPPDATA ?? nodePath.join(os.homedir(), "AppData", "Local"), "gistwise") : nodePath.join(process.env.XDG_CACHE_HOME ?? nodePath.join(os.homedir(), ".cache"), "gistwise"));
+	return nodePath.join(base, crypto.createHash("sha1").update(root).digest("hex").slice(0, 16) + ".json");
 }
 
 function list(value: unknown): string[] {
@@ -94,7 +119,7 @@ export function noteFromText(path: string, content: string): NoteInput {
 /** Settings the person chose in the plugin, if it is installed in this vault. */
 export function readPluginSettings(root: string): Partial<SearchOptions> {
 	try {
-		const raw = JSON.parse(readFileSync(join(root, ".obsidian", "plugins", "gistwise", "data.json"), "utf8")) as Record<string, unknown>;
+		const raw = JSON.parse(fs.readFileSync(pluginDataFile(root), "utf8")) as Record<string, unknown>;
 		const out: Partial<SearchOptions> = {};
 		if (typeof raw.fuzzy === "boolean") out.fuzzy = raw.fuzzy;
 		if (typeof raw.layout === "boolean") out.layout = raw.layout;
@@ -110,7 +135,7 @@ export function readPluginSettings(root: string): Partial<SearchOptions> {
 export function readPluginProfiles(root: string): { base: BaseSearch; profiles: Profile[] } {
 	const base: BaseSearch = { granularity: "section", limit: 50, fuzzy: true, layout: true, exclude: [], weights: { ...DEFAULT_WEIGHTS } };
 	try {
-		const raw = JSON.parse(readFileSync(join(root, ".obsidian", "plugins", "gistwise", "data.json"), "utf8")) as Record<string, unknown>;
+		const raw = JSON.parse(fs.readFileSync(pluginDataFile(root), "utf8")) as Record<string, unknown>;
 		const o = readPluginSettings(root);
 		const b: BaseSearch = { ...base, fuzzy: o.fuzzy ?? base.fuzzy, layout: o.layout ?? base.layout, exclude: o.exclude ?? [], weights: o.weights ?? base.weights };
 		return { base: b, profiles: readProfiles(raw.profiles, b) };
@@ -134,7 +159,7 @@ export class DiskVault {
 	fromCache = false;
 	private checkedAt = 0;
 	private dirty = false;
-	private timer: ReturnType<typeof setTimeout> | null = null;
+	private timer: ReturnType<typeof timers.setTimeout> | null = null;
 
 	constructor(
 		readonly root: string,
@@ -151,7 +176,7 @@ export class DiskVault {
 	load(): boolean {
 		if (!this.cacheFile) return false;
 		try {
-			const c = JSON.parse(readFileSync(this.cacheFile, "utf8")) as CacheFile;
+			const c = JSON.parse(fs.readFileSync(this.cacheFile, "utf8")) as CacheFile;
 			if (c.v !== CACHE_VERSION || c.root !== this.root || !this.engine.importState(c.engine)) return false;
 			for (const n of c.notes) this.notes.set(n.path, n);
 			this.fromCache = true;
@@ -166,10 +191,10 @@ export class DiskVault {
 		if (!this.cacheFile || !this.dirty) return;
 		const c: CacheFile = { v: CACHE_VERSION, root: this.root, notes: [...this.notes.values()], engine: this.engine.exportState() };
 		try {
-			mkdirSync(join(this.cacheFile, ".."), { recursive: true });
+			fs.mkdirSync(nodePath.join(this.cacheFile, ".."), { recursive: true });
 			const tmp = this.cacheFile + ".tmp";
-			writeFileSync(tmp, JSON.stringify(c));
-			renameSync(tmp, this.cacheFile);
+			fs.writeFileSync(tmp, JSON.stringify(c));
+			fs.renameSync(tmp, this.cacheFile);
 			this.dirty = false;
 		} catch {
 			// No cache folder: search still works, it only starts slower next time.
@@ -178,8 +203,8 @@ export class DiskVault {
 
 	/** Saves a few seconds after the last change, so a burst of edits is written once. */
 	saveSoon(ms = 5000): void {
-		if (this.timer) clearTimeout(this.timer);
-		this.timer = setTimeout(() => {
+		if (this.timer) timers.clearTimeout(this.timer);
+		this.timer = timers.setTimeout(() => {
 			this.timer = null;
 			this.save();
 		}, ms);
@@ -189,21 +214,21 @@ export class DiskVault {
 	private walk(dir: string, out: Map<string, { mtime: number; size: number }>): void {
 		let names: string[];
 		try {
-			names = readdirSync(dir);
+			names = fs.readdirSync(dir);
 		} catch {
 			return;
 		}
 		for (const name of names) {
-			if (SKIP_DIRS.has(name)) continue;
-			const full = join(dir, name);
+			if (name.startsWith(".") || SKIP_DIRS.has(name)) continue;
+			const full = nodePath.join(dir, name);
 			let st;
 			try {
-				st = statSync(full);
+				st = fs.statSync(full);
 			} catch {
 				continue;
 			}
 			if (st.isDirectory()) this.walk(full, out);
-			else if (name.toLowerCase().endsWith(".md")) out.set(relative(this.root, full).split(sep).join("/"), { mtime: st.mtimeMs, size: st.size });
+			else if (name.toLowerCase().endsWith(".md")) out.set(nodePath.relative(this.root, full).split(nodePath.sep).join("/"), { mtime: st.mtimeMs, size: st.size });
 		}
 	}
 
@@ -226,7 +251,7 @@ export class DiskVault {
 			const old = this.notes.get(path);
 			if (old && old.mtime === st.mtime && old.size === st.size) continue;
 			try {
-				const input = noteFromText(path, readFileSync(join(this.root, path), "utf8"));
+				const input = noteFromText(path, fs.readFileSync(nodePath.join(this.root, path), "utf8"));
 				this.engine.addNote(input);
 				this.notes.set(path, { path, title: input.title, aliases: input.aliases, tags: input.tags, ...st, tokens: estimateTokens(input.content) });
 				changed++;
@@ -241,7 +266,7 @@ export class DiskVault {
 	/** The note's text as it is on disk now. */
 	content(path: string): string {
 		try {
-			return readFileSync(join(this.root, path), "utf8");
+			return fs.readFileSync(nodePath.join(this.root, path), "utf8");
 		} catch {
 			return "";
 		}
