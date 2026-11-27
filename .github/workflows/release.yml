@@ -1,6 +1,6 @@
 # Builds the plugin when a release is published on GitHub, signs the files
-# (artifact attestations) and attaches main.js, manifest.json and styles.css to the release,
-# with the command line tool for AI agents as gistwise.mjs.
+# (artifact attestations) and attaches main.js, manifest.json and styles.css to the release.
+# The command line tool for AI agents is inside main.js; the plugin writes it out on request.
 name: Release
 
 on:
@@ -41,13 +41,12 @@ jobs:
             exit 1
           fi
 
-      - name: Build the command line tool
+      - name: Test the command line tool
         working-directory: cli
         run: |
           npm ci
           npm run build
           npm test
-          cp dist/gistwise.mjs ../gistwise.mjs
 
       - uses: actions/attest-build-provenance@v2
         with:
@@ -55,10 +54,9 @@ jobs:
             main.js
             manifest.json
             styles.css
-            gistwise.mjs
 
       - name: Attach files to the release
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.event.release.tag_name }}
-        run: gh release upload "$TAG" main.js manifest.json styles.css gistwise.mjs --clobber
+        run: gh release upload "$TAG" main.js manifest.json styles.css --clobber
