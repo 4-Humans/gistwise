@@ -70,7 +70,7 @@ A condition alone is a search too: `tag:#idea -path:Archive` lists every note wi
 
 GistWise also lets AI agents search your vault the way you do, reading only the part of a note they need instead of whole notes. Nothing to download and no internet needed: the tool comes inside the plugin.
 
-1. Open **Settings → GistWise → AI agents** and choose **Connect an AI agent**. The plugin puts a small file, `gistwise.mjs`, into its own folder in the vault. It is updated together with the plugin. It needs [Node.js](https://nodejs.org) 18 or newer on the computer.
+1. Open **Settings → GistWise → AI agents** and choose **Connect an AI agent**. The plugin puts a small file, `gistwise.mjs`, into its own folder in the vault. It is updated together with the plugin. It needs [Node.js](https://nodejs.org) 20.16 or newer on the computer.
 2. Choose **Add to CLAUDE.md** (Claude Code) or **Add to AGENTS.md** (Codex, Cursor and other agents). The plugin writes a short GistWise section at the top of the vault telling the agent how to search; the rest of the file stays as it is, and choosing it again updates the section.
 3. For apps that connect tools over MCP (Claude Desktop, Cursor), **Copy the MCP connection** and paste it into the app's MCP settings.
 

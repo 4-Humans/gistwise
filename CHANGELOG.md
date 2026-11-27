@@ -13,7 +13,8 @@ First stable version: everything planned for 1.0 is in.
 - Quotes allow spaces in a condition: `path:"My projects"`.
 - The icons above the results move under the view switch together when the side panel is narrow.
 - Connect an AI agent from the settings (desktop): the plugin puts its command line tool into its own folder, with no download, and keeps it at the plugin's version. One more click writes a GistWise section into CLAUDE.md or AGENTS.md, or copies the instructions or the MCP connection.
-- The command line tool finds the vault it sits in, follows a renamed config folder and skips hidden folders. Its MCP server is now built in, with no outside libraries.
+- The command line tool finds the vault it sits in, follows a renamed config folder and skips hidden folders. Its MCP server is now built in, with no outside libraries. It needs Node.js 20.16 or newer.
+- A search by a condition alone, such as a tag or a property, in a note that opens with a heading points to that first section instead of an empty line range.
 - The command line tool and the MCP server know the new conditions; their saved index is rebuilt once.
 - Releases are built and signed by GitHub Actions; the command line tool is attached to every release as `gistwise.mjs`.
 - The README explains installing, the query syntax, and what GistWise keeps where.

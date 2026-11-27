@@ -13,10 +13,10 @@ const cli = await esbuild.build({
 	bundle: true,
 	platform: "node",
 	format: "esm",
-	target: "node18",
+	target: "node20",
 	minify: true,
 	write: false,
-	banner: { js: `#!/usr/bin/env node\n// GistWise ${version}: vault search for AI agents, put here by the GistWise plugin for Obsidian.\n// It reads the notes of this vault and keeps its index in the user's cache folder. https://github.com/4-Humans/gistwise\nimport { createRequire as __cr } from 'module'; const require = __cr(import.meta.url);` },
+	banner: { js: `#!/usr/bin/env node\n// GistWise ${version}: vault search for AI agents, put here by the GistWise plugin for Obsidian.\n// It reads the notes of this vault and keeps its index in the user's cache folder. https://github.com/4-Humans/gistwise\nconst require = process.getBuiltinModule?.("module").createRequire(import.meta.url);` },
 	define: { GISTWISE_VERSION: JSON.stringify(version) },
 	logLevel: "warning",
 });
