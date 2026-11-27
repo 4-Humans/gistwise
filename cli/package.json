@@ -1,0 +1,49 @@
+{
+	"name": "gistwise-cli",
+	"version": "1.0.0",
+	"description": "Search an Obsidian vault from the command line, for people and AI agents, within a token budget. Works without Obsidian. Optional MCP mode.",
+	"type": "module",
+	"bin": {
+		"gistwise": "dist/gistwise.mjs"
+	},
+	"files": [
+		"dist",
+		"README.md",
+		"LICENSE"
+	],
+	"engines": {
+		"node": ">=18"
+	},
+	"scripts": {
+		"build": "tsc --noEmit && node esbuild.mjs",
+		"test": "esbuild src/index.ts --bundle --format=esm --platform=node --resolve-extensions=.ts,.js,.mjs --outfile=tests/agent.bundle.mjs \"--banner:js=import { createRequire as __cr } from 'module'; const require = __cr(import.meta.url);\" --log-level=warning && node tests/agent.test.mjs",
+		"lint": "eslint ."
+	},
+	"author": "4 Humans <support@4humans.io>",
+	"license": "MIT",
+	"homepage": "https://github.com/4-Humans/gistwise/tree/main/cli#readme",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/4-Humans/gistwise.git",
+		"directory": "cli"
+	},
+	"keywords": [
+		"obsidian",
+		"mcp",
+		"search",
+		"ai-agents",
+		"russian"
+	],
+	"devDependencies": {
+		"@eslint/js": "^9.39.5",
+		"@modelcontextprotocol/sdk": "^1.32.2",
+		"@types/node": "^20.19.43",
+		"esbuild": "^0.25.12",
+		"eslint": "^9.39.5",
+		"stemmer": "^2.0.1",
+		"typescript": "^5.9.3",
+		"typescript-eslint": "^8.74.0",
+		"yaml": "^2.9.1",
+		"zod": "^4.6.7"
+	}
+}
