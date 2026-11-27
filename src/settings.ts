@@ -1,4 +1,4 @@
-import { App, Notice, PluginSettingTab, requireApiVersion, Setting, SettingDefinitionItem, SettingPage } from "obsidian";
+import { App, Notice, PluginSettingTab, Setting, SettingDefinitionItem, SettingPage } from "obsidian";
 import { DEFAULT_WEIGHTS, Field, FIELDS, Granularity, Weights } from "./engine/engine";
 import { Strings, t } from "./i18n";
 import type GistWisePlugin from "./main";
@@ -45,14 +45,11 @@ function profileSummary(p: Profile, s: Strings): string {
 }
 
 export class GistWiseSettingTab extends PluginSettingTab {
-	/** Older Obsidian: the profile whose settings are unfolded. */
-	private openProfile: string | null = null;
-
 	constructor(app: App, private plugin: GistWisePlugin) {
 		super(app, plugin);
 	}
 
-	/** Obsidian 1.13+: settings are declared, so they show up in the app's settings search. */
+	/** Settings are declared, so they show up in the app's settings search. */
 	getSettingDefinitions(): SettingDefinitionItem[] {
 		const s = t();
 		const e = this.plugin.engine;
@@ -122,7 +119,7 @@ export class GistWiseSettingTab extends PluginSettingTab {
 						action: () => {
 							this.plugin.history.clear();
 							this.plugin.panel?.refresh();
-							this.display();
+							this.update();
 						},
 					},
 				],
@@ -140,7 +137,7 @@ export class GistWiseSettingTab extends PluginSettingTab {
 						name: s.resetWeights,
 						action: () => {
 							this.plugin.settings.weights = { ...DEFAULT_WEIGHTS };
-							void this.plugin.saveSettings().then(() => this.display());
+							void this.plugin.saveSettings().then(() => this.update());
 						},
 					},
 				],
@@ -153,7 +150,7 @@ export class GistWiseSettingTab extends PluginSettingTab {
 						name: s.rebuild,
 						desc: s.indexStats(e.noteCount, e.blockCount, e.wordCount),
 						action: () => {
-							void this.plugin.buildIndex(true).then(() => this.display());
+							void this.plugin.buildIndex(true).then(() => this.update());
 						},
 					},
 				],
@@ -161,15 +158,12 @@ export class GistWiseSettingTab extends PluginSettingTab {
 		];
 	}
 
-	/** One profile on its own page (Obsidian 1.13+, where pages exist). */
+	/** One profile on its own page. */
 	private profilePage(p: Profile): SettingPage {
-		const page = makeProfilePage(p, (el, redraw, renamed, leave) => this.profileFields(el, p, redraw, renamed, leave), () => this.display());
-		// Declared settings, and so this page, are used only from Obsidian 1.13 on.
-		if (!page) throw new Error("GistWise: settings pages need Obsidian 1.13");
-		return page;
+		return makeProfilePage(p, (el, redraw, renamed, leave) => this.profileFields(el, p, redraw, renamed, leave), () => this.update());
 	}
 
-	/** The settings of one profile: on its page, or unfolded under its row in older Obsidian. */
+	/** The settings of one profile, on its own page. */
 	profileFields(box: HTMLElement, p: Profile, redraw: () => void, renamed?: (name: string) => void, leave?: () => void): void {
 		const s = t();
 		const set = (field: string, sub?: string) => (v: unknown) =>
@@ -210,8 +204,7 @@ export class GistWiseSettingTab extends PluginSettingTab {
 		if (list.indexOf(p) > 0) row.addButton((b) => b.setButtonText(s.profileUp).onClick(then(() => this.moveProfile(list.indexOf(p), list.indexOf(p) - 1))));
 		row.addButton((b) => {
 			b.setButtonText(s.profileDelete).onClick(then(() => this.deleteProfile(list.indexOf(p))));
-			if (requireApiVersion("1.13.0")) b.setDestructive();
-			else b.buttonEl.addClass("mod-warning");
+			b.setDestructive();
 		});
 	}
 
@@ -254,7 +247,7 @@ export class GistWiseSettingTab extends PluginSettingTab {
 	private async commitProfiles(): Promise<void> {
 		await this.plugin.saveSettings();
 		this.plugin.profilesChanged();
-		this.display();
+		this.update();
 	}
 
 	/** A new profile starts from the settings above, under a free name. */
@@ -327,193 +320,5 @@ export class GistWiseSettingTab extends PluginSettingTab {
 		if (key === "showPanel") this.plugin.updatePanel();
 		if (key === "highlight" && !st.highlight) this.plugin.highlighter?.clear();
 		if (key === "history" || key === "historySize") this.plugin.updateHistory();
-	}
-
-	/** Re-render; on 1.13+ the app draws the declared settings, older apps get the hand-built tab. */
-	display(): void {
-		if (requireApiVersion("1.13.0")) {
-			this.update();
-			super.display();
-			return;
-		}
-		this.displayLegacy();
-	}
-
-	private displayLegacy(): void {
-		const s = t();
-		const { containerEl } = this;
-		containerEl.empty();
-		const settings = this.plugin.settings;
-		const save = (): Promise<void> => this.plugin.saveSettings();
-
-		new Setting(containerEl).setName(s.settingsSearch).setHeading();
-		new Setting(containerEl)
-			.setName(s.defaultView)
-			.setDesc(s.defaultViewDesc)
-			.addDropdown((d) =>
-				d
-					.addOption("note", s.viewNote)
-					.addOption("section", s.viewSection)
-					.addOption("block", s.viewBlock)
-					.setValue(settings.granularity)
-					.onChange(async (v) => {
-						settings.granularity = v as Granularity;
-						await save();
-					}),
-			);
-		new Setting(containerEl).setName(s.limit).addSlider((sl) =>
-			sl
-				.setLimits(10, 200, 10)
-				.setValue(settings.limit)
-				.onChange(async (v) => {
-					settings.limit = v;
-					await save();
-				}),
-		);
-		new Setting(containerEl)
-			.setName(s.typos)
-			.setDesc(s.typosDesc)
-			.addToggle((tg) =>
-				tg.setValue(settings.fuzzy).onChange(async (v) => {
-					settings.fuzzy = v;
-					await save();
-				}),
-			);
-		new Setting(containerEl)
-			.setName(s.layout)
-			.setDesc(s.layoutDesc)
-			.addToggle((tg) =>
-				tg.setValue(settings.layout).onChange(async (v) => {
-					settings.layout = v;
-					await save();
-				}),
-			);
-		new Setting(containerEl)
-			.setName(s.highlight)
-			.setDesc(s.highlightDesc)
-			.addToggle((tg) =>
-				tg.setValue(settings.highlight).onChange(async (v) => {
-					settings.highlight = v;
-					await save();
-					if (!v) this.plugin.highlighter?.clear();
-				}),
-			);
-		new Setting(containerEl)
-			.setName(s.exclude)
-			.setDesc(s.excludeDesc)
-			.addTextArea((ta) =>
-				ta.setValue(settings.exclude.join("\n")).onChange(async (v) => {
-					settings.exclude = parseFolders(v);
-					await save();
-				}),
-			);
-
-		this.legacyProfiles(containerEl);
-
-		new Setting(containerEl).setName(s.settingsPanel).setHeading();
-		new Setting(containerEl)
-			.setName(s.showPanel)
-			.setDesc(s.showPanelDesc)
-			.addToggle((tg) =>
-				tg.setValue(settings.showPanel).onChange(async (v) => {
-					settings.showPanel = v;
-					await save();
-					this.plugin.updatePanel();
-				}),
-			);
-		new Setting(containerEl)
-			.setName(s.resetPanel)
-			.setDesc(s.resetPanelDesc)
-			.addButton((b) => b.setButtonText(s.resetPanel).onClick(() => this.plugin.panel?.resetPlace()));
-
-		new Setting(containerEl).setName(s.history).setHeading();
-		new Setting(containerEl)
-			.setName(s.historyOn)
-			.setDesc(s.historyOnDesc)
-			.addToggle((tg) =>
-				tg.setValue(settings.history).onChange(async (v) => {
-					settings.history = v;
-					await save();
-					this.plugin.updateHistory();
-				}),
-			);
-		new Setting(containerEl).setName(s.historySize).addSlider((sl) =>
-			sl
-				.setLimits(5, 100, 5)
-				.setValue(settings.historySize)
-				.onChange(async (v) => {
-					settings.historySize = v;
-					await save();
-					this.plugin.updateHistory();
-				}),
-		);
-		new Setting(containerEl)
-			.setName(s.historyClear)
-			.setDesc(s.historyCount(this.plugin.history.size))
-			.addButton((b) =>
-				b.setButtonText(s.historyClear).onClick(() => {
-					this.plugin.history.clear();
-					this.plugin.panel?.refresh();
-					this.displayLegacy();
-				}),
-			);
-
-		new Setting(containerEl).setName(s.weights).setDesc(s.weightsDesc).setHeading();
-		for (const f of FIELDS) {
-			if (f === "body") continue;
-			new Setting(containerEl).setName(capitalize(s.field[f] ?? f)).addSlider((sl) =>
-				sl
-					.setLimits(0, 10, 0.5)
-					.setValue(settings.weights[f])
-					.onChange(async (v) => {
-						settings.weights[f] = v;
-						await save();
-					}),
-			);
-		}
-		new Setting(containerEl).addButton((b) =>
-			b.setButtonText(s.resetWeights).onClick(async () => {
-				settings.weights = { ...DEFAULT_WEIGHTS };
-				await save();
-				this.displayLegacy();
-			}),
-		);
-
-		new Setting(containerEl).setName(s.index).setHeading();
-		const e = this.plugin.engine;
-		new Setting(containerEl).setName(s.indexStats(e.noteCount, e.blockCount, e.wordCount)).addButton((b) =>
-			b.setButtonText(s.rebuild).onClick(async () => {
-				await this.plugin.buildIndex(true);
-				this.displayLegacy();
-			}),
-		);
-	}
-
-	/** Older Obsidian: each profile is a row; the pencil opens its settings under it. */
-	private legacyProfiles(containerEl: HTMLElement): void {
-		const s = t();
-		const list = this.plugin.settings.profiles;
-		new Setting(containerEl)
-			.setName(s.profiles)
-			.setHeading()
-			.addExtraButton((b) => b.setIcon("plus").setTooltip(s.profileAdd).onClick(() => this.addProfile()));
-		if (list.length === 0) {
-			containerEl.createDiv({ cls: "setting-item-description gistwise-profiles-empty", text: s.profilesEmpty });
-			return;
-		}
-		list.forEach((p) => {
-			const row = new Setting(containerEl).setName(p.name).setDesc(profileSummary(p, s));
-			row.addExtraButton((b) =>
-				b
-					.setIcon(this.openProfile === p.id ? "chevron-up" : "pencil")
-					.setTooltip(s.profileName)
-					.onClick(() => {
-						this.openProfile = this.openProfile === p.id ? null : p.id;
-						this.display();
-					}),
-			);
-			if (this.openProfile !== p.id) return;
-			this.profileFields(containerEl.createDiv({ cls: "gistwise-profile-edit" }), p, () => this.display());
-		});
 	}
 }
