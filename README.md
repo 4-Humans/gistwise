@@ -68,17 +68,21 @@ A condition alone is a search too: `tag:#idea -path:Archive` lists every note wi
 
 ## For AI agents
 
-For your convenience, GistWise also helps AI agents search your vault without reading whole notes. The [`cli`](cli/README.md) folder holds a command line tool with the same search engine. Agents that can run commands (Claude Code, Codex, Cursor) use it directly: no server, nothing to set up. For programs that work only through MCP, an MCP mode is there too, off by default.
+GistWise also lets AI agents search your vault the way you do, reading only the part of a note they need instead of whole notes. Nothing to download and no internet needed: the tool comes inside the plugin.
 
-GistWise only reads your notes. It never changes them and never connects to the internet. The code is open, so anyone can check this.
+1. Open **Settings → GistWise → AI agents** and choose **Connect an AI agent**. The plugin puts a small file, `gistwise.mjs`, into its own folder in the vault. It is updated together with the plugin. It needs [Node.js](https://nodejs.org) 18 or newer on the computer.
+2. Choose **Add to CLAUDE.md** (Claude Code) or **Add to AGENTS.md** (Codex, Cursor and other agents). The plugin writes a short GistWise section at the top of the vault telling the agent how to search; the rest of the file stays as it is, and choosing it again updates the section.
+3. For apps that connect tools over MCP (Claude Desktop, Cursor), **Copy the MCP connection** and paste it into the app's MCP settings.
 
-The command line tool is attached to every [release](https://github.com/4-Humans/gistwise/releases/latest) as `gistwise.mjs`, one file that runs with Node 18 or newer.
+These rows show only in the desktop app, where agents run. The tool reads your notes and never changes them. Details are in [`cli`](cli/README.md); it is also attached to every [release](https://github.com/4-Humans/gistwise/releases/latest) as `gistwise.mjs`.
 
 ## Data and privacy
 
-- No network connections, no accounts, no telemetry.
+- No network connections, no accounts, no telemetry. The code is open, so anyone can check this.
 - The search index is kept in memory while Obsidian runs and is built again at start.
 - Settings and search profiles are saved in the plugin's `data.json` in the vault. Recent searches, the chosen profile and the panel's place are kept on this device only, inside Obsidian, never in the vault's files.
+- The plugin writes files only when you ask in **AI agents**: `gistwise.mjs` in its own folder, and the GistWise section in `CLAUDE.md` or `AGENTS.md` at the top of the vault.
+- The tool for agents runs outside Obsidian, only when an agent starts it. It reads the notes of the vault and keeps its index outside the vault, in the computer's cache folder (`%LOCALAPPDATA%\gistwise` on Windows, `~/.cache/gistwise` elsewhere).
 
 ## License
 

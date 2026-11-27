@@ -28,7 +28,7 @@ npm test        # tests for the engine, the query and the interface helpers
 node tests/check-release.mjs   # what a release and the Obsidian directory expect
 ```
 
-The command line tool for AI agents lives in `cli/` and shares the search engine in `src/engine/`:
+The command line tool for AI agents lives in `cli/` and shares the search engine in `src/engine/`. The plugin's build (`npm run build` in the root) builds it too and carries it inside `main.js`; **Connect an AI agent** in the settings writes it out as `gistwise.mjs`. The root `npx eslint .` checks `cli/src` with the same rules as the plugin, as the Obsidian directory does. To work on the tool alone:
 
 ```bash
 cd cli
