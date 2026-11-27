@@ -81,6 +81,12 @@ assert.ok(hits.includes("лай"), JSON.stringify(r.results[0].snippets));
 assert.deepEqual(e.search("ошейник -собак").results.map((x) => x.path), ["Проекты/Nimbus.md"]);
 assert.deepEqual(e.search("path:заметки ошейник").results.map((x) => x.path), ["Заметки/Собаки.md"]);
 assert.deepEqual(e.search("tag:4humans").results.map((x) => x.path), ["Проекты/Nimbus.md"]);
+// A filter alone, in a note that opens with a heading: the result is that first section, never an empty range.
+{
+	const r = e.search("[статус:в работе]", { granularity: "section" }).results[0];
+	assert.equal(r.path, "Проекты/Nimbus.md");
+	assert.deepEqual([r.heading, r.startLine, r.endLine], ["Nimbus", 3, 5]);
+}
 assert.deepEqual(e.search("[статус:работе]").results.map((x) => x.path), ["Проекты/Nimbus.md"]);
 assert.deepEqual(e.search('"умный ошейник"').results.map((x) => x.path), ["Проекты/Nimbus.md"]);
 assert.equal(e.search('"ошейник умный"').results.length, 0);
