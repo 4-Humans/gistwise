@@ -705,7 +705,13 @@ export class Engine {
 	private makeResult(note: NoteRec, best: Block[], g: Granularity, score: number, why: Why[], missing: string[], matchedKeys: Set<string>, unit?: Block[]): Result {
 		const blocks = unit ?? note.blocks;
 		const first = best[0] ?? blocks[0];
-		const sectionIndex = g === "note" ? 0 : (first?.section ?? 0);
+		let sectionIndex = g === "note" ? 0 : (first?.section ?? 0);
+		// The note's own block (title, tags, properties) sits in the text before the first heading.
+		// Where a note opens with a heading, that text is empty, and the first section stands for the note.
+		const opening = note.sections[0];
+		if (g !== "note" && first?.kind === "meta" && opening && opening.endLine < opening.startLine) {
+			sectionIndex = note.blocks.find((b) => b.kind !== "meta")?.section ?? 0;
+		}
 		const section = note.sections[sectionIndex];
 		let startLine: number;
 		let endLine: number;
