@@ -4,6 +4,7 @@ import { DEFAULT_WEIGHTS, Field, FIELDS, Granularity, Weights } from "./engine/e
 import { Strings, t } from "./i18n";
 import type GistWisePlugin from "./main";
 import { allProfile, Emphasis, makeProfile, parseFolders, parseTags, Profile, Scope } from "./profiles";
+import { AgentTextModal } from "./ui/agent-modal";
 import { makeProfilePage } from "./ui/profile-page";
 
 export interface GistWiseSettings {
@@ -166,7 +167,6 @@ export class GistWiseSettingTab extends PluginSettingTab {
 		const link = this.plugin.agent;
 		if (!link.available) return [];
 		const ready = () => link.ready;
-		const copy = (text: string) => () => void navigator.clipboard.writeText(text).then(() => new Notice(s.agentCopied));
 		const write = (name: AgentFile) => () =>
 			void link.addTo(name, s.agentLang).then(() => {
 				new Notice(s.agentDone(name));
@@ -189,8 +189,12 @@ export class GistWiseSettingTab extends PluginSettingTab {
 					},
 					{ name: s.agentClaude, desc: link.written.has("CLAUDE.md") ? s.agentWritten("CLAUDE.md") : s.agentClaudeDesc, visible: ready, action: write("CLAUDE.md") },
 					{ name: s.agentAgents, desc: link.written.has("AGENTS.md") ? s.agentWritten("AGENTS.md") : s.agentAgentsDesc, visible: ready, action: write("AGENTS.md") },
-					{ name: s.agentCopy, desc: s.agentCopyDesc, visible: ready, action: () => copy(link.instructions(s.agentLang))() },
-					{ name: s.agentMcp, desc: s.agentMcpDesc, visible: ready, action: () => copy(link.mcpConfig())() },
+					{
+						name: s.agentShow,
+						desc: s.agentShowDesc,
+						visible: ready,
+						action: () => new AgentTextModal(this.app, link.instructions(s.agentLang), link.mcpConfig()).open(),
+					},
 				],
 			},
 		];
