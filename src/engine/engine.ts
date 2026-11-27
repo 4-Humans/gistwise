@@ -1,0 +1,776 @@
+import { estimateTokens, fold, tokenize, words } from "../text/fold";
+import { switchLayout } from "../text/layout";
+import { stem } from "../text/stem";
+import { linkTargets, parseNote, RawSection } from "./markdown";
+import { isEmptyQuery, parseQuery, ParsedQuery, PropFilter, queryParts } from "./query";
+
+export type Field = "title" | "alias" | "heading" | "tag" | "prop" | "path" | "body";
+export const FIELDS: Field[] = ["title", "alias", "heading", "tag", "prop", "path", "body"];
+const F = Object.fromEntries(FIELDS.map((f, i) => [f, i])) as Record<Field, number>;
+
+export type Weights = Record<Field, number>;
+export const DEFAULT_WEIGHTS: Weights = { title: 5, alias: 4, heading: 3, tag: 3, prop: 2, path: 1, body: 1 };
+
+export type Granularity = "note" | "section" | "block";
+
+/** What the plugin (or a command line tool) knows about a note. */
+export interface NoteInput {
+	path: string;
+	title: string;
+	aliases: string[];
+	tags: string[];
+	props: Record<string, string[]>;
+	content: string;
+}
+
+interface NoteRec {
+	path: string;
+	title: string;
+	foldedPath: string;
+	foldedFile: string;
+	tags: string[];
+	props: Map<string, string[]>;
+	/** Notes it links to (see linkKey). */
+	links: string[];
+	sections: RawSection[];
+	blocks: Block[];
+	lineCount: number;
+}
+
+interface Block {
+	id: number;
+	note: NoteRec;
+	section: number;
+	kind: "meta" | "heading" | "text" | "code";
+	startLine: number;
+	endLine: number;
+	text: string;
+	len: number;
+	keys: string[];
+}
+
+export type MatchKind = "exact" | "form" | "typo" | "prefix";
+
+export interface Why {
+	/** The word as typed. */
+	term: string;
+	kind: MatchKind;
+	/** Words found in the note, as written there (up to three). */
+	found: string[];
+	fields: Field[];
+}
+
+export interface SnippetPart {
+	text: string;
+	hit: boolean;
+}
+
+export interface Snippet {
+	/** Line in the note, from 0. */
+	line: number;
+	ch: number;
+	parts: SnippetPart[];
+}
+
+export interface Result {
+	path: string;
+	title: string;
+	/** Heading of the section, for section and block results. */
+	heading: string;
+	headingLevel: number;
+	startLine: number;
+	endLine: number;
+	score: number;
+	snippets: Snippet[];
+	why: Why[];
+	/** Terms not found when no result had all of them. */
+	missing: string[];
+	/** Rough size of the result's text in language model tokens. */
+	tokens: number;
+	/** Word keys that matched, to mark the same words (in any form) inside the note. */
+	keys: string[];
+}
+
+export interface SearchOptions {
+	granularity: Granularity;
+	limit: number;
+	fuzzy: boolean;
+	layout: boolean;
+	weights: Weights;
+	/** Folders to leave out, folded, without trailing slash. */
+	exclude: string[];
+	/** When set, only notes in these folders (folded, without trailing slash). */
+	include: string[];
+	/** When set, only notes with at least one of these tags (folded, without #; nested tags count). */
+	tags: string[];
+}
+
+export const DEFAULT_OPTIONS: SearchOptions = {
+	granularity: "note",
+	limit: 50,
+	fuzzy: true,
+	layout: true,
+	weights: DEFAULT_WEIGHTS,
+	exclude: [],
+	include: [],
+	tags: [],
+};
+
+export interface SearchResponse {
+	results: Result[];
+	/** All units that matched, before the limit. */
+	total: number;
+	/** The query was read in the other keyboard layout. */
+	layoutQuery: string | null;
+	/** No result has every word: these are results with some of them. */
+	partial: boolean;
+	query: ParsedQuery;
+}
+
+interface Variant {
+	key: string;
+	kind: MatchKind;
+	weight: number;
+}
+
+const BLOCK_KINDS: Block["kind"][] = ["meta", "heading", "text", "code"];
+const STATE_VERSION = 2;
+
+type StateBlock = [id: number, section: number, kind: number, startLine: number, endLine: number, text: string, len: number];
+
+/** The index saved as plain data (see Engine.exportState). */
+export interface EngineState {
+	v: number;
+	nextId: number;
+	notes: {
+		path: string;
+		title: string;
+		tags: string[];
+		props: [string, string[]][];
+		links: string[];
+		sections: [string, number, number, number][];
+		lineCount: number;
+		blocks: StateBlock[];
+	}[];
+	/** For each word: block id followed by its count in every field, repeated. */
+	postings: Record<string, number[]>;
+}
+
+const K1 = 1.2;
+const B = 0.75;
+const TITLE_BONUS = 1;
+const SNIPPET_CONTEXT = 60;
+
+const stemCache = new Map<string, string>();
+function key(word: string): string {
+	let k = stemCache.get(word);
+	if (k === undefined) {
+		k = stem(word);
+		if (stemCache.size > 200000) stemCache.clear();
+		stemCache.set(word, k);
+	}
+	return k;
+}
+
+/** Where the words with these keys stand in a text: the same forms, typos and starts the search matched. */
+export function hitRanges(text: string, keys: ReadonlySet<string>): { start: number; end: number }[] {
+	if (keys.size === 0) return [];
+	return tokenize(text)
+		.filter((t) => keys.has(key(t.word)))
+		.map((t) => ({ start: t.start, end: t.end }));
+}
+
+/** The offset right after a properties (front matter) block at the top of a note, or 0. */
+export function bodyStart(text: string): number {
+	if (!text.startsWith("---")) return 0;
+	const m = /\n---[ \t]*(\r?\n|$)/.exec(text.slice(3));
+	return m ? 3 + m.index + m[0].length : 0;
+}
+
+/** Edit distance up to `max`; returns max + 1 when larger. */
+export function editDistance(a: string, b: string, max: number): number {
+	if (Math.abs(a.length - b.length) > max) return max + 1;
+	let prev = Array.from({ length: b.length + 1 }, (_, i) => i);
+	for (let i = 1; i <= a.length; i++) {
+		const cur = [i];
+		let rowMin = i;
+		for (let j = 1; j <= b.length; j++) {
+			const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+			const v = Math.min((prev[j] ?? 0) + 1, (cur[j - 1] ?? 0) + 1, (prev[j - 1] ?? 0) + cost);
+			cur.push(v);
+			if (v < rowMin) rowMin = v;
+		}
+		if (rowMin > max) return max + 1;
+		prev = cur;
+	}
+	return prev[b.length] ?? max + 1;
+}
+
+/**
+ * The search index of a vault: notes split into blocks, words reduced to their common form,
+ * ranked with BM25 over weighted fields. Works without Obsidian, so a command line tool can use it too.
+ */
+/** The note has the property (with a value that contains the given one, if any). */
+function hasProp(n: { props: Map<string, string[]> }, p: PropFilter): boolean {
+	const values = n.props.get(p.key);
+	if (!values) return false;
+	return p.value === undefined || values.some((v) => v.includes(p.value as string));
+}
+
+export class Engine {
+	private notes = new Map<string, NoteRec>();
+	private blocks = new Map<number, Block>();
+	private postings = new Map<string, Map<number, number[]>>();
+	private nextId = 1;
+	private totalLen = 0;
+	private sectionCount = 0;
+
+	get noteCount(): number {
+		return this.notes.size;
+	}
+
+	get blockCount(): number {
+		return this.blocks.size;
+	}
+
+	get wordCount(): number {
+		return this.postings.size;
+	}
+
+	has(path: string): boolean {
+		return this.notes.has(path);
+	}
+
+	addNote(input: NoteInput): void {
+		this.removeNote(input.path);
+		const parsed = parseNote(input.content, input.title);
+		const foldedPath = fold(input.path);
+		const note: NoteRec = {
+			path: input.path,
+			title: input.title,
+			foldedPath,
+			foldedFile: fold(input.path.split("/").pop() ?? input.path).replace(/\.md$/, ""),
+			tags: input.tags.map((t) => fold(t.replace(/^#/, ""))),
+			props: new Map(Object.entries(input.props).map(([k, v]) => [fold(k), v.map(fold)])),
+			links: linkTargets(input.content),
+			sections: parsed.sections,
+			blocks: [],
+			lineCount: input.content.split("\n").length,
+		};
+		this.notes.set(input.path, note);
+		this.sectionCount += parsed.sections.length;
+
+		// The note's own block: title, aliases, tags, properties, folders.
+		const meta: [Field, string][] = [["title", input.title]];
+		for (const a of input.aliases) meta.push(["alias", a]);
+		for (const t of input.tags) meta.push(["tag", t.replace(/^#/, "").replace(/[/_-]/g, " ")]);
+		for (const [k, vs] of Object.entries(input.props)) {
+			meta.push(["prop", k]);
+			for (const v of vs) meta.push(["prop", v]);
+		}
+		const folders = input.path.split("/").slice(0, -1).join(" ");
+		if (folders) meta.push(["path", folders]);
+		this.addBlock(note, "meta", 0, parsed.sections[0]?.startLine ?? 0, parsed.sections[0]?.startLine ?? 0, input.title, meta);
+
+		for (const b of parsed.blocks) {
+			const field: Field = b.kind === "heading" ? "heading" : "body";
+			this.addBlock(note, b.kind, b.section, b.startLine, b.endLine, b.text, [[field, b.text]]);
+		}
+	}
+
+	private addBlock(note: NoteRec, kind: Block["kind"], section: number, startLine: number, endLine: number, text: string, parts: [Field, string][]): void {
+		const id = this.nextId++;
+		const tf = new Map<string, number[]>();
+		let len = 0;
+		for (const [field, s] of parts) {
+			for (const w of words(s)) {
+				const k = key(w);
+				let arr = tf.get(k);
+				if (!arr) {
+					arr = new Array<number>(FIELDS.length).fill(0);
+					tf.set(k, arr);
+				}
+				arr[F[field]] = (arr[F[field]] ?? 0) + 1;
+				len++;
+			}
+		}
+		const block: Block = { id, note, section, kind, startLine, endLine, text, len, keys: [...tf.keys()] };
+		for (const [k, arr] of tf) {
+			let p = this.postings.get(k);
+			if (!p) {
+				p = new Map();
+				this.postings.set(k, p);
+			}
+			p.set(id, arr);
+		}
+		this.blocks.set(id, block);
+		note.blocks.push(block);
+		this.totalLen += len;
+	}
+
+	removeNote(path: string): void {
+		const note = this.notes.get(path);
+		if (!note) return;
+		for (const b of note.blocks) {
+			for (const k of b.keys) {
+				const p = this.postings.get(k);
+				if (!p) continue;
+				p.delete(b.id);
+				if (p.size === 0) this.postings.delete(k);
+			}
+			this.blocks.delete(b.id);
+			this.totalLen -= b.len;
+		}
+		this.sectionCount -= note.sections.length;
+		this.notes.delete(path);
+	}
+
+	renameNote(oldPath: string, input: NoteInput): void {
+		this.removeNote(oldPath);
+		this.addNote(input);
+	}
+
+	clear(): void {
+		this.notes.clear();
+		this.blocks.clear();
+		this.postings.clear();
+		this.totalLen = 0;
+		this.sectionCount = 0;
+	}
+
+	/**
+	 * The whole index as plain data, to keep on disk and load without reading the notes again.
+	 * Word lists of blocks are rebuilt from the postings on load.
+	 */
+	exportState(): EngineState {
+		const kinds = BLOCK_KINDS;
+		return {
+			v: STATE_VERSION,
+			nextId: this.nextId,
+			notes: [...this.notes.values()].map((n) => ({
+				path: n.path,
+				title: n.title,
+				tags: n.tags,
+				props: [...n.props],
+				links: n.links,
+				sections: n.sections.map((s) => [s.heading, s.level, s.startLine, s.endLine] as [string, number, number, number]),
+				lineCount: n.lineCount,
+				blocks: n.blocks.map((b) => [b.id, b.section, kinds.indexOf(b.kind), b.startLine, b.endLine, b.text, b.len] as StateBlock),
+			})),
+			postings: Object.fromEntries([...this.postings].map(([k, m]) => [k, [...m].flatMap(([id, arr]) => [id, ...arr])])),
+		};
+	}
+
+	/** Replaces the index with one saved by exportState. Returns false if the format is unknown. */
+	importState(state: EngineState): boolean {
+		if (!state || state.v !== STATE_VERSION) return false;
+		this.clear();
+		this.nextId = state.nextId;
+		for (const n of state.notes) {
+			const note: NoteRec = {
+				path: n.path,
+				title: n.title,
+				foldedPath: fold(n.path),
+				foldedFile: fold(n.path.split("/").pop() ?? n.path).replace(/\.md$/, ""),
+				tags: n.tags,
+				props: new Map(n.props),
+				links: Array.isArray(n.links) ? n.links : [],
+				sections: n.sections.map(([heading, level, startLine, endLine]) => ({ heading, level, startLine, endLine })),
+				blocks: [],
+				lineCount: n.lineCount,
+			};
+			this.notes.set(n.path, note);
+			this.sectionCount += note.sections.length;
+			for (const [id, section, kind, startLine, endLine, text, len] of n.blocks) {
+				const block: Block = { id, note, section, kind: BLOCK_KINDS[kind] ?? "text", startLine, endLine, text, len, keys: [] };
+				note.blocks.push(block);
+				this.blocks.set(id, block);
+				this.totalLen += len;
+			}
+		}
+		const width = FIELDS.length + 1;
+		for (const [k, flat] of Object.entries(state.postings)) {
+			const m = new Map<number, number[]>();
+			for (let i = 0; i + width <= flat.length; i += width) {
+				const id = flat[i] ?? 0;
+				m.set(id, flat.slice(i + 1, i + width));
+				this.blocks.get(id)?.keys.push(k);
+			}
+			this.postings.set(k, m);
+		}
+		return true;
+	}
+
+	search(input: string, options: Partial<SearchOptions> = {}): SearchResponse {
+		const opts = { ...DEFAULT_OPTIONS, ...options, weights: { ...DEFAULT_WEIGHTS, ...(options.weights ?? {}) } };
+		const query = parseQuery(input);
+		const first = this.run(query, opts);
+		if (opts.layout && (first.results.length === 0 || first.partial)) {
+			const alt = switchLayout(input);
+			if (alt) {
+				const altQuery = parseQuery(alt);
+				const second = this.run(altQuery, opts);
+				if (second.results.length > 0 && (!second.partial || first.results.length === 0)) {
+					return { ...second, layoutQuery: alt, query: altQuery };
+				}
+			}
+			// One word in the wrong layout among right ones: "ошейник ПЗЫ" means "ошейник GPS".
+			const mixed = this.switchUnknownWords(input);
+			if (mixed && mixed !== alt) {
+				const mixedQuery = parseQuery(mixed);
+				const third = this.run(mixedQuery, opts);
+				if (third.results.length > 0 && (!third.partial || first.results.length === 0)) {
+					return { ...third, layoutQuery: mixed, query: mixedQuery };
+				}
+			}
+		}
+		return { ...first, layoutQuery: null, query };
+	}
+
+	/** True when the index holds the word in some form. */
+	private knows(word: string): boolean {
+		const w = words(word);
+		return w.length > 0 && w.every((x) => this.postings.has(key(x)));
+	}
+
+	/**
+	 * Switches the layout of each plain word the index does not know, when the switched word is known.
+	 * Operators (path:, tag:, -word, "phrases", [props]) are left as typed. Null when nothing changes.
+	 */
+	private switchUnknownWords(input: string): string | null {
+		let out = "";
+		let at = 0;
+		for (const p of queryParts(input)) {
+			if (p.kind !== "word" || p.neg) continue;
+			const word = input.slice(p.start, p.end);
+			if (this.knows(word)) continue;
+			const alt = switchLayout(word);
+			if (!alt || !this.knows(alt)) continue;
+			out += input.slice(at, p.start) + alt;
+			at = p.end;
+		}
+		return at === 0 ? null : out + input.slice(at);
+	}
+
+	private variants(term: string, partial: boolean, fuzzy: boolean): Variant[] {
+		const out: Variant[] = [];
+		const k = key(term);
+		if (this.postings.has(k)) out.push({ key: k, kind: "form", weight: 1 });
+		if (partial && term.length >= 2) {
+			const pref: Variant[] = [];
+			for (const [dk, p] of this.postings) {
+				if (dk !== k && dk.startsWith(term)) pref.push({ key: dk, kind: "prefix", weight: 0.8 * Math.min(1, 3 / p.size + 0.5) });
+			}
+			pref.sort((a, b) => (this.postings.get(b.key)?.size ?? 0) - (this.postings.get(a.key)?.size ?? 0));
+			out.push(...pref.slice(0, 30));
+		}
+		if (fuzzy && out.length === 0 && term.length >= 4) {
+			const max = term.length >= 8 ? 2 : 1;
+			for (const dk of this.postings.keys()) {
+				if (Math.abs(dk.length - k.length) > max) continue;
+				if (editDistance(k, dk, max) <= max) out.push({ key: dk, kind: "typo", weight: 0.6 });
+			}
+		}
+		return out;
+	}
+
+	private unitOf(b: Block, g: Granularity): string {
+		if (g === "note") return b.note.path;
+		if (g === "section") return b.note.path + "\u0000" + b.section;
+		return String(b.id);
+	}
+
+	private unitCount(g: Granularity): number {
+		return g === "note" ? this.notes.size : g === "section" ? this.sectionCount : this.blocks.size;
+	}
+
+	private notePasses(n: NoteRec, q: ParsedQuery, opts: SearchOptions): boolean {
+		const inFolder = (f: string): boolean => n.foldedPath === f || n.foldedPath.startsWith(f + "/");
+		for (const ex of opts.exclude) if (ex && inFolder(ex)) return false;
+		if (opts.include.length && !opts.include.some((f) => f && inFolder(f))) return false;
+		if (opts.tags.length && !n.tags.some((x) => opts.tags.some((t) => x === t || x.startsWith(t + "/")))) return false;
+		for (const p of q.paths) if (!n.foldedPath.includes(p)) return false;
+		for (const f of q.files) if (!n.foldedFile.includes(f)) return false;
+		for (const t of q.tags) if (!n.tags.some((x) => x === t || x.startsWith(t + "/"))) return false;
+		for (const p of q.props) if (!hasProp(n, p)) return false;
+		for (const p of q.notPaths) if (n.foldedPath.includes(p)) return false;
+		for (const f of q.notFiles) if (n.foldedFile.includes(f)) return false;
+		for (const t of q.notTags) if (n.tags.some((x) => x === t || x.startsWith(t + "/"))) return false;
+		for (const p of q.notProps) if (hasProp(n, p)) return false;
+		for (const l of q.links) if (!n.links.includes(l)) return false;
+		for (const l of q.notLinks) if (n.links.includes(l)) return false;
+		return true;
+	}
+
+	private run(q: ParsedQuery, opts: SearchOptions): Omit<SearchResponse, "layoutQuery" | "query"> {
+		const empty = { results: [], total: 0, partial: false };
+		if (isEmptyQuery(q)) return empty;
+		const g = opts.granularity;
+		const w = opts.weights;
+		const fieldWeights = FIELDS.map((f) => w[f]);
+
+		const terms = [...q.terms];
+		for (const ph of q.phrases) for (const t of ph.split(" ")) if (!terms.includes(t)) terms.push(t);
+
+		// Filters only: every note that passes them.
+		if (terms.length === 0) {
+			const notes = [...this.notes.values()].filter((n) => this.notePasses(n, q, opts)).sort((a, b) => a.title.localeCompare(b.title));
+			const results = notes.slice(0, opts.limit).map((n) => this.makeResult(n, n.blocks.filter((b) => b.kind === "meta"), g, 1, [], [], new Set()));
+			return { results, total: notes.length, partial: false };
+		}
+
+		const excluded = new Set(q.excludes.map(key));
+		const termVariants = terms.map((t, i) => this.variants(t, q.partialLast && i === q.terms.length - 1 && i === terms.length - 1, opts.fuzzy));
+
+		// Units holding each term, with the blocks where it was found.
+		// The note's own block (title, tags, properties) is a unit only in note view;
+		// in section and block view it lends its matches to every unit of the note.
+		type Hit = { blocks: Map<number, Variant[]> };
+		const metaView = g !== "note";
+		const metaHits: Map<string, Hit>[] = [];
+		const perTerm: Map<string, Hit>[] = termVariants.map((vs) => {
+			const m = new Map<string, Hit>();
+			const meta = new Map<string, Hit>();
+			metaHits.push(meta);
+			for (const v of vs) {
+				const p = this.postings.get(v.key);
+				if (!p) continue;
+				for (const id of p.keys()) {
+					const b = this.blocks.get(id);
+					if (!b) continue;
+					const target = metaView && b.kind === "meta" ? meta : m;
+					const u = metaView && b.kind === "meta" ? b.note.path : this.unitOf(b, g);
+					let h = target.get(u);
+					if (!h) {
+						h = { blocks: new Map() };
+						target.set(u, h);
+					}
+					const list = h.blocks.get(id) ?? [];
+					list.push(v);
+					h.blocks.set(id, list);
+				}
+			}
+			return m;
+		});
+
+		const unitBlocks = (u: string): Block[] => {
+			if (g === "note") return this.notes.get(u)?.blocks ?? [];
+			if (g === "block") {
+				const b = this.blocks.get(Number(u));
+				return b ? [b] : [];
+			}
+			const cut = u.lastIndexOf("\u0000");
+			const section = Number(u.slice(cut + 1));
+			return (this.notes.get(u.slice(0, cut))?.blocks ?? []).filter((b) => b.section === section && b.kind !== "meta");
+		};
+		const noteOfUnit = (u: string): NoteRec | undefined => {
+			if (g === "note") return this.notes.get(u);
+			if (g === "block") return this.blocks.get(Number(u))?.note;
+			return this.notes.get(u.slice(0, u.lastIndexOf("\u0000")));
+		};
+		/** The hit of term i in unit u, counting the note's own block in section and block view. */
+		const hitOf = (i: number, u: string): Hit | undefined => {
+			const own = perTerm[i]?.get(u);
+			if (!metaView) return own;
+			const note = noteOfUnit(u);
+			const meta = note ? metaHits[i]?.get(note.path) : undefined;
+			if (!meta) return own;
+			if (!own) return meta;
+			return { blocks: new Map([...own.blocks, ...meta.blocks]) };
+		};
+		const hasTerm = (i: number, u: string): boolean => hitOf(i, u) !== undefined;
+
+		const passes = (u: string): boolean => {
+			const blocks = unitBlocks(u);
+			const note = noteOfUnit(u);
+			if (!note || blocks.length === 0 || !this.notePasses(note, q, opts)) return false;
+			if (excluded.size && blocks.some((b) => b.keys.some((k) => excluded.has(k)))) return false;
+			for (const ph of q.phrases) {
+				if (!blocks.some((b) => (" " + words(b.text).join(" ") + " ").includes(" " + ph + " "))) return false;
+			}
+			return true;
+		};
+
+		// Units that may hold the words: their own blocks, plus, in section and block view,
+		// the first unit of every note whose title, tags or properties hold them.
+		const pool = new Set<string>();
+		for (const m of perTerm) for (const u of m.keys()) pool.add(u);
+		if (metaView) {
+			for (const meta of metaHits) {
+				for (const path of meta.keys()) {
+					const first = this.notes.get(path)?.blocks.find((b) => b.kind !== "meta");
+					if (first) pool.add(this.unitOf(first, g));
+				}
+			}
+		}
+
+		let candidates: string[] = [];
+		let partial = false;
+		for (const u of pool) if (terms.every((_, i) => hasTerm(i, u)) && passes(u)) candidates.push(u);
+		if (candidates.length === 0 && terms.length > 1 && q.phrases.length === 0) {
+			candidates = [...pool].filter((u) => terms.some((_, i) => hasTerm(i, u)) && passes(u));
+			partial = candidates.length > 0;
+		}
+		if (candidates.length === 0) return empty;
+
+		const n = Math.max(1, this.unitCount(g));
+		const avgLen = Math.max(1, this.totalLen / n);
+		const idf = perTerm.map((m, i) => {
+			const df = Math.min(n, m.size + (metaHits[i]?.size ?? 0));
+			return Math.log(1 + (n - df + 0.5) / (df + 0.5));
+		});
+
+		const scored = candidates.map((u) => {
+			const blocks = unitBlocks(u);
+			const len = blocks.reduce((s, b) => s + b.len, 0);
+			let score = 0;
+			let present = 0;
+			perTerm.forEach((_, i) => {
+				const h = hitOf(i, u);
+				if (!h) return;
+				present++;
+				let tf = 0;
+				let named = false;
+				for (const [id, vs] of h.blocks) {
+					for (const v of vs) {
+						const arr = this.postings.get(v.key)?.get(id);
+						if (!arr) continue;
+						let x = 0;
+						for (let f = 0; f < arr.length; f++) x += (arr[f] ?? 0) * (fieldWeights[f] ?? 0);
+						tf += x * v.weight;
+						if (((arr[F.title] ?? 0) > 0 && (fieldWeights[F.title] ?? 0) > 0) || ((arr[F.alias] ?? 0) > 0 && (fieldWeights[F.alias] ?? 0) > 0)) named = true;
+					}
+				}
+				score += (idf[i] ?? 0) * ((tf * (K1 + 1)) / (tf + K1 * (1 - B + (B * len) / avgLen)));
+				// A word in the title or alias is outside tf saturation: the note is named after it.
+				if (named) score += (idf[i] ?? 0) * TITLE_BONUS;
+			});
+			// All words in one block weigh more than words scattered over a long note.
+			if (terms.length > 1 && g !== "block") {
+				const together = blocks.some((b) => perTerm.every((_, i) => hitOf(i, u)?.blocks.has(b.id)));
+				if (together) score *= 1.15;
+			}
+			if (partial) score *= present / terms.length;
+			return { u, score, blocks };
+		});
+		scored.sort((a, b) => b.score - a.score);
+
+		const results = scored.slice(0, opts.limit).map(({ u, score, blocks }) => {
+			const note = blocks[0]?.note;
+			const matchedKeys = new Set<string>();
+			const why: Why[] = [];
+			const missing: string[] = [];
+			const hitBlocks = new Map<number, number>();
+			perTerm.forEach((_, i) => {
+				const term = terms[i];
+				const h = hitOf(i, u);
+				if (!h) {
+					missing.push(term);
+					return;
+				}
+				const fields = new Set<Field>();
+				const found = new Set<string>();
+				let kind: MatchKind = "typo";
+				const rank: Record<MatchKind, number> = { exact: 0, form: 1, prefix: 2, typo: 3 };
+				for (const [id, vs] of h.blocks) {
+					hitBlocks.set(id, (hitBlocks.get(id) ?? 0) + 1);
+					const b = this.blocks.get(id);
+					for (const v of vs) {
+						matchedKeys.add(v.key);
+						const arr = this.postings.get(v.key)?.get(id) ?? [];
+						arr.forEach((c, f) => {
+							if (c > 0) fields.add(FIELDS[f]);
+						});
+						if (b && found.size < 3) {
+							for (const t of tokenize(b.text)) {
+								if (key(t.word) !== v.key) continue;
+								const shown = b.text.slice(t.start, t.end);
+								const k: MatchKind = v.kind === "form" ? (t.word === term ? "exact" : "form") : v.kind;
+								if (rank[k] < rank[kind]) kind = k;
+								if (found.size < 3) found.add(shown);
+							}
+						}
+						if (v.kind !== "form" && rank[v.kind] < rank[kind]) kind = v.kind;
+						if (v.kind === "form" && found.size === 0 && rank.form < rank[kind]) kind = "form";
+					}
+				}
+				why.push({ term, kind, found: [...found], fields: FIELDS.filter((f) => fields.has(f)) });
+			});
+			const best = [...blocks].filter((b) => hitBlocks.has(b.id) || (b.kind !== "meta" && blocks.length === 1)).sort((a, b) => (hitBlocks.get(b.id) ?? 0) - (hitBlocks.get(a.id) ?? 0) || a.startLine - b.startLine);
+			return this.makeResult(note, best, g, score, why, missing, matchedKeys, blocks);
+		});
+		return { results, total: scored.length, partial };
+	}
+
+	private makeResult(note: NoteRec, best: Block[], g: Granularity, score: number, why: Why[], missing: string[], matchedKeys: Set<string>, unit?: Block[]): Result {
+		const blocks = unit ?? note.blocks;
+		const first = best[0] ?? blocks[0];
+		const sectionIndex = g === "note" ? 0 : (first?.section ?? 0);
+		const section = note.sections[sectionIndex];
+		let startLine: number;
+		let endLine: number;
+		if (g === "note") {
+			startLine = 0;
+			endLine = note.lineCount - 1;
+		} else if (g === "section") {
+			startLine = section?.startLine ?? 0;
+			endLine = section?.endLine ?? note.lineCount - 1;
+		} else {
+			startLine = first?.startLine ?? 0;
+			endLine = first?.endLine ?? startLine;
+		}
+		const snippets: Snippet[] = [];
+		for (const b of best) {
+			if (snippets.length >= 2) break;
+			if (b.kind === "meta" && best.length > 1) continue;
+			const s = this.snippet(b, matchedKeys);
+			if (s) snippets.push(s);
+		}
+		const text = blocks.map((b) => b.text).join("\n");
+		return {
+			path: note.path,
+			title: note.title,
+			heading: g === "note" ? "" : sectionIndex === 0 ? "" : (section?.heading ?? ""),
+			headingLevel: g === "note" ? 0 : (section?.level ?? 0),
+			startLine,
+			endLine,
+			score,
+			snippets,
+			why,
+			missing,
+			tokens: estimateTokens(text),
+			keys: [...matchedKeys],
+		};
+	}
+
+	private snippet(b: Block, matchedKeys: Set<string>): Snippet | null {
+		const toks = tokenize(b.text);
+		const hits = toks.filter((t) => matchedKeys.has(key(t.word)));
+		const firstHit = hits[0];
+		const text = b.text;
+		let from = 0;
+		let to = Math.min(text.length, SNIPPET_CONTEXT * 2);
+		if (firstHit) {
+			from = Math.max(0, firstHit.start - SNIPPET_CONTEXT);
+			to = Math.min(text.length, firstHit.end + SNIPPET_CONTEXT * 2);
+		}
+		const parts: SnippetPart[] = [];
+		let pos = from;
+		const clean = (s: string): string => s.replace(/\s+/g, " ");
+		if (from > 0) parts.push({ text: "…", hit: false });
+		for (const h of hits) {
+			if (h.start < from || h.end > to) continue;
+			if (h.start > pos) parts.push({ text: clean(text.slice(pos, h.start)), hit: false });
+			parts.push({ text: text.slice(h.start, h.end), hit: true });
+			pos = h.end;
+		}
+		if (pos < to) parts.push({ text: clean(text.slice(pos, to)), hit: false });
+		if (to < text.length) parts.push({ text: "…", hit: false });
+		if (parts.every((p) => !p.text.trim())) return null;
+		const at = firstHit?.start ?? 0;
+		const before = text.slice(0, at);
+		const lineOffset = (before.match(/\n/g) ?? []).length;
+		const ch = at - (before.lastIndexOf("\n") + 1);
+		return { line: b.startLine + lineOffset, ch, parts };
+	}
+}
