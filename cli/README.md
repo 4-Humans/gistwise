@@ -46,7 +46,7 @@ Either way, GistWise only reads your notes. It never changes them and never conn
 
 ## Get it
 
-Get `gistwise.mjs` from the plugin's settings (above), or download it from the [latest release](https://github.com/4-Humans/gistwise/releases/latest), and run it with Node 20.16 or newer: `node gistwise.mjs search "words" --vault "path/to/vault"`. A build from source is at `dist/gistwise.mjs`.
+Get `gistwise.mjs` from the plugin's settings (above), or build it from source (below), and run it with Node 20.16 or newer: `node gistwise.mjs search "words" --vault "path/to/vault"`. A build from source is at `dist/gistwise.mjs`.
 
 To build it yourself: run `npm ci` in the repository root and in `cli`, then `npm run build` and `npm test` in `cli`.
 
