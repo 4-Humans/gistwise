@@ -24,12 +24,14 @@
 		"@codemirror/state": "^6.5.0",
 		"@codemirror/view": "^6.38.0",
 		"@eslint/js": "^9.39.5",
+		"@types/node": "^20.19.43",
 		"esbuild": "^0.25.12",
 		"eslint": "^9.39.5",
-		"eslint-plugin-obsidianmd": "^0.5.1",
+		"eslint-plugin-obsidianmd": "^0.6.0",
 		"obsidian": "^1.14.4",
 		"typescript": "^5.9.3",
-		"typescript-eslint": "^8.74.0"
+		"typescript-eslint": "^8.74.0",
+		"yaml": "^2.9.1"
 	},
 	"dependencies": {
 		"stemmer": "^2.0.1"
