@@ -4,6 +4,8 @@ Easy for humans. Frugal for AI. Best-in-class search.
 
 GistWise is a search plugin for Obsidian with ranked results and deep settings.
 
+![GistWise: typing a query, a query in the wrong keyboard layout, and the query builder](images/demo.gif)
+
 ## What it does
 
 - Ranks results by relevance (BM25F) with adjustable weights for title, aliases, headings, tags, properties, path and text.
@@ -17,6 +19,10 @@ GistWise is a search plugin for Obsidian with ranked results and deep settings.
 - Keeps the found words marked in the opened note, in any form, until Esc or a new search; F3 and Shift+F3 step through them.
 - A side panel for going through results: the list stays while notes open, and the chosen result is shown below it as in reading view, with the words marked. Ctrl+hover over a result shows Obsidian's page preview.
 - Search profiles: saved ways of searching under a name, each with its own folders, tags, view, typo setting, weights and number of results.
+
+![Ranked results with the reason for every match and its size in tokens](images/search.png)
+
+![Text typed in the wrong keyboard layout is searched as meant](images/keyboard-layout.png)
 
 ## Install
 
@@ -33,6 +39,12 @@ Use ↑ and ↓ to move, Enter to open, Ctrl/Cmd+Enter to open in a new tab, Alt
 For a longer look, the button with a panel icon next to the field (or the command **GistWise: Open search in the side panel**) moves the search to the right side panel. There a click chooses a result and shows it below the list; a second click or Enter opens the note.
 
 Profiles are made in the settings under **Search profiles**. Once there is one, a chip with the profile's name shows at the start of the field: click it to pick another, or press Alt+1…9 (Alt+1 is **All**, the whole vault). Each profile also has a command, so it can get its own hotkey. When a profile hides results the whole vault would give, the count line says how many more there are, and one click searches everywhere. The chosen profile is remembered on each device; the profiles themselves are kept in the plugin's settings in the vault.
+
+![Results by section](images/sections.png)
+
+![The side panel: the chosen result is shown below the list with the words marked](images/side-panel.png)
+
+![Search profiles](images/profiles.png)
 
 ## Query syntax
 
@@ -51,6 +63,8 @@ Type the conditions by hand, or open the query builder (the funnel button above 
 | `-path:Archive`, `-tag:#old`, `-[status:done]`, `-link:Roadmap` | The same conditions turned around |
 
 A condition alone is a search too: `tag:#idea -path:Archive` lists every note with the tag outside the archive.
+
+![The query builder: conditions as chips, one click turns one around](images/query-builder.png)
 
 ## For AI agents
 
