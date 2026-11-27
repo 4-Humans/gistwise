@@ -171,6 +171,13 @@ export const en = {
 	agentMcp: "Copy the MCP connection",
 	agentMcpDesc: "For apps that connect tools over MCP, such as Claude Desktop or Cursor: paste it into the app's MCP settings.",
 	agentCopied: "Copied.",
+	agentShow: "Show the instructions and the MCP connection",
+	agentShowDesc: "For other agents and for apps that connect tools over MCP, such as Claude Desktop or Cursor. The texts open in a window, ready to copy.",
+	agentShowTitle: "Connect an AI agent",
+	agentInstr: "Instructions",
+	agentInstrHint: "Paste them into the agent's own settings or into a chat.",
+	agentMcpLabel: "MCP connection",
+	agentMcpHint: "Paste it into the MCP settings of Claude Desktop, Cursor or another app that connects tools over MCP.",
 };
 
 export type Strings = typeof en;

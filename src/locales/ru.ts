@@ -173,4 +173,11 @@ export const ru: Strings = {
 	agentMcp: "Скопировать подключение MCP",
 	agentMcpDesc: "Для приложений, которые подключают инструменты по MCP, например Claude Desktop или Cursor: вставьте в их настройки MCP.",
 	agentCopied: "Скопировано.",
+	agentShow: "Показать подсказку и подключение MCP",
+	agentShowDesc: "Для других агентов и для приложений, которые подключают инструменты по MCP, например Claude Desktop или Cursor. Тексты откроются в окне, их можно скопировать.",
+	agentShowTitle: "Подключить ИИ-агента",
+	agentInstr: "Подсказка",
+	agentInstrHint: "Вставьте её в настройки агента или в чат.",
+	agentMcpLabel: "Подключение MCP",
+	agentMcpHint: "Вставьте его в настройки MCP в Claude Desktop, Cursor или другом приложении, которое подключает инструменты по MCP.",
 };
