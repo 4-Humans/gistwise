@@ -1,0 +1,896 @@
+/* GistWise: the search panel and the search window.
+   Obsidian's own colors and sizes, so every theme looks right; the look of the 4 Humans plugins
+   (Graph Color Legend): see-through panel, field with a magnifier, a two-part style switch,
+   a bright blue bar for the chosen row, neon red and green arrows with a glow. */
+
+.gistwise-panel,
+.gistwise-modal {
+	--gistwise-select: #2f8cff;
+	/* Same red and green as the undo and redo arrows of Graph Color Legend. */
+	--gistwise-back: #FF0A2A;
+	--gistwise-forward: #14F08F;
+	--gistwise-bg-opacity: 88%;
+}
+
+/* ── The panel ─────────────────────────────────────────────────────────── */
+
+.gistwise-panel {
+	position: fixed;
+	/* Above notes and side panels, below menus, hover previews and windows. */
+	z-index: calc(var(--layer-status-bar) + 1);
+	left: var(--gistwise-left, 50%);
+	top: var(--gistwise-top, 88px);
+	width: var(--gistwise-width, 360px);
+	display: flex;
+	flex-direction: column;
+	color: var(--text-normal);
+	background-color: color-mix(in srgb, var(--background-primary) var(--gistwise-bg-opacity), transparent);
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--radius-m);
+	box-shadow: var(--shadow-s);
+	transition: width 180ms ease-out, left 180ms ease-out, box-shadow 120ms ease;
+}
+.gistwise-panel.is-active {
+	--gistwise-bg-opacity: 96%;
+	box-shadow: var(--shadow-l);
+}
+.gistwise-panel.is-moving {
+	transition: none;
+	box-shadow: var(--shadow-l);
+	opacity: 0.92;
+}
+.gistwise-panel.is-moving,
+.gistwise-panel.is-moving * {
+	cursor: grabbing;
+}
+
+/* The strip above the field: the panel is moved by it. Its dots show only under the pointer. */
+.gistwise-grip {
+	height: 10px;
+	margin-bottom: -4px;
+	cursor: grab;
+	touch-action: none;
+	border-radius: var(--radius-m) var(--radius-m) 0 0;
+	background-image: radial-gradient(circle, var(--text-faint) 1.2px, transparent 1.6px);
+	background-size: 6px 6px;
+	background-position: center;
+	background-repeat: repeat-x;
+	background-clip: content-box;
+	padding: 3px calc(50% - 21px) 0;
+	opacity: 0;
+	transition: opacity 120ms ease;
+}
+.gistwise-panel:hover .gistwise-grip,
+.gistwise-panel.is-moving .gistwise-grip {
+	opacity: 0.8;
+}
+
+/* Resting: only the field. Active: the results open below it. */
+.gistwise-panel:not(.is-active) .gistwise-body {
+	display: none;
+}
+.gistwise-panel .gistwise-view {
+	display: flex;
+	flex-direction: column;
+	min-height: 0;
+	padding: 0 var(--size-4-2) var(--size-4-2);
+}
+.gistwise-panel .gistwise-results {
+	max-height: max(120px, calc(var(--gistwise-room, 80vh) - 150px));
+}
+
+/* ── Folded: a round button with a magnifier in four corners ───────────── */
+
+.gistwise-fab {
+	display: none;
+}
+.gistwise-panel.is-collapsed {
+	/* The round button carries the look itself, so it can pulse without its frame. */
+	border-color: transparent;
+	background: transparent;
+	box-shadow: none;
+}
+.gistwise-panel.is-collapsed > .gistwise-grip,
+.gistwise-panel.is-collapsed > .gistwise-view {
+	display: none;
+}
+.gistwise-panel.is-collapsed .gistwise-fab {
+	position: relative;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 44px;
+	height: 44px;
+	padding: 0;
+	border: 1px solid hsla(var(--interactive-accent-hsl), 0.55);
+	border-radius: 50%;
+	background-color: color-mix(in srgb, var(--background-primary) 92%, transparent);
+	/* A soft glow in the accent color, like the legend's neon buttons. */
+	box-shadow: var(--shadow-s), 0 0 10px hsla(var(--interactive-accent-hsl), 0.35);
+	color: var(--interactive-accent);
+	cursor: pointer;
+	touch-action: none;
+}
+.gistwise-fab-icon {
+	display: inline-flex;
+}
+.gistwise-fab-icon svg {
+	width: 20px;
+	height: 20px;
+}
+.gistwise-fab-corner {
+	--gistwise-out: 0px;
+	position: absolute;
+	width: 7px;
+	height: 7px;
+	border: 0 solid currentColor;
+	transition: transform 160ms ease-out;
+}
+.gistwise-fab-corner.is-tl { top: 7px; left: 7px; border-top-width: 2px; border-left-width: 2px; border-top-left-radius: 2px; transform: translate(calc(-1 * var(--gistwise-out)), calc(-1 * var(--gistwise-out))); }
+.gistwise-fab-corner.is-tr { top: 7px; right: 7px; border-top-width: 2px; border-right-width: 2px; border-top-right-radius: 2px; transform: translate(var(--gistwise-out), calc(-1 * var(--gistwise-out))); }
+.gistwise-fab-corner.is-bl { bottom: 7px; left: 7px; border-bottom-width: 2px; border-left-width: 2px; border-bottom-left-radius: 2px; transform: translate(calc(-1 * var(--gistwise-out)), var(--gistwise-out)); }
+.gistwise-fab-corner.is-br { bottom: 7px; right: 7px; border-bottom-width: 2px; border-right-width: 2px; border-bottom-right-radius: 2px; transform: translate(var(--gistwise-out), var(--gistwise-out)); }
+.gistwise-fab:hover .gistwise-fab-corner,
+.gistwise-fab:focus-visible .gistwise-fab-corner {
+	--gistwise-out: 2px;
+}
+
+/* The pulse (UI/UX library, technique 63): a beat of 1200 ms, three times, then rest.
+   It starts at once under the pointer, after folding, and on the first start after install. */
+@keyframes gistwise-pulse {
+	0%, 100% { transform: scale(1); filter: brightness(1); }
+	40% { transform: scale(1.12); filter: brightness(1.25) drop-shadow(0 0 6px hsla(var(--interactive-accent-hsl), 0.55)); }
+}
+.gistwise-panel.is-collapsed .gistwise-fab:hover,
+.gistwise-panel.is-collapsed .gistwise-fab.is-pulsing {
+	animation: gistwise-pulse 1200ms ease-in-out 3;
+}
+.gistwise-fab:hover {
+	filter: brightness(1.15);
+}
+@media (prefers-reduced-motion: reduce) {
+	.gistwise-panel,
+	.gistwise-fab-corner {
+		transition: none;
+	}
+	.gistwise-panel.is-collapsed .gistwise-fab:hover,
+	.gistwise-panel.is-collapsed .gistwise-fab.is-pulsing {
+		animation: none;
+	}
+}
+
+/* Text for screen readers only. */
+.gistwise-sr-only {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+
+/* ── The window (phones, or the panel switched off) ─────────────────────── */
+
+/* Pinned near the top, so the window does not jump when the number of results changes. */
+.gistwise-modal {
+	width: min(760px, 92vw);
+	max-height: 80vh;
+	align-self: flex-start;
+	margin-top: 10vh;
+}
+.gistwise-modal .modal-content,
+.gistwise-modal .gistwise-view {
+	display: flex;
+	flex-direction: column;
+	min-height: 0;
+}
+.gistwise-modal .gistwise-results {
+	max-height: 55vh;
+}
+.is-mobile .gistwise-modal .gistwise-results {
+	max-height: none;
+	flex: 1 1 auto;
+}
+
+/* ── Inside both ───────────────────────────────────────────────────────── */
+
+.gistwise-bar {
+	display: flex;
+	align-items: center;
+	gap: var(--size-4-1);
+	padding-top: var(--size-4-2);
+}
+.gistwise-field {
+	flex: 1 1 auto;
+	min-width: 0;
+	display: flex;
+	align-items: center;
+	gap: var(--size-2-3);
+	padding: 0 var(--size-2-2) 0 var(--size-4-2);
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--radius-s);
+	background-color: var(--background-modifier-form-field);
+	transition: border-color 120ms ease;
+}
+.gistwise-field:focus-within {
+	border-color: var(--interactive-accent);
+}
+.gistwise-field-icon {
+	display: inline-flex;
+	color: var(--text-faint);
+}
+.gistwise-field-icon svg {
+	width: 1em;
+	height: 1em;
+}
+.gistwise-input.gistwise-input,
+.gistwise-input.gistwise-input:hover,
+.gistwise-input.gistwise-input:focus,
+.gistwise-input.gistwise-input:focus-visible,
+.gistwise-input.gistwise-input:active {
+	flex: 1 1 auto;
+	min-width: 0;
+	height: auto;
+	padding: var(--size-4-1) 0;
+	border: none;
+	background: transparent;
+	box-shadow: none;
+	outline: none;
+	font-size: var(--font-ui-medium);
+}
+.gistwise-icon-button {
+	flex: 0 0 auto;
+	padding: var(--size-2-2);
+	background: transparent;
+	box-shadow: none;
+	border: none;
+	height: auto;
+}
+.gistwise-clear.is-hidden {
+	visibility: hidden;
+}
+
+.gistwise-body {
+	display: flex;
+	flex-direction: column;
+	gap: var(--size-4-2);
+	min-height: 0;
+	padding-top: var(--size-4-2);
+}
+.gistwise-tools {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--size-2-2);
+}
+/* The icons stay together: in a narrow side panel they move under the switch as one group. */
+.gistwise-tool-icons {
+	display: flex;
+	align-items: center;
+	gap: var(--size-2-2);
+	margin-left: auto;
+}
+.gistwise-spacer {
+	flex: 1 1 auto;
+}
+
+/* Notes, sections or blocks: parts of one switch, the chosen one filled. */
+.gistwise-views {
+	display: flex;
+}
+.gistwise-view-button.gistwise-view-button {
+	height: auto;
+	padding: var(--size-2-2) var(--size-4-3);
+	border: 1px solid var(--background-modifier-border);
+	border-left: none;
+	border-radius: 0;
+	background-color: transparent;
+	box-shadow: none;
+	color: var(--text-muted);
+	font-size: var(--font-ui-small);
+	white-space: nowrap;
+	cursor: pointer;
+}
+.gistwise-view-button.gistwise-view-button:first-child {
+	border-left: 1px solid var(--background-modifier-border);
+	border-radius: var(--radius-s) 0 0 var(--radius-s);
+}
+.gistwise-view-button.gistwise-view-button:last-child {
+	border-radius: 0 var(--radius-s) var(--radius-s) 0;
+}
+.gistwise-view-button.gistwise-view-button:hover {
+	color: var(--text-normal);
+	background-color: var(--background-modifier-hover);
+}
+.gistwise-view-button.gistwise-view-button.is-active,
+.gistwise-view-button.gistwise-view-button.is-active:hover {
+	border-color: var(--interactive-accent);
+	background-color: var(--interactive-accent);
+	color: var(--text-on-accent);
+}
+
+/* Back and forward through earlier searches: the legend's neon red and green, with their glow. */
+.gistwise-back:not(.is-disabled),
+.gistwise-back:not(.is-disabled):hover {
+	color: var(--gistwise-back);
+	filter: drop-shadow(0 0 3px rgba(255, 20, 40, 0.65));
+}
+.gistwise-forward:not(.is-disabled),
+.gistwise-forward:not(.is-disabled):hover {
+	color: var(--gistwise-forward);
+	filter: drop-shadow(0 0 3px rgba(20, 240, 143, 0.45));
+}
+.gistwise-icon-button.is-disabled {
+	opacity: 0.35;
+	cursor: default;
+}
+.gistwise-icon-button.is-off {
+	display: none;
+}
+
+/* The message bar, like the legend's: text and the red button that takes the step back. */
+.gistwise-flash {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: var(--size-2-2) var(--size-4-2);
+	padding: var(--size-2-2) var(--size-2-2) var(--size-2-2) var(--size-4-2);
+	border-radius: var(--radius-s);
+	background-color: var(--background-secondary);
+	border: 1px solid var(--background-modifier-border);
+	font-size: var(--font-ui-small);
+}
+.gistwise-flash.is-hidden {
+	display: none;
+}
+.gistwise-flash-text {
+	flex: 1 1 8em;
+	min-width: 0;
+}
+.gistwise-flash-button.gistwise-flash-button {
+	height: auto;
+	padding: var(--size-2-1) var(--size-4-2);
+	font-size: var(--font-ui-small);
+}
+.gistwise-flash-undo.gistwise-flash-undo,
+.gistwise-flash-undo.gistwise-flash-undo:hover {
+	color: #fff;
+	background-color: var(--gistwise-back, #FF0A2A);
+	border: none;
+	box-shadow: 0 0 10px rgba(255, 20, 40, 0.65);
+}
+.gistwise-flash-undo.gistwise-flash-undo:hover {
+	filter: brightness(1.1);
+}
+
+.gistwise-status {
+	color: var(--text-muted);
+	font-size: var(--font-ui-small);
+}
+.gistwise-status:empty {
+	display: none;
+}
+.gistwise-note {
+	color: var(--text-accent);
+}
+
+.gistwise-results {
+	overflow-y: auto;
+	display: flex;
+	flex-direction: column;
+	gap: var(--size-2-2);
+}
+.gistwise-results:empty {
+	display: none;
+}
+
+/* A section title, as in the legend: small capitals with a line above. */
+.gistwise-section {
+	display: flex;
+	align-items: center;
+	gap: var(--size-4-1);
+	padding: var(--size-2-2) var(--size-4-1);
+	color: var(--text-muted);
+	font-size: var(--font-ui-smaller);
+	font-weight: var(--font-semibold);
+	text-transform: uppercase;
+	letter-spacing: 0.04em;
+}
+.gistwise-section-icon {
+	display: inline-flex;
+}
+.gistwise-section-icon svg {
+	width: 1em;
+	height: 1em;
+}
+
+.gistwise-item {
+	padding: var(--size-4-2) var(--size-4-3);
+	border-radius: var(--radius-s);
+	cursor: var(--cursor);
+}
+.gistwise-item.is-selected {
+	background-color: var(--background-modifier-active-hover);
+	box-shadow: inset 3px 0 0 var(--gistwise-select);
+}
+.gistwise-item.is-selected .gistwise-title,
+.gistwise-recent.is-selected .gistwise-recent-text {
+	font-weight: var(--font-bold);
+}
+
+.gistwise-recent {
+	display: flex;
+	align-items: center;
+	gap: var(--size-4-2);
+	padding: var(--size-2-3) var(--size-4-3);
+}
+.gistwise-recent-icon {
+	display: inline-flex;
+	color: var(--text-faint);
+}
+.gistwise-recent-icon svg {
+	width: 0.95em;
+	height: 0.95em;
+}
+.gistwise-recent-text {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.gistwise-head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: var(--size-4-2);
+}
+.gistwise-title {
+	font-weight: var(--font-semibold);
+	color: var(--text-normal);
+}
+.gistwise-heading {
+	color: var(--text-normal);
+}
+.gistwise-path {
+	color: var(--text-muted);
+	font-size: var(--font-ui-smaller);
+}
+.gistwise-snippet {
+	color: var(--text-normal);
+	font-size: var(--font-ui-small);
+	margin-top: var(--size-2-1);
+	overflow-wrap: anywhere;
+}
+.gistwise-snippet mark {
+	background-color: hsla(var(--interactive-accent-hsl), 0.4);
+	color: var(--text-normal);
+	font-weight: var(--font-semibold);
+	border-radius: var(--radius-s);
+	padding: 0 2px;
+}
+.gistwise-why {
+	color: var(--text-muted);
+	font-size: var(--font-ui-smaller);
+	margin-top: var(--size-2-1);
+}
+.gistwise-missing {
+	color: var(--text-error);
+}
+.gistwise-tokens {
+	font-variant-numeric: tabular-nums;
+}
+
+.gistwise-hints {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--size-4-3);
+	color: var(--text-muted);
+	font-size: var(--font-ui-smaller);
+}
+.is-mobile .gistwise-hints {
+	display: none;
+}
+
+/* ── Marks in the opened note (0.4.0) ──────────────────────────────────── */
+
+/* The same color as the marked words in the panel, so the eye finds them again.
+   Doubled class: the reader's own style for <mark> must not win. */
+.gistwise-hl.gistwise-hl {
+	background-color: hsla(var(--interactive-accent-hsl), 0.45);
+	color: inherit;
+	border-radius: 2px;
+	box-shadow: 0 0 0 1px hsla(var(--interactive-accent-hsl), 0.35);
+}
+/* The match the arrows stand on: the legend's bright blue, a little glow. */
+.gistwise-hl.gistwise-hl.is-current {
+	background-color: hsla(var(--interactive-accent-hsl), 0.6);
+	box-shadow: 0 0 0 1.5px var(--gistwise-select, #2f8cff), 0 0 8px rgba(47, 140, 255, 0.55);
+}
+
+/* The bar in the top right corner of the note: count, arrows, cross. */
+.gistwise-hl-bar {
+	--gistwise-select: #2f8cff;
+	--gistwise-back: #FF0A2A;
+	--gistwise-forward: #14F08F;
+	position: absolute;
+	top: var(--size-4-2);
+	right: var(--size-4-4);
+	z-index: 2;
+	display: flex;
+	align-items: center;
+	gap: var(--size-2-1);
+	padding: var(--size-2-1) var(--size-2-2) var(--size-2-1) var(--size-4-2);
+	color: var(--text-normal);
+	background-color: color-mix(in srgb, var(--background-primary) 92%, transparent);
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--radius-m);
+	box-shadow: var(--shadow-s);
+	font-size: var(--font-ui-small);
+	user-select: none;
+	-webkit-user-select: none;
+}
+.gistwise-has-bar {
+	position: relative;
+}
+.gistwise-hl-bar-icon {
+	display: inline-flex;
+	color: var(--interactive-accent);
+}
+.gistwise-hl-bar-icon svg {
+	width: 0.95em;
+	height: 0.95em;
+}
+.gistwise-hl-count {
+	margin: 0 var(--size-2-2);
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+.gistwise-hl-bar .gistwise-back:not(.is-disabled),
+.gistwise-hl-bar .gistwise-back:not(.is-disabled):hover {
+	color: var(--gistwise-back);
+	filter: drop-shadow(0 0 3px rgba(255, 20, 40, 0.65));
+}
+.gistwise-hl-bar .gistwise-forward:not(.is-disabled),
+.gistwise-hl-bar .gistwise-forward:not(.is-disabled):hover {
+	color: var(--gistwise-forward);
+	filter: drop-shadow(0 0 3px rgba(20, 240, 143, 0.45));
+}
+.gistwise-hl-bar .gistwise-icon-button.is-disabled {
+	opacity: 0.35;
+	cursor: default;
+}
+
+/* ── Search profiles (0.5.0) ───────────────────────────────────────────── */
+
+/* The chip with the profile's name sits at the start of the field; it shows once own profiles exist. */
+.gistwise-profile.gistwise-profile {
+	display: none;
+	flex: 0 1 auto;
+	max-width: 140px;
+	min-width: 0;
+	align-items: center;
+	gap: 2px;
+	height: auto;
+	padding: 1px var(--size-2-2) 1px var(--size-4-2);
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--radius-l);
+	background-color: var(--background-secondary);
+	box-shadow: none;
+	color: var(--text-muted);
+	font-size: var(--font-ui-smaller);
+	cursor: pointer;
+}
+.gistwise-view.has-profiles .gistwise-profile.gistwise-profile {
+	display: inline-flex;
+}
+.gistwise-profile.gistwise-profile:hover {
+	color: var(--text-normal);
+	background-color: var(--background-modifier-hover);
+}
+/* A profile other than "All" narrows the search: the chip says so in the selection blue. */
+.gistwise-view.has-profile .gistwise-profile.gistwise-profile {
+	color: #fff;
+	border-color: transparent;
+	background-color: var(--gistwise-select);
+	box-shadow: 0 0 8px rgba(47, 140, 255, 0.45);
+}
+.gistwise-profile-name {
+	overflow: hidden;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+}
+.gistwise-profile-caret {
+	display: inline-flex;
+	opacity: 0.8;
+}
+.gistwise-profile-caret svg {
+	width: 12px;
+	height: 12px;
+}
+.gistwise-hint-profiles {
+	display: none;
+}
+.gistwise-view.has-profiles .gistwise-hint-profiles {
+	display: inline;
+}
+
+/* "12 more in the whole vault": a quiet link in the count line, a row of its own when nothing was found. */
+.gistwise-more-link.gistwise-more-link {
+	display: inline;
+	height: auto;
+	padding: 0;
+	border: none;
+	background: none;
+	box-shadow: none;
+	color: var(--text-accent);
+	font-size: inherit;
+	cursor: pointer;
+}
+.gistwise-more-link.gistwise-more-link:hover {
+	text-decoration: underline;
+}
+.gistwise-more {
+	display: flex;
+	align-items: center;
+	gap: var(--size-4-2);
+	color: var(--text-accent);
+}
+.gistwise-more-icon {
+	display: inline-flex;
+}
+.gistwise-more-icon svg {
+	width: 14px;
+	height: 14px;
+}
+
+/* Older Obsidian: the unfolded settings of one profile. */
+.gistwise-profile-edit {
+	margin: 0 0 var(--size-4-4) var(--size-4-6);
+	padding-left: var(--size-4-3);
+	border-left: 2px solid var(--background-modifier-border);
+}
+.gistwise-profiles-empty {
+	padding-bottom: var(--size-4-3);
+}
+
+/* ── Search in the side panel, with a preview (0.6.0) ──────────────────── */
+
+.gistwise-side {
+	--gistwise-select: #2f8cff;
+	--gistwise-back: #FF0A2A;
+	--gistwise-forward: #14F08F;
+	display: flex;
+	flex-direction: column;
+	gap: var(--size-4-2);
+	min-height: 0;
+}
+/* The list takes up to half the height; the preview takes the rest. */
+.gistwise-side .gistwise-view {
+	flex: 0 1 auto;
+	max-height: 50%;
+	min-height: 0;
+	display: flex;
+	flex-direction: column;
+}
+.gistwise-side .gistwise-body {
+	flex: 1 1 auto;
+	min-height: 0;
+}
+.gistwise-side .gistwise-results {
+	flex: 1 1 auto;
+	min-height: 0;
+}
+.gistwise-side .gistwise-bar {
+	padding-top: 0;
+}
+.gistwise-side .gistwise-hints {
+	display: none;
+}
+.gistwise-preview {
+	flex: 1 1 0;
+	min-height: 120px;
+	display: flex;
+	flex-direction: column;
+	border-top: 1px solid var(--background-modifier-border);
+	padding-top: var(--size-4-2);
+}
+.gistwise-preview-head {
+	display: flex;
+	align-items: center;
+	gap: var(--size-4-2);
+	padding-bottom: var(--size-4-2);
+}
+.gistwise-preview-head:empty {
+	display: none;
+}
+.gistwise-preview-title {
+	flex: 1 1 auto;
+	min-width: 0;
+	overflow: hidden;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+	font-weight: var(--font-semibold);
+}
+.gistwise-preview-open.gistwise-preview-open {
+	flex: 0 0 auto;
+	height: auto;
+	padding: var(--size-2-1) var(--size-4-3);
+	font-size: var(--font-ui-small);
+}
+.gistwise-preview-body {
+	position: relative;
+	flex: 1 1 auto;
+	min-height: 0;
+	overflow-y: auto;
+	padding: 0 var(--size-2-2);
+	font-size: var(--font-ui-medium);
+}
+.gistwise-preview-hint {
+	color: var(--text-muted);
+	font-size: var(--font-ui-small);
+	padding: var(--size-4-2) 0;
+}
+.gistwise-preview-foot {
+	color: var(--text-muted);
+	font-size: var(--font-ui-smaller);
+	padding-top: var(--size-2-2);
+}
+.gistwise-preview-foot:empty {
+	display: none;
+}
+.gistwise-side .gistwise-item:hover {
+	background-color: var(--background-modifier-hover);
+}
+/* The preview shows the text: in the side panel the list keeps to one short line of it per result. */
+.gistwise-side .gistwise-why,
+.gistwise-side .gistwise-snippet + .gistwise-snippet {
+	display: none;
+}
+.gistwise-side .gistwise-snippet {
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+	line-clamp: 2;
+	overflow: hidden;
+}
+
+/* ── Query builder (0.7.0) ─────────────────────────────────────────────── */
+
+/* The switch: blue while the builder is open; a blue dot when the query has conditions and the builder is closed. */
+.gistwise-build-toggle {
+	position: relative;
+}
+.gistwise-build-toggle.is-active,
+.gistwise-build-toggle.is-active:hover {
+	color: var(--gistwise-select);
+	filter: drop-shadow(0 0 3px rgba(47, 140, 255, 0.55));
+}
+.gistwise-build-toggle.has-parts:not(.is-active)::after {
+	content: "";
+	position: absolute;
+	top: 3px;
+	right: 3px;
+	width: 6px;
+	height: 6px;
+	border-radius: 50%;
+	background-color: var(--gistwise-select);
+}
+
+.gistwise-builder {
+	display: none;
+	flex-direction: column;
+	gap: var(--size-4-2);
+	padding: var(--size-4-2);
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--radius-s);
+	background-color: var(--background-secondary);
+}
+.gistwise-view.has-builder .gistwise-builder {
+	display: flex;
+}
+.gistwise-builder-add,
+.gistwise-builder-parts {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--size-2-3);
+}
+.gistwise-builder-button.gistwise-builder-button {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--size-2-2);
+	height: auto;
+	padding: var(--size-2-2) var(--size-4-2);
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--radius-s);
+	background-color: var(--background-primary);
+	box-shadow: none;
+	color: var(--text-normal);
+	font-size: var(--font-ui-small);
+	cursor: pointer;
+}
+.gistwise-builder-button.gistwise-builder-button:hover {
+	border-color: var(--gistwise-select);
+	background-color: var(--background-modifier-hover);
+}
+.gistwise-builder-icon,
+.gistwise-part-icon {
+	display: inline-flex;
+	color: var(--text-muted);
+}
+.gistwise-builder-icon svg,
+.gistwise-part-icon svg {
+	width: 14px;
+	height: 14px;
+}
+.gistwise-builder-empty {
+	color: var(--text-faint);
+	font-size: var(--font-ui-smaller);
+}
+
+/* A condition in the query: blue when it narrows, red when it leaves out. */
+.gistwise-part {
+	display: inline-flex;
+	align-items: stretch;
+	max-width: 100%;
+	border: 1px solid var(--gistwise-select);
+	border-radius: var(--radius-l);
+	background-color: rgba(47, 140, 255, 0.12);
+	overflow: hidden;
+}
+.gistwise-part.is-neg {
+	border-color: var(--gistwise-back, #ff0a2a);
+	background-color: rgba(255, 10, 42, 0.1);
+}
+.gistwise-part-main.gistwise-part-main,
+.gistwise-part-remove.gistwise-part-remove {
+	display: inline-flex;
+	align-items: center;
+	height: auto;
+	border: none;
+	border-radius: 0;
+	background: transparent;
+	box-shadow: none;
+	color: var(--text-normal);
+	font-size: var(--font-ui-smaller);
+	cursor: pointer;
+}
+.gistwise-part-main.gistwise-part-main {
+	gap: var(--size-2-2);
+	min-width: 0;
+	padding: 2px var(--size-2-2) 2px var(--size-4-2);
+}
+.gistwise-part-main.gistwise-part-main:hover,
+.gistwise-part-remove.gistwise-part-remove:hover {
+	background-color: var(--background-modifier-hover);
+}
+.gistwise-part-label {
+	color: var(--text-muted);
+	white-space: nowrap;
+}
+.gistwise-part-value {
+	overflow: hidden;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+}
+.gistwise-part-remove.gistwise-part-remove {
+	padding: 2px var(--size-2-2);
+	color: var(--text-muted);
+}
+.gistwise-part-remove svg {
+	width: 12px;
+	height: 12px;
+}
+
+/* The choice lists of the builder: a count of notes on the right. */
+.gistwise-pick {
+	display: flex;
+	align-items: baseline;
+	gap: var(--size-4-2);
+}
+.gistwise-pick-note {
+	margin-left: auto;
+	color: var(--text-faint);
+	font-size: var(--font-ui-smaller);
+	white-space: nowrap;
+}

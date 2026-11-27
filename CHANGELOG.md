@@ -1,0 +1,49 @@
+# Changelog
+
+All notable changes to GistWise. Versions follow [Semantic Versioning](https://semver.org/).
+
+## 1.0.0 (2026-11-28)
+
+First stable version: everything planned for 1.0 is in.
+
+- Query builder: buttons add a folder, tag, property (with its values), note name, a note the results link to, a phrase or a word to leave out, chosen from lists of what the vault holds. The conditions in the query show as chips: a click turns one around, the cross takes it out.
+- A minus before any condition leaves it out: `-path:Archive`, `-tag:#old`, `-[status:done]`, `-file:draft`, `-link:Note`. A condition with a minus alone is a search too (all notes outside the archive).
+- `link:Note` finds the notes that link to a note, in the text or in properties.
+- Quotes allow spaces in a condition: `path:"My projects"`.
+- The icons above the results move under the view switch together when the side panel is narrow.
+- The command line tool and the MCP server know the new conditions; their saved index is rebuilt once.
+- Releases are built and signed by GitHub Actions; the command line tool is attached to every release as `gistwise.mjs`.
+- The README explains installing, the query syntax, and what GistWise keeps where.
+
+## 0.6.0 (2026-11-28)
+
+- Search in the right side panel: the list stays while notes open, the chosen result is shown below it as in reading view, with the words marked.
+- A button moves the search from the top panel to the side panel, with the query.
+- Ctrl+hover over a result shows Obsidian's page preview.
+
+## 0.5.0 (2026-11-28)
+
+- Search profiles: folders to look in or to leave out, tags, view, typos, weights and a limit, saved under a name.
+- The profile shows in the field; Alt+1…9 switch profiles; "N more in the whole vault" when a profile hides results.
+- The command line tool takes `--profile` and lists profiles.
+
+## 0.4.0 (2026-11-28)
+
+- The found words stay marked in the opened note, in any form, until Esc or a new search; F3 and Shift+F3 step through them, a bar shows "3 of 12".
+
+## 0.3.0 (2026-11-27)
+
+- The search panel stays on screen at the top center; it can be dragged anywhere and folded into a round button.
+- History of searches with back and forward, recent searches while the field is empty.
+
+## 0.2.1 (2026-11-27)
+
+- One word typed in the wrong keyboard layout among right ones is fixed on its own.
+
+## 0.2.0 (2026-11-27)
+
+- Command line tool for AI agents: search, read one section, vault outline, answers within a token budget, without Obsidian running. Optional MCP server.
+
+## 0.1.0 (2026-11-27)
+
+- Search engine: word forms in English and Russian, typos, the wrong keyboard layout, results by note, section or block, weights by field, a reason for every match.

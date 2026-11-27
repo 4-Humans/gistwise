@@ -1,0 +1,40 @@
+{
+	"name": "gistwise",
+	"version": "1.0.0",
+	"description": "Obsidian plugin: search that is easy for people and frugal for AI.",
+	"main": "main.js",
+	"scripts": {
+		"dev": "node esbuild.config.mjs",
+		"build": "tsc --noEmit && node esbuild.config.mjs production",
+		"test": "esbuild src/engine/index.ts --bundle --format=esm --platform=neutral --outfile=tests/engine.bundle.mjs --log-level=warning && node tests/text.test.mjs && node tests/query.test.mjs && node tests/engine.test.mjs && esbuild tests/ui-entry.ts --bundle --format=esm --platform=neutral --outfile=tests/ui.bundle.mjs --log-level=warning && node tests/ui.test.mjs",
+		"lint": "eslint ."
+	},
+	"author": "4 Humans <support@4humans.io>",
+	"license": "MIT",
+	"homepage": "https://github.com/4-Humans/gistwise#readme",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/4-Humans/gistwise.git"
+	},
+	"bugs": {
+		"url": "https://github.com/4-Humans/gistwise/issues",
+		"email": "support@4humans.io"
+	},
+	"devDependencies": {
+		"@codemirror/state": "^6.5.0",
+		"@codemirror/view": "^6.38.0",
+		"@eslint/js": "^9.39.5",
+		"esbuild": "^0.25.12",
+		"eslint": "^9.39.5",
+		"eslint-plugin-obsidianmd": "^0.5.1",
+		"obsidian": "^1.14.4",
+		"typescript": "^5.9.3",
+		"typescript-eslint": "^8.74.0"
+	},
+	"dependencies": {
+		"stemmer": "^2.0.1"
+	},
+	"overrides": {
+		"eslint-plugin-n": "^17.24.0"
+	}
+}
