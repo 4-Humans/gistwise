@@ -1,6 +1,7 @@
 import { CachedMetadata, getAllTags, Notice, parseFrontMatterAliases, Platform, Plugin, TAbstractFile, TFile } from "obsidian";
 import { AgentLink } from "./agent";
 import { Engine, NoteInput } from "./engine/engine";
+import { MeaningLink } from "./meaning/link";
 import { t } from "./i18n";
 import { ALL, allProfile, findProfile, Profile, readProfiles } from "./profiles";
 import { DEFAULT_SETTINGS, GistWiseSettings, GistWiseSettingTab } from "./settings";
@@ -37,6 +38,9 @@ export default class GistWisePlugin extends Plugin {
 	highlighter: NoteHighlighter | null = null;
 	/** The command line tool for AI agents, put next to the plugin on request. */
 	readonly agent = new AgentLink(this);
+	settingTab: GistWiseSettingTab | null = null;
+	/** Search by meaning, with a model kept on this device. */
+	readonly meaning = new MeaningLink(this);
 	/** The search fields on screen (the panel, a search window), told when the profile changes. */
 	readonly views = new Set<SearchView>();
 	/** The profile chosen on this device; "All" until another is picked. */
@@ -46,7 +50,8 @@ export default class GistWisePlugin extends Plugin {
 	async onload(): Promise<void> {
 		await this.loadSettings();
 		this.history = new QueryHistory(this.loadHistory(), this.settings.history ? this.settings.historySize : 0, (items) => this.saveHistory(items));
-		this.addSettingTab(new GistWiseSettingTab(this.app, this));
+		this.settingTab = new GistWiseSettingTab(this.app, this);
+		this.addSettingTab(this.settingTab);
 		this.addCommand({ id: "open-search", name: t().commandOpen, callback: () => this.openSearch() });
 		this.addRibbonIcon("search", t().ribbon, () => this.openSearch());
 		this.registerView(VIEW_SIDE, (leaf) => new SideView(leaf, this));
@@ -63,6 +68,9 @@ export default class GistWisePlugin extends Plugin {
 		this.app.workspace.onLayoutReady(() => {
 			this.updatePanel();
 			void this.agent.check();
+			void this.meaning.check();
+			// Notes changed while the model is on are read by it in the background.
+			this.registerInterval(window.setInterval(() => this.meaning.pump(), 2000));
 			void this.buildIndex().then(() => this.panel?.refresh());
 			this.registerEvent(this.app.metadataCache.on("changed", (file, data, cache) => this.indexFile(file, data, cache)));
 			this.registerEvent(this.app.vault.on("delete", (file) => this.forget(file)));
@@ -78,6 +86,7 @@ export default class GistWisePlugin extends Plugin {
 	onunload(): void {
 		this.panel?.destroy();
 		this.panel = null;
+		this.engine.setMeaning(null);
 		this.engine.clear();
 	}
 

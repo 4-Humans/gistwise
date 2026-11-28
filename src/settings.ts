@@ -1,5 +1,6 @@
 import { App, Notice, PluginSettingTab, Setting, SettingDefinitionItem, SettingPage } from "obsidian";
 import type { AgentFile } from "./agent";
+import { DOWNLOAD_MB } from "./meaning/link";
 import { DEFAULT_WEIGHTS, Field, FIELDS, Granularity, Weights } from "./engine/engine";
 import { Strings, t } from "./i18n";
 import type GistWisePlugin from "./main";
@@ -144,6 +145,7 @@ export class GistWiseSettingTab extends PluginSettingTab {
 					},
 				],
 			},
+			this.meaningGroup(),
 			...this.agentGroup(),
 			{
 				type: "group",
@@ -159,6 +161,40 @@ export class GistWiseSettingTab extends PluginSettingTab {
 				],
 			},
 		];
+	}
+
+	/** Search by meaning: the model is downloaded on request and can be removed. */
+	private meaningGroup(): SettingDefinitionItem {
+		const s = t();
+		const m = this.plugin.meaning;
+		const mb = Math.round(m.size / 1e6);
+		return {
+			type: "group",
+			heading: s.meaning,
+			items: [
+				{
+					name: m.outdated ? s.meaningUpdate : s.meaningGet,
+					desc: m.downloading ? s.meaningDownloading : m.outdated ? s.meaningUpdateDesc(DOWNLOAD_MB) : s.meaningGetDesc(DOWNLOAD_MB),
+					aliases: ["semantic", "embeddings", "смысл"],
+					visible: () => !m.installed || m.outdated,
+					action: () => {
+						const done = m.download();
+						this.update();
+						void done.then(() => this.update());
+					},
+				},
+				{
+					name: s.meaningRemove,
+					desc: s.meaningRemoveDesc(mb),
+					visible: () => m.installed,
+					action: () =>
+						void m.remove().then(() => {
+							new Notice(s.meaningRemoved);
+							this.update();
+						}),
+				},
+			],
+		};
 	}
 
 	/** Connecting an AI agent: only on a computer, where agents run. Rows that need the tool show once it is in place. */

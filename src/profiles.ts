@@ -79,6 +79,7 @@ export function searchOptions(p: Profile, base: BaseSearch): SearchOptions {
 		exclude,
 		include: p.scope === "only" ? p.folders.map(folderKey).filter(Boolean) : [],
 		tags: p.tags.map(tagKey).filter(Boolean),
+		meaning: false,
 	};
 }
 

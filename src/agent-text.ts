@@ -17,7 +17,7 @@ export function agentInstructions(run: string, lang: string, vault?: string): st
 - \`${run} read "заметка" --heading "заголовок"${v}\` — один раздел; \`--from N --to N\` — строки.
 - \`${run} outline "папка или заметка"${v}\` — карта папок или заголовков с размерами.
 - \`${run} profiles${v}\` — профили поиска из плагина; \`search ... --profile "имя"\` ищет только в его папках и метках.
-Запросы: "фраза", -слово, path:папка, tag:метка, link:заметка (ссылаются на неё), [свойство:значение]; минус перед условием исключает (-path:Архив), кавычки для пробелов (path:"Мои проекты"); OR и скобки дают варианты в одном поиске: (ошейник OR трекер) -path:Архив. Ответ не больше \`--budget\` токенов (по умолчанию 1200).`;
+Запросы: "фраза", -слово, path:папка, tag:метка, link:заметка (ссылаются на неё), [свойство:значение]; минус перед условием исключает (-path:Архив), кавычки для пробелов (path:"Мои проекты"); OR и скобки дают варианты в одном поиске: (ошейник OR трекер) -path:Архив. Если нужное сказано другими словами, \`--meaning\` ищет по смыслу (процент = близость), когда модель скачана в настройках плагина. Ответ не больше \`--budget\` токенов (по умолчанию 1200).`;
 	}
 	return `## Vault search (GistWise)
 Do not read whole notes or grep. Search first, then read only the section you need:
@@ -25,7 +25,7 @@ Do not read whole notes or grep. Search first, then read only the section you ne
 - \`${run} read "note" --heading "heading"${v}\` — one section; \`--from N --to N\` for lines.
 - \`${run} outline "folder or note"${v}\` — map of folders or headings with sizes.
 - \`${run} profiles${v}\` — search profiles made in the plugin; \`search ... --profile "name"\` looks only in its folders and tags.
-Query syntax: "phrase", -word, path:folder, tag:x, link:note (notes linking to it), [property:value]; a minus before a condition leaves it out (-path:Archive), quotes allow spaces (path:"My projects"); OR and brackets give alternatives in one search: (collar OR tracker) -path:Archive. Answers stay within \`--budget\` tokens (default 1200).`;
+Query syntax: "phrase", -word, path:folder, tag:x, link:note (notes linking to it), [property:value]; a minus before a condition leaves it out (-path:Archive), quotes allow spaces (path:"My projects"); OR and brackets give alternatives in one search: (collar OR tracker) -path:Archive. When the wording may differ, \`--meaning\` searches by meaning (% = closeness), if the model was downloaded in the plugin's settings. Answers stay within \`--budget\` tokens (default 1200).`;
 }
 
 /** Puts the GistWise section into a file's text: replaces the old one, or adds it at the end. The rest of the text stays as it was. */
