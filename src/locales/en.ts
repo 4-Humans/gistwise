@@ -1,7 +1,7 @@
 export const en = {
 	commandOpen: "Open search",
 	ribbon: "Open GistWise search",
-	placeholder: "Search notes: words in any form, \"phrases\", -exclude, path:, tag:, [property:value]",
+	placeholder: "Search notes: words in any form, \"phrases\", -exclude, OR, path:, tag:, [property:value]",
 	placeholderShort: "Search notes",
 	viewNote: "Notes",
 	viewSection: "Sections",
@@ -136,6 +136,12 @@ export const en = {
 	bPhraseTip: "Words side by side, in this order: type them between the quotes",
 	bExclude: "Leave out",
 	bExcludeTip: "Results without a word: type it after the minus",
+	bOr: "Or",
+	bOrTip: "Results with any of the alternatives: type the next one after OR",
+	bGroup: "Brackets",
+	bGroupTip: "Conditions in brackets are read together: (path:Work OR path:Science) plan",
+	partOr: "or",
+	groupLabel: (neg: boolean): string => (neg ? "Leave out group" : "Group"),
 	bNothing: "Nothing in the vault.",
 	bEmpty: "The buttons add conditions to the query. They can be typed by hand too.",
 	partLabel: (kind: string, neg: boolean): string =>

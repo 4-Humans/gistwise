@@ -3,7 +3,7 @@ import type { Strings } from "./en";
 export const ru: Strings = {
 	commandOpen: "Открыть поиск",
 	ribbon: "Открыть поиск GistWise",
-	placeholder: "Поиск по заметкам: слова в любой форме, \"фразы\", -исключить, path:, tag:, [свойство:значение]",
+	placeholder: "Поиск по заметкам: слова в любой форме, \"фразы\", -исключить, OR, path:, tag:, [свойство:значение]",
 	placeholderShort: "Поиск по заметкам",
 	viewNote: "Заметки",
 	viewSection: "Разделы",
@@ -138,6 +138,12 @@ export const ru: Strings = {
 	bPhraseTip: "Слова рядом и по порядку: впишите их между кавычками",
 	bExclude: "Исключить",
 	bExcludeTip: "Результаты без слова: впишите его после минуса",
+	bOr: "Или",
+	bOrTip: "Результаты с любым из вариантов: допишите другой вариант после OR",
+	bGroup: "Скобки",
+	bGroupTip: "Условия в скобках читаются вместе: (path:Работа OR path:Наука) план",
+	partOr: "или",
+	groupLabel: (neg: boolean): string => (neg ? "Исключить группу" : "Группа"),
 	bNothing: "В хранилище такого нет.",
 	bEmpty: "Кнопки дописывают условия в запрос. Их можно набирать и руками.",
 	partLabel: (kind: string, neg: boolean): string =>
