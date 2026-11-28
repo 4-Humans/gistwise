@@ -1,12 +1,12 @@
 {
 	"name": "gistwise",
-	"version": "1.1.0",
+	"version": "1.2.0",
 	"description": "Obsidian plugin: search that is easy for people and frugal for AI.",
 	"main": "main.js",
 	"scripts": {
 		"dev": "node esbuild.config.mjs",
 		"build": "tsc --noEmit && node esbuild.config.mjs production",
-		"test": "esbuild src/engine/index.ts --bundle --format=esm --platform=neutral --outfile=tests/engine.bundle.mjs --log-level=warning && node tests/text.test.mjs && node tests/query.test.mjs && node tests/engine.test.mjs && esbuild tests/ui-entry.ts --bundle --format=esm --platform=neutral --outfile=tests/ui.bundle.mjs --log-level=warning && node tests/ui.test.mjs",
+		"test": "esbuild src/engine/index.ts --bundle --format=esm --platform=neutral --outfile=tests/engine.bundle.mjs --log-level=warning && node tests/text.test.mjs && node tests/query.test.mjs && node tests/engine.test.mjs && node tests/meaning.test.mjs && esbuild tests/ui-entry.ts --bundle --format=esm --platform=neutral --outfile=tests/ui.bundle.mjs --log-level=warning && node tests/ui.test.mjs",
 		"lint": "eslint ."
 	},
 	"author": "4 Humans <support@4humans.io>",

@@ -2,6 +2,12 @@
 
 All notable changes to GistWise. Versions follow [Semantic Versioning](https://semver.org/).
 
+## 1.2.0 (2026-11-28)
+
+- Search by meaning, optional: finds notes that say the same in other words, also across English and Russian, with how close each result is in percent. The **By meaning** button next to the result views first opens a window with what the model is, its size and a **Download** button (also in **Settings → Search by meaning**); the model is fetched once from Hugging Face (111 MB) and about 28 MB stay in the plugin's folder. After that the button switches search by meaning on and off. The model runs on the device, on computers and phones; notes are never sent anywhere. **Remove the model** deletes it.
+- With search by meaning on, a result with every word of the query stays near the top, and conditions (`path:`, `tag:`, `[property]`, `-word`, `OR`) work as usual.
+- The command line tool and its MCP server search by meaning with `--meaning` (`meaning: true`), using the model the plugin downloaded.
+
 ## 1.1.0 (2026-11-28)
 
 - `OR` and brackets, as in Obsidian's own search: `collar OR tracker`, `(path:Work OR path:Science) plan`. Words side by side bind before `OR`, a minus before a bracket leaves the whole group out: `-(old plan)`. A note found by several alternatives is one result and stands higher.

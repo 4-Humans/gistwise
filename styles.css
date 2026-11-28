@@ -933,3 +933,62 @@
 	font-family: var(--font-monospace);
 	font-size: var(--font-ui-smaller);
 }
+
+/* Search by meaning: a switch next to the views, and how close each result is. */
+.gistwise-meaning-button.gistwise-meaning-button {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--size-2-2);
+	height: auto;
+	margin-left: var(--size-4-2);
+	padding: var(--size-2-2) var(--size-4-3);
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--radius-s);
+	background-color: transparent;
+	box-shadow: none;
+	color: var(--text-muted);
+	font-size: var(--font-ui-small);
+	white-space: nowrap;
+	cursor: pointer;
+}
+.gistwise-meaning-button.gistwise-meaning-button:hover {
+	color: var(--text-normal);
+	background-color: var(--background-modifier-hover);
+}
+.gistwise-meaning-button.gistwise-meaning-button.is-active,
+.gistwise-meaning-button.gistwise-meaning-button.is-active:hover {
+	border-color: var(--interactive-accent);
+	background-color: var(--interactive-accent);
+	color: var(--text-on-accent);
+}
+.gistwise-meaning-icon {
+	display: inline-flex;
+}
+.gistwise-meaning-icon svg {
+	width: var(--icon-xs);
+	height: var(--icon-xs);
+}
+.gistwise-match {
+	margin-left: auto;
+	padding: 0 var(--size-2-2);
+	border-radius: var(--radius-s);
+	background-color: var(--background-modifier-hover);
+	color: var(--text-accent);
+	font-size: var(--font-ui-smaller);
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+.gistwise-meaning-modal .gistwise-meaning-facts {
+	padding-left: var(--size-4-6);
+	color: var(--text-muted);
+}
+.gistwise-meaning-modal .gistwise-meaning-facts li + li {
+	margin-top: var(--size-2-2);
+}
+.gistwise-meaning-wait {
+	color: var(--text-muted);
+}
+.gistwise-meaning-error {
+	margin-right: auto;
+	color: var(--text-error);
+}
