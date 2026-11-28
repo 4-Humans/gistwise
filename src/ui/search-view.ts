@@ -5,6 +5,7 @@ import type GistWisePlugin from "../main";
 import { addOr, addPart, isCondition, PartKind, QueryPart, queryParts, removeGroup, removePart, togglePart } from "../engine/query";
 import { ALL, allProfile, searchOptions } from "../profiles";
 import { byCount, Pick, PickModal, vaultFacts } from "./builder";
+import { MeaningModal } from "./meaning-modal";
 
 const KIND: Record<MatchKind, keyof Strings> = { exact: "kindExact", form: "kindForm", typo: "kindTypo", prefix: "kindPrefix" };
 const FLASH_MS = 8000;
@@ -58,6 +59,7 @@ export class SearchView implements HoverParent {
 	/** A choice list of the builder is open: the panel must not fold while it is. */
 	picking = false;
 	private viewButtons = new Map<Granularity, HTMLButtonElement>();
+	private meaningBtn!: HTMLButtonElement;
 	private granularity: Granularity;
 	/** What the rows on screen do when chosen: open a result, or run a recent search. */
 	private rows: { el: HTMLElement; choose: (newTab: boolean) => void; result?: Result }[] = [];
@@ -107,6 +109,22 @@ export class SearchView implements HoverParent {
 			b.addEventListener("click", () => this.setGranularity(g));
 			this.viewButtons.set(g, b);
 		}
+		// Search by meaning: a switch once the model is on this device; before that, it offers the download.
+		this.meaningBtn = tools.createEl("button", { cls: "gistwise-meaning-button", attr: { "aria-pressed": "false" } });
+		setIcon(this.meaningBtn.createSpan({ cls: "gistwise-meaning-icon" }), "sparkles");
+		this.meaningBtn.createSpan({ text: s.meaningToggle });
+		setTooltip(this.meaningBtn, s.meaningToggleTip, { delay: 600 });
+		this.meaningBtn.addEventListener("click", () => {
+			const m = this.plugin.meaning;
+			// Without the model: a window says what it needs and downloads it.
+			if (!m.installed) {
+				new MeaningModal(this.plugin.app, m).open();
+				return;
+			}
+			void m.setOn(!m.on);
+			this.input.focus();
+		});
+		this.updateMeaning();
 		const icons = tools.createDiv({ cls: "gistwise-tool-icons" });
 		this.backBtn = this.toolButton(icons, "gistwise-back", "arrow-left", s.back, () => this.step(-1));
 		this.forwardBtn = this.toolButton(icons, "gistwise-forward", "arrow-right", s.forward, () => this.step(1));
@@ -323,6 +341,18 @@ export class SearchView implements HoverParent {
 				.sort((a, b) => a.text.localeCompare(b.text)),
 			kind === "file" ? this.s.bFilePick : this.s.bLinkPick,
 		);
+	}
+
+	/** The model was downloaded, removed, loaded, or the search by meaning was switched. */
+	meaningChanged(): void {
+		this.updateMeaning();
+		this.search();
+	}
+
+	private updateMeaning(): void {
+		const m = this.plugin.meaning;
+		this.meaningBtn.toggleClass("is-active", m.on);
+		this.meaningBtn.setAttr("aria-pressed", m.on ? "true" : "false");
 	}
 
 	/** The profile was switched (here, by a command, in another field) or the profiles were edited. */
@@ -582,11 +612,12 @@ export class SearchView implements HoverParent {
 		}
 		const st = p.settings;
 		const profile = p.profile;
-		const res = p.engine.search(query, { ...searchOptions(profile, st), granularity: this.granularity });
+		const meaning = p.meaning.on && p.meaning.state === "ready";
+		const res = p.engine.search(query, { ...searchOptions(profile, st), granularity: this.granularity, meaning });
 		// In a profile: how many more the whole vault would give, so nothing is hidden by surprise.
 		let more = 0;
 		if (profile.id !== ALL) {
-			const all = p.engine.search(query, { ...searchOptions(allProfile(st, ""), st), granularity: this.granularity, limit: 1 });
+			const all = p.engine.search(query, { ...searchOptions(allProfile(st, ""), st), granularity: this.granularity, limit: 1, meaning });
 			more = Math.max(0, all.total - res.total);
 		}
 		this.render(res, more);
@@ -621,6 +652,7 @@ export class SearchView implements HoverParent {
 		this.statusEl.empty();
 		if (res.results.length === 0) {
 			this.statusEl.setText(profile.id === ALL ? s.nothing : s.profileNothing(profile.name));
+			this.meaningNote(res);
 			if (more > 0) {
 				const row = this.listEl.createDiv({ cls: "gistwise-item gistwise-more" });
 				setIcon(row.createSpan({ cls: "gistwise-more-icon" }), "globe");
@@ -638,6 +670,7 @@ export class SearchView implements HoverParent {
 		}
 		if (res.layoutQuery) this.statusEl.createSpan({ cls: "gistwise-note", text: " · " + s.layoutUsed(res.layoutQuery) });
 		if (res.partial) this.statusEl.createSpan({ cls: "gistwise-note", text: " · " + s.partial });
+		this.meaningNote(res);
 
 		for (const r of res.results) {
 			const item = this.listEl.createDiv({ cls: "gistwise-item" });
@@ -646,6 +679,10 @@ export class SearchView implements HoverParent {
 			if (r.heading) head.createSpan({ cls: "gistwise-heading", text: "› " + r.heading });
 			const folder = r.path.includes("/") ? r.path.slice(0, r.path.lastIndexOf("/")) : "";
 			if (folder) head.createSpan({ cls: "gistwise-path", text: folder });
+			if (r.meaning !== undefined) {
+				const badge = head.createSpan({ cls: "gistwise-match", text: `${r.meaning}%` });
+				setTooltip(badge, s.meaningMatch(r.meaning), { delay: 400 });
+			}
 
 			for (const sn of r.snippets) {
 				const line = item.createDiv({ cls: "gistwise-snippet" });
@@ -666,11 +703,22 @@ export class SearchView implements HoverParent {
 				.join("; ");
 			if (found) why.createSpan({ text: s.whyFound + ": " + found });
 			if (r.missing.length) why.createSpan({ cls: "gistwise-missing", text: (found ? " · " : "") + s.whyMissing + ": " + r.missing.join(", ") });
-			why.createSpan({ cls: "gistwise-tokens", text: " · " + s.tokens(r.tokens) });
+			why.createSpan({ cls: "gistwise-tokens", text: (found || r.missing.length ? " · " : "") + s.tokens(r.tokens) });
 
 			this.addRow(item, (newTab) => void this.open(r, newTab), r);
 		}
 		this.select(0);
+	}
+
+	/** With search by meaning on: whether the model is still loading or reading notes, or that results stand closest first. */
+	private meaningNote(res: SearchResponse): void {
+		const s = this.s;
+		const m = this.plugin.meaning;
+		if (!m.on) return;
+		const { done, all } = this.plugin.engine.meaningProgress;
+		const text =
+			m.state === "loading" ? s.meaningLoading : done < all ? s.meaningReading(Math.floor((done / Math.max(1, all)) * 100)) : res.results.some((r) => r.meaning !== undefined) ? s.meaningSorted : "";
+		if (text) this.statusEl.createSpan({ cls: "gistwise-note", text: " · " + text });
 	}
 
 	/** Opens a result at its first match, with the words marked in the note. */
