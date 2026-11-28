@@ -2,14 +2,14 @@ import { debounce, HoverParent, HoverPopover, Keymap, Menu, Platform, setIcon, s
 import { Granularity, MatchKind, Result, SearchResponse } from "../engine/engine";
 import { Strings, t } from "../i18n";
 import type GistWisePlugin from "../main";
-import { addPart, PartKind, QueryPart, queryParts, removePart, togglePart } from "../engine/query";
+import { addOr, addPart, isCondition, PartKind, QueryPart, queryParts, removeGroup, removePart, togglePart } from "../engine/query";
 import { ALL, allProfile, searchOptions } from "../profiles";
 import { byCount, Pick, PickModal, vaultFacts } from "./builder";
 
 const KIND: Record<MatchKind, keyof Strings> = { exact: "kindExact", form: "kindForm", typo: "kindTypo", prefix: "kindPrefix" };
 const FLASH_MS = 8000;
 const KEY_BUILDER = "gistwise-builder";
-const PART_ICON: Record<PartKind, string> = { word: "minus-circle", phrase: "quote", path: "folder", file: "file-text", tag: "hash", link: "link", prop: "list" };
+const PART_ICON: Record<PartKind | "or" | "open" | "close", string> = { or: "split", open: "parentheses", close: "parentheses", word: "type", phrase: "quote", path: "folder", file: "file-text", tag: "hash", link: "link", prop: "list" };
 /** The name GistWise has in Obsidian's page preview settings. */
 export const HOVER_SOURCE = "gistwise";
 
@@ -162,6 +162,8 @@ export class SearchView implements HoverParent {
 		button("link", s.bLink, s.bLinkTip, () => this.pickNote("link"));
 		button("quote", s.bPhrase, s.bPhraseTip, () => this.typeInto('""', 1));
 		button("minus-circle", s.bExclude, s.bExcludeTip, () => this.typeInto("-", 0));
+		button("split", s.bOr, s.bOrTip, () => this.rewrite(addOr(this.input.value)));
+		button("parentheses", s.bGroup, s.bGroupTip, () => this.typeInto("()", 1));
 		this.partsEl = this.builderEl.createDiv({ cls: "gistwise-builder-parts" });
 	}
 
@@ -178,11 +180,16 @@ export class SearchView implements HoverParent {
 		this.updateParts();
 	}
 
-	/** The conditions in the query as chips: a click turns one around (with or without), the cross takes it out. */
+	/**
+	 * The conditions in the query as chips: a click turns one around (with or without), the cross takes it out.
+	 * With OR or brackets, every word is a chip too, OR stands between them and a group has a frame of its own.
+	 */
 	private updateParts(): void {
 		const s = this.s;
 		const q = this.input.value;
-		const parts = queryParts(q).filter((p) => p.kind !== "word" || p.neg);
+		const all = queryParts(q);
+		const joined = all.some((p) => !isCondition(p));
+		const parts = joined ? all : all.filter((p) => p.kind !== "word" || p.neg);
 		this.builderBtn.toggleClass("has-parts", parts.length > 0);
 		if (!this.el.hasClass("has-builder")) return;
 		this.partsEl.empty();
@@ -190,18 +197,45 @@ export class SearchView implements HoverParent {
 			this.partsEl.createSpan({ cls: "gistwise-builder-empty", text: s.bEmpty });
 			return;
 		}
+		const stack: HTMLElement[] = [this.partsEl];
+		const into = (): HTMLElement => stack[stack.length - 1] ?? this.partsEl;
+		const remove = (parent: HTMLElement, onClick: () => void): void => {
+			const x = parent.createEl("button", { cls: "gistwise-part-remove", attr: { "aria-label": s.partRemove } });
+			setIcon(x, "x");
+			x.addEventListener("click", onClick);
+		};
 		for (const p of parts) {
-			const chip = this.partsEl.createDiv({ cls: "gistwise-part" + (p.neg ? " is-neg" : ""), attr: { role: "group" } });
+			if (p.kind === "close") {
+				if (stack.length > 1) stack.pop();
+				continue;
+			}
+			if (p.kind === "or") {
+				const or = into().createDiv({ cls: "gistwise-part-or", attr: { role: "group" } });
+				or.createSpan({ cls: "gistwise-part-or-label", text: s.partOr });
+				remove(or, () => this.rewrite(removePart(q, p)));
+				continue;
+			}
+			if (p.kind === "open") {
+				const group = into().createDiv({ cls: "gistwise-part-group" + (p.neg ? " is-neg" : ""), attr: { role: "group" } });
+				const head = group.createDiv({ cls: "gistwise-part gistwise-part-head" + (p.neg ? " is-neg" : "") });
+				const main = head.createEl("button", { cls: "gistwise-part-main" });
+				setIcon(main.createSpan({ cls: "gistwise-part-icon" }), "parentheses");
+				main.createSpan({ cls: "gistwise-part-label", text: s.groupLabel(p.neg) });
+				setTooltip(main, s.partFlip, { delay: 600 });
+				main.addEventListener("click", () => this.rewrite(togglePart(q, p)));
+				remove(head, () => this.rewrite(removeGroup(q, p)));
+				stack.push(group);
+				continue;
+			}
+			const chip = into().createDiv({ cls: "gistwise-part" + (p.neg ? " is-neg" : ""), attr: { role: "group" } });
 			const main = chip.createEl("button", { cls: "gistwise-part-main" });
-			setIcon(main.createSpan({ cls: "gistwise-part-icon" }), PART_ICON[p.kind]);
+			setIcon(main.createSpan({ cls: "gistwise-part-icon" }), p.kind === "word" && p.neg ? "minus-circle" : PART_ICON[p.kind]);
 			main.createSpan({ cls: "gistwise-part-label", text: s.partLabel(p.kind, p.neg) + ": " });
 			main.createSpan({ cls: "gistwise-part-value", text: this.partValue(p) });
-			const canFlip = p.kind !== "word";
+			const canFlip = p.kind !== "word" || joined;
 			setTooltip(main, canFlip ? s.partFlip : s.partWordTip, { delay: 600 });
 			if (canFlip) main.addEventListener("click", () => this.rewrite(togglePart(q, p)));
-			const x = chip.createEl("button", { cls: "gistwise-part-remove", attr: { "aria-label": s.partRemove } });
-			setIcon(x, "x");
-			x.addEventListener("click", () => this.rewrite(removePart(q, p)));
+			remove(chip, () => this.rewrite(removePart(q, p)));
 		}
 	}
 
