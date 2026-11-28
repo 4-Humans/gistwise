@@ -2,7 +2,7 @@ import { estimateTokens, fold, tokenize, words } from "../text/fold";
 import { switchLayout } from "../text/layout";
 import { stem } from "../text/stem";
 import { linkTargets, parseNote, RawSection } from "./markdown";
-import { isEmptyQuery, parseQuery, ParsedQuery, PropFilter, queryParts } from "./query";
+import { isEmptyQuery, parseAlternatives, parseQuery, ParsedQuery, PropFilter, queryParts } from "./query";
 
 export type Field = "title" | "alias" | "heading" | "tag" | "prop" | "path" | "body";
 export const FIELDS: Field[] = ["title", "alias", "heading", "tag", "prop", "path", "body"];
@@ -125,6 +125,13 @@ export interface SearchResponse {
 	/** No result has every word: these are results with some of them. */
 	partial: boolean;
 	query: ParsedQuery;
+}
+
+/** One part of a note found by one alternative of the query, made into a result when it is shown. */
+interface Entry {
+	u: string;
+	score: number;
+	build: () => Result;
 }
 
 interface Variant {
@@ -404,12 +411,12 @@ export class Engine {
 	search(input: string, options: Partial<SearchOptions> = {}): SearchResponse {
 		const opts = { ...DEFAULT_OPTIONS, ...options, weights: { ...DEFAULT_WEIGHTS, ...(options.weights ?? {}) } };
 		const query = parseQuery(input);
-		const first = this.run(query, opts);
+		const first = this.runAll(input, opts);
 		if (opts.layout && (first.results.length === 0 || first.partial)) {
 			const alt = switchLayout(input);
 			if (alt) {
 				const altQuery = parseQuery(alt);
-				const second = this.run(altQuery, opts);
+				const second = this.runAll(alt, opts);
 				if (second.results.length > 0 && (!second.partial || first.results.length === 0)) {
 					return { ...second, layoutQuery: alt, query: altQuery };
 				}
@@ -418,13 +425,61 @@ export class Engine {
 			const mixed = this.switchUnknownWords(input);
 			if (mixed && mixed !== alt) {
 				const mixedQuery = parseQuery(mixed);
-				const third = this.run(mixedQuery, opts);
+				const third = this.runAll(mixed, opts);
 				if (third.results.length > 0 && (!third.partial || first.results.length === 0)) {
 					return { ...third, layoutQuery: mixed, query: mixedQuery };
 				}
 			}
 		}
 		return { ...first, layoutQuery: null, query };
+	}
+
+	/**
+	 * Searches every alternative of the query (OR, brackets) and puts the results together.
+	 * A part of a note found by several alternatives is one result: its scores add up, so the more it holds, the higher it stands.
+	 * Results with only some of the words count only when no alternative found all of its words.
+	 */
+	private runAll(input: string, opts: SearchOptions): Omit<SearchResponse, "layoutQuery" | "query"> {
+		const alts = parseAlternatives(input);
+		if (alts.length === 1 && alts[0]) {
+			const one = this.collect(alts[0], opts);
+			return { results: one.entries.slice(0, opts.limit).map((e) => e.build()), total: one.entries.length, partial: one.partial };
+		}
+		let found = alts.map((q) => this.collect(q, opts)).filter((r) => r.entries.length > 0);
+		if (found.some((r) => !r.partial)) found = found.filter((r) => !r.partial);
+		const byUnit = new Map<string, { score: number; order: number; entries: Entry[] }>();
+		let order = 0;
+		for (const r of found) {
+			for (const e of r.entries) {
+				const m = byUnit.get(e.u);
+				if (m) {
+					m.score += e.score;
+					m.entries.push(e);
+				} else byUnit.set(e.u, { score: e.score, order: order++, entries: [e] });
+			}
+		}
+		const merged = [...byUnit.values()].sort((a, b) => b.score - a.score || a.order - b.order);
+		const results: Result[] = [];
+		const seen = new Set<string>();
+		for (const m of merged) {
+			if (results.length >= opts.limit) break;
+			const built = m.entries.map((e) => ({ e, r: e.build() })).sort((a, b) => b.e.score - a.e.score);
+			const best = built[0]?.r;
+			if (!best) continue;
+			// A note found by its tag in one alternative and by its words in another may give the same lines twice.
+			const place = `${best.path}\u0000${best.startLine}\u0000${best.endLine}`;
+			if (seen.has(place)) continue;
+			seen.add(place);
+			const keys = new Set(best.keys);
+			const why = [...best.why];
+			for (const { r } of built.slice(1)) {
+				for (const k of r.keys) keys.add(k);
+				for (const w of r.why) if (!why.some((x) => x.term === w.term)) why.push(w);
+			}
+			const missing = best.missing.filter((t) => built.every(({ r }) => r.missing.includes(t)));
+			results.push({ ...best, score: m.score, keys: [...keys], why, missing });
+		}
+		return { results, total: byUnit.size, partial: found.length > 0 && found.every((r) => r.partial) };
 	}
 
 	/** True when the index holds the word in some form. */
@@ -502,8 +557,9 @@ export class Engine {
 		return true;
 	}
 
-	private run(q: ParsedQuery, opts: SearchOptions): Omit<SearchResponse, "layoutQuery" | "query"> {
-		const empty = { results: [], total: 0, partial: false };
+	/** Every part of a note that matches one alternative, best first, each made into a result only when it is shown. */
+	private collect(q: ParsedQuery, opts: SearchOptions): { entries: Entry[]; partial: boolean } {
+		const empty = { entries: [], partial: false };
 		if (isEmptyQuery(q)) return empty;
 		const g = opts.granularity;
 		const w = opts.weights;
@@ -512,11 +568,18 @@ export class Engine {
 		const terms = [...q.terms];
 		for (const ph of q.phrases) for (const t of ph.split(" ")) if (!terms.includes(t)) terms.push(t);
 
-		// Filters only: every note that passes them.
+		// Filters only: every note that passes them and has none of the words left out.
 		if (terms.length === 0) {
-			const notes = [...this.notes.values()].filter((n) => this.notePasses(n, q, opts)).sort((a, b) => a.title.localeCompare(b.title));
-			const results = notes.slice(0, opts.limit).map((n) => this.makeResult(n, n.blocks.filter((b) => b.kind === "meta"), g, 1, [], [], new Set()));
-			return { results, total: notes.length, partial: false };
+			const out = new Set(q.excludes.map(key));
+			const notes = [...this.notes.values()]
+				.filter((n) => this.notePasses(n, q, opts) && !(out.size && n.blocks.some((b) => b.keys.some((k) => out.has(k)))))
+				.sort((a, b) => a.title.localeCompare(b.title));
+			const entries = notes.map((n) => ({
+				u: this.filterUnit(n, g),
+				score: 1,
+				build: () => this.makeResult(n, n.blocks.filter((b) => b.kind === "meta"), g, 1, [], [], new Set()),
+			}));
+			return { entries, partial: false };
 		}
 
 		const excluded = new Set(q.excludes.map(key));
@@ -655,7 +718,7 @@ export class Engine {
 		});
 		scored.sort((a, b) => b.score - a.score);
 
-		const results = scored.slice(0, opts.limit).map(({ u, score, blocks }) => {
+		const build = (u: string, score: number, blocks: Block[]): Result => {
 			const note = blocks[0]?.note;
 			const matchedKeys = new Set<string>();
 			const why: Why[] = [];
@@ -698,8 +761,15 @@ export class Engine {
 			});
 			const best = [...blocks].filter((b) => hitBlocks.has(b.id) || (b.kind !== "meta" && blocks.length === 1)).sort((a, b) => (hitBlocks.get(b.id) ?? 0) - (hitBlocks.get(a.id) ?? 0) || a.startLine - b.startLine);
 			return this.makeResult(note, best, g, score, why, missing, matchedKeys, blocks);
-		});
-		return { results, total: scored.length, partial };
+		};
+		return { entries: scored.map(({ u, score, blocks }) => ({ u, score, build: () => build(u, score, blocks) })), partial };
+	}
+
+	/** The unit a note found by its conditions alone stands for: the same one its first part has when found by words. */
+	private filterUnit(n: NoteRec, g: Granularity): string {
+		if (g === "note") return n.path;
+		const first = n.blocks.find((b) => b.kind !== "meta");
+		return first ? this.unitOf(first, g) : n.path;
 	}
 
 	private makeResult(note: NoteRec, best: Block[], g: Granularity, score: number, why: Why[], missing: string[], matchedKeys: Set<string>, unit?: Block[]): Result {

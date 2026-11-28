@@ -1,5 +1,5 @@
 export * from "./engine";
-export { parseQuery, queryParts, addPart, removePart, togglePart, partText, operatorValue } from "./query";
+export { parseQuery, parseAlternatives, queryParts, addPart, addOr, removePart, removeGroup, togglePart, partText, operatorValue, hasJoins, MAX_BRANCHES } from "./query";
 export { parseNote } from "./markdown";
 export { fold, tokenize, estimateTokens } from "../text/fold";
 export { stem } from "../text/stem";
