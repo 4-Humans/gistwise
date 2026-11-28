@@ -82,7 +82,11 @@ export interface SearchArgs {
 	text?: boolean;
 	/** A search profile made in the plugin, by name: its folders, tags, typos and weights apply. */
 	profile?: string;
+	/** Search by meaning, with the model downloaded in the plugin's settings. */
+	meaning?: boolean;
 }
+
+export const NO_MODEL = "Search by meaning needs its model: the person downloads it once in Obsidian, GistWise settings → Search by meaning. Searched by words instead.";
 
 export function searchAnswer(vault: DiskVault, a: SearchArgs): string {
 	vault.refresh();
@@ -95,12 +99,15 @@ export function searchAnswer(vault: DiskVault, a: SearchArgs): string {
 		if (!p) return `No profile "${a.profile}". ${profilesAnswer(vault)}`;
 		opts = searchOptions(p, vault.base);
 	}
-	const res = vault.engine.search(a.query, { ...opts, granularity: g, limit: offset + limit });
+	const meaning = a.meaning === true && vault.meaning();
+	const res = vault.engine.search(a.query, { ...opts, granularity: g, limit: offset + limit, meaning });
 	const w = new Writer(Math.max(200, a.budget ?? DEFAULT_BUDGET));
 	const page = res.results.slice(offset);
-	if (res.total === 0) return `Nothing found for: ${a.query}`;
+	const noModel = a.meaning === true && !meaning;
+	if (res.total === 0) return `Nothing found for: ${a.query}${noModel ? `\n${NO_MODEL}` : ""}`;
 
-	const head: string[] = [`${res.total} found (${g}s).`];
+	const head: string[] = [`${res.total} found (${g}s${res.results.some((r) => r.meaning !== undefined) ? ", by meaning, % = closeness" : ""}).`];
+	if (noModel) head.push(NO_MODEL);
 	if (res.layoutQuery) head.push(`Read as other keyboard layout: ${res.layoutQuery}.`);
 	if (res.partial) head.push("No result has every word; closest shown.");
 	w.add(head.join(" "));
@@ -108,7 +115,7 @@ export function searchAnswer(vault: DiskVault, a: SearchArgs): string {
 	let shown = 0;
 	for (const r of page) {
 		const n = offset + shown + 1;
-		const line = `${n}. ${where(r)} ${span(r.startLine, r.endLine)} ~${r.tokens}t${r.missing.length ? ` (no: ${r.missing.join(", ")})` : ""}`;
+		const line = `${n}. ${where(r)} ${span(r.startLine, r.endLine)} ~${r.tokens}t${r.meaning !== undefined ? ` ${r.meaning}%` : ""}${r.missing.length ? ` (no: ${r.missing.join(", ")})` : ""}`;
 		if (a.text) {
 			const body = noteLines(vault, r.path).slice(r.startLine, r.endLine + 1).join("\n").trim();
 			if (!w.add(line)) break;

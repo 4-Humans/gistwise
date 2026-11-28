@@ -1,6 +1,7 @@
 import { parse as parseYaml } from "yaml";
 import { DEFAULT_OPTIONS, DEFAULT_WEIGHTS, Engine, EngineState, NoteInput, SearchOptions } from "../../src/engine/engine";
 import { frontmatterLines } from "../../src/engine/markdown";
+import { StaticModel } from "../../src/meaning/model";
 import { BaseSearch, Profile, readProfiles } from "../../src/profiles";
 import { estimateTokens, fold } from "../../src/text/fold";
 import { crypto, fs, os, path as nodePath, timers } from "./node";
@@ -29,6 +30,11 @@ export function configDir(root: string): string {
 		}
 	};
 	return names.find((n) => has(n, nodePath.join("plugins", "gistwise", "data.json"))) ?? "";
+}
+
+/** The model for search by meaning, downloaded in the plugin's settings. */
+export function meaningFile(root: string): string {
+	return nodePath.join(root, configDir(root), "plugins", "gistwise", "meaning.bin");
 }
 
 /** The plugin's settings file, if the plugin is installed in this vault. */
@@ -261,6 +267,20 @@ export class DiskVault {
 		}
 		if (changed > 0) this.dirty = true;
 		return changed;
+	}
+
+	/**
+	 * Search by meaning: loads the model the plugin downloaded, the first time, then reads every new or changed note with it.
+	 * Returns false when the model is not in this vault.
+	 */
+	meaning(): boolean {
+		if (!this.engine.hasMeaning) {
+			const file = meaningFile(this.root);
+			if (!fs.existsSync(file)) return false;
+			this.engine.setMeaning(StaticModel.fromFile(fs.readFileSync(file)));
+		}
+		this.engine.embedPending();
+		return true;
 	}
 
 	/** The note's text as it is on disk now. */

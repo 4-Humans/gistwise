@@ -10,7 +10,7 @@ declare const GISTWISE_VERSION: string;
 const HELP = `GistWise ${GISTWISE_VERSION}: vault search for people and AI agents.
 
 Usage:
-  gistwise search <query> [--profile NAME] [--view section|note|block] [--text] [--offset N] [--budget N]
+  gistwise search <query> [--meaning] [--profile NAME] [--view section|note|block] [--text] [--offset N] [--budget N]
   gistwise read <note> [--heading H] [--from N] [--to N] [--budget N]
   gistwise outline [folder or note] [--budget N]
   gistwise profiles                  Search profiles made in the plugin
@@ -18,7 +18,8 @@ Usage:
   gistwise mcp                       Optional: MCP server over stdio
 
 Vault: --vault <folder>, or GISTWISE_VAULT, or the vault the tool sits in (when the plugin put it there), or the current folder.\nThe index is kept in the user's cache folder (GISTWISE_CACHE to change, --no-cache to skip).
-Budget is the most tokens an answer may take (default 1200, read 2400).`;
+Budget is the most tokens an answer may take (default 1200, read 2400).
+--meaning ranks by meaning (other words, same idea), with the model downloaded in the plugin's settings.`;
 
 /** Answers go to standard output, notes about the run to standard error (the MCP channel stays clean). */
 function print(text: string): void {
@@ -48,7 +49,7 @@ function parse(argv: string[]): { pos: string[]; opt: Map<string, string | true>
 		const a = argv[i] ?? "";
 		if (a.startsWith("--")) {
 			const [k, v] = a.slice(2).split("=", 2) as [string, string | undefined];
-			const flag = k === "text" || k === "help" || k === "no-cache";
+			const flag = k === "text" || k === "help" || k === "no-cache" || k === "meaning";
 			if (v !== undefined) opt.set(k, v);
 			else if (flag) opt.set(k, true);
 			else opt.set(k, argv[++i] ?? "");
@@ -84,7 +85,7 @@ async function main(): Promise<void> {
 
 	switch (cmd) {
 		case "search":
-			print(searchAnswer(vault, { query: pos.join(" "), granularity: str("view") as Granularity | undefined, text: opt.has("text"), offset: num("offset"), budget: num("budget"), profile: str("profile") }));
+			print(searchAnswer(vault, { query: pos.join(" "), granularity: str("view") as Granularity | undefined, text: opt.has("text"), meaning: opt.has("meaning"), offset: num("offset"), budget: num("budget"), profile: str("profile") }));
 			break;
 		case "read":
 			print(readAnswer(vault, { path: pos.join(" "), heading: str("heading"), from: num("from"), to: num("to"), budget: num("budget") }));
