@@ -37,6 +37,11 @@ s = searchAnswer(v, { query: "ошейник gps", text: true, budget: 300 });
 assert.ok(estimateTokens(s) <= 330);
 assert.match(s, /…cut; read wiki\/Ошейник\.md from L\d+|More: offset=/);
 assert.match(searchAnswer(v, { query: "жираф" }), /^Nothing found/);
+// 1.1.0: OR and brackets in the tool too.
+s = searchAnswer(v, { query: "(кошек OR $189) -path:Проекты", budget: 400 });
+assert.match(s, /Кошки\.md/);
+assert.match(s, /Ошейник\.md/);
+assert.match(searchAnswer(v, { query: "жираф OR слон" }), /^Nothing found/);
 
 // Reading a section takes its subsections and stops at the next heading of its level.
 let r = readAnswer(v, { path: "Ошейник", heading: "версии" });
