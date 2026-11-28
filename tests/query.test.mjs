@@ -49,3 +49,45 @@ for (const p of [
 	assert.deepEqual([back.kind, back.neg, back.value, back.key], [p.kind, p.neg, p.value, p.key]);
 }
 console.log("query 0.7.0: ok");
+
+// 1.1.0: OR and brackets, as in Obsidian's own search.
+{
+	const { parseAlternatives: alts, addOr, removeGroup, hasJoins, MAX_BRANCHES } = await import("./engine.bundle.mjs");
+	const show = (input) => alts(input).map((q) => [...q.terms, ...q.excludes.map((x) => "-" + x), ...q.tags.map((x) => "#" + x), ...q.paths.map((x) => "path:" + x), ...q.notPaths.map((x) => "-path:" + x)].join(" "));
+	assert.deepEqual(show("ошейник трекер"), ["ошейник трекер"], "no OR: one alternative");
+	assert.deepEqual(show("ошейник OR трекер"), ["ошейник", "трекер"]);
+	assert.deepEqual(show("умный ошейник OR трекер gps"), ["умный ошейник", "трекер gps"], "side by side binds before OR");
+	assert.deepEqual(show("(ошейник OR трекер) gps"), ["ошейник gps", "трекер gps"]);
+	assert.deepEqual(show("(path:Работа OR path:Наука) -tag:архив план"), ["план path:работа", "план path:наука"], "filters in brackets");
+	assert.deepEqual(alts("(path:Работа OR path:Наука) -tag:архив план").map((q) => q.notTags), [["архив"], ["архив"]]);
+	assert.deepEqual(show("-(ошейник OR трекер) gps"), ["gps -ошейник -трекер"], "a minus before a group of alternatives leaves out each of them");
+	assert.deepEqual(show("-(старый план) план"), ["план -старый", "план -план"], "a minus before a group: any of its words left out");
+	assert.deepEqual(show("((а OR б) в) OR г"), ["а в", "б в", "г"], "nested brackets");
+	assert.deepEqual(show("(ошейник OR трекер"), ["ошейник", "трекер"], "a group still being typed");
+	assert.deepEqual(show("OR ошейник OR OR трекер OR"), ["ошейник", "трекер"], "empty alternatives are skipped");
+	assert.deepEqual(show("or ошейник"), ["or ошейник"], "only OR in capitals joins, like in Obsidian");
+	assert.deepEqual(show('"OR" ошейник'), ["ошейник"], "a quoted OR is a phrase");
+	assert.deepEqual(alts('"OR" ошейник')[0].phrases, ["or"]);
+	assert.equal(alts("(a OR b) (c OR d) (e OR f) (g OR h) (i OR j) (k OR l)").length, MAX_BRANCHES, "alternatives multiply, within a limit");
+	// The last word is still being typed only in the alternatives that end with it.
+	assert.deepEqual(alts("ошейник OR тре").map((q) => q.partialLast), [false, true]);
+	assert.deepEqual(alts("(ошейник OR тре)").map((q) => q.partialLast), [false, false]);
+	// A closing bracket with no group open stays in the word, so names with brackets keep working.
+	assert.deepEqual(queryParts("file:План(1)").map((p) => [p.kind, p.value]), [["file", "План(1)"]]);
+	assert.deepEqual(queryParts("(file:План)").map((p) => p.kind), ["open", "file", "close"]);
+	assert.deepEqual(queryParts("-(a OR b)").map((p) => [p.kind, p.neg]), [["open", true], ["word", false], ["or", false], ["word", false], ["close", false]]);
+	assert.deepEqual(queryParts('("умный трекер")').map((p) => p.kind), ["open", "phrase", "close"]);
+	assert.deepEqual(queryParts("(tag:a))").map((p) => [p.kind, p.value]), [["open", ""], ["tag", "a)"], ["close", ""]], "one bracket closes one group, the other stays in the value");
+	assert.equal(hasJoins("a b"), false);
+	assert.equal(hasJoins("a OR b"), true);
+	// The builder writes OR and brackets the same way they are read.
+	assert.equal(addOr("ошейник"), "ошейник OR ");
+	assert.equal(addOr("  "), "");
+	const g = queryParts("план (a OR b) gps");
+	assert.equal(removeGroup("план (a OR b) gps", g[1]), "план gps");
+	assert.equal(togglePart("план (a OR b) gps", g[1]), "план -(a OR b) gps");
+	assert.equal(removePart("a OR b", queryParts("a OR b")[1]), "a b");
+	assert.equal(addPart("", { kind: "path", neg: false, value: "Проекты (2026)" }), 'path:"Проекты (2026)" ', "brackets in a value are quoted");
+	assert.equal(addPart("", { kind: "file", neg: false, value: "План(1)" }), 'file:"План(1)" ');
+	console.log("query 1.1.0: ok");
+}

@@ -209,3 +209,38 @@ console.log("properties skipped: ok");
 	assert.deepEqual(y.search("link:Рассвет").results.map((r) => r.path), ["b/Два.md"]);
 	console.log("engine: link: ok");
 }
+
+// 1.1.0: OR and brackets. Each alternative is searched, a part found by several stands once and higher.
+{
+	const paths = (q, o) => e.search(q, o).results.map((r) => r.path).sort();
+	assert.deepEqual(paths("камера OR питание"), ["Проекты/Nimbus.md", "Проекты/WellBe.md"]);
+	assert.equal(e.search("камера OR питание").total, 2);
+	assert.deepEqual(paths("(камера OR питание) path:Проекты"), ["Проекты/Nimbus.md", "Проекты/WellBe.md"]);
+	assert.deepEqual(paths("(камера OR лает) -path:Проекты"), ["Заметки/Собаки.md"]);
+	assert.deepEqual(paths("tag:#wellbe OR search"), ["Заметки/Search.md", "Проекты/WellBe.md"], "a condition alone and words, side by side");
+	assert.deepEqual(paths("-(ошейник OR камера) path:Проекты"), ["Проекты/WellBe.md"], "a group left out");
+	assert.deepEqual(paths("ошейник -(path:Проекты tag:#nimbus)"), ["Заметки/Собаки.md"], "both conditions must hold to leave a note out");
+	// Found by both alternatives: one result, scored higher than by either alone.
+	const both = e.search("ошейник OR камера");
+	assert.equal(both.results.filter((r) => r.path === "Проекты/Nimbus.md").length, 1);
+	assert.equal(both.results[0].path, "Проекты/Nimbus.md");
+	const alone = e.search("ошейник").results.find((r) => r.path === "Проекты/Nimbus.md").score;
+	assert.ok(both.results[0].score > alone);
+	assert.ok(both.results[0].why.some((w) => w.term === "камера") && both.results[0].why.some((w) => w.term === "ошейник"), "why tells both");
+	// Sections: each alternative finds its own section.
+	const secs = e.search("gps OR камера", { granularity: "section" }).results.filter((r) => r.path === "Проекты/Nimbus.md").map((r) => r.heading).sort();
+	assert.deepEqual(secs, ["Ошейник", "Камера"].sort());
+	// An alternative with every word beats ones with some: partial results only when nothing has all words.
+	const part = e.search("камера дом OR питание кошка");
+	assert.equal(part.partial, false);
+	assert.deepEqual(part.results.map((r) => r.path), ["Проекты/Nimbus.md"]);
+	assert.equal(e.search("камера кошка OR питание кошка").partial, true);
+	// The limit and the total count every alternative.
+	assert.equal(e.search("ошейник OR камера OR питание OR search", { limit: 2 }).results.length, 2);
+	assert.equal(e.search("ошейник OR камера OR питание OR search", { limit: 2 }).total, 4);
+	// The wrong layout still works inside an alternative.
+	assert.ok(paths("jitqybr OR питание").includes("Проекты/WellBe.md"));
+	// A condition with a word left out: the word counts (it was passed over before 1.1.0).
+	assert.deepEqual(paths("path:Проекты -ошейник"), ["Проекты/WellBe.md"]);
+	console.log("engine 1.1.0: OR ok");
+}
