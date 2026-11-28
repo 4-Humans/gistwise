@@ -40,7 +40,7 @@ export function mcpTools(vault: DiskVault): Tool[] {
 		{
 			name: "search",
 			description:
-				'Ranked search in the Obsidian vault. Any word form (English, Russian), typos ok. Syntax: words, "phrase", -word, path:folder, tag:x, link:note (backlinks), [prop:value]; -path:/-tag:/-link:/-[prop] leave out, path:"with spaces". Returns paths, line ranges, sizes and matching lines; text=true adds result text.',
+				'Ranked search in the Obsidian vault. Any word form (English, Russian), typos ok. Syntax: words, "phrase", -word, path:folder, tag:x, link:note (backlinks), [prop:value]; -path:/-tag:/-link:/-[prop] leave out, path:"with spaces", OR and (brackets) for alternatives in one call. Returns paths, line ranges, sizes and matching lines; text=true adds result text.',
 			inputSchema: {
 				type: "object",
 				properties: {
