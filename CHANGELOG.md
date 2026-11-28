@@ -2,6 +2,14 @@
 
 All notable changes to GistWise. Versions follow [Semantic Versioning](https://semver.org/).
 
+## 1.1.0 (2026-11-28)
+
+- `OR` and brackets, as in Obsidian's own search: `collar OR tracker`, `(path:Work OR path:Science) plan`. Words side by side bind before `OR`, a minus before a bracket leaves the whole group out: `-(old plan)`. A note found by several alternatives is one result and stands higher.
+- Query builder: **Or** and **Brackets** buttons. With `OR` or brackets in the query, every word shows as a chip, `OR` stands between the alternatives and a group has a frame that can be turned around or taken out at once.
+- The command line tool, its MCP server and the instructions for AI agents know `OR` and brackets.
+- Values with brackets are written in quotes by the builder (`file:"Plan (1)"`); a closing bracket with no group open stays part of a name, so `file:Plan(1)` works as before.
+- A condition with a word left out, such as `path:Projects -collar`, now leaves out the notes with that word; before, the word was passed over when no other word was searched for.
+
 ## 1.0.1 (2026-11-28)
 
 - AI agents: **Show the instructions and the MCP connection** opens both texts in a window, ready to copy. The plugin no longer touches the clipboard.

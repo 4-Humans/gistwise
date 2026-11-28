@@ -875,6 +875,35 @@
 	height: 12px;
 }
 
+/* OR between alternatives: a quiet word. A group in brackets: a dashed frame around its conditions, red when it is left out. */
+.gistwise-part-or {
+	display: inline-flex;
+	align-items: center;
+	color: var(--text-muted);
+	font-size: var(--font-ui-smaller);
+	text-transform: uppercase;
+	letter-spacing: 0.04em;
+}
+.gistwise-part-or-label {
+	padding-left: var(--size-2-2);
+}
+.gistwise-part-group {
+	display: inline-flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--size-2-3);
+	max-width: 100%;
+	padding: var(--size-2-2);
+	border: 1px dashed var(--gistwise-select);
+	border-radius: var(--radius-m);
+}
+.gistwise-part-group.is-neg {
+	border-color: var(--gistwise-back, #ff0a2a);
+}
+.gistwise-part-head {
+	background-color: transparent;
+}
+
 /* The choice lists of the builder: a count of notes on the right. */
 .gistwise-pick {
 	display: flex;

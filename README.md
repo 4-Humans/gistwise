@@ -13,7 +13,7 @@ GistWise is a search plugin for Obsidian with ranked results and deep settings.
 - Understands word forms in English and Russian, and treats ё and е as the same letter.
 - Forgives typos and fixes text typed in the wrong keyboard layout.
 - Explains why each result was found and estimates its size in tokens.
-- Supports "phrases", -exclusions, `path:`, `file:`, `tag:`, `link:` (notes that link to a note), `[property]` and `[property:value]`; a minus turns a condition around (`-path:Archive`, `-tag:#old`), quotes allow spaces (`path:"My projects"`).
+- Supports "phrases", -exclusions, `path:`, `file:`, `tag:`, `link:` (notes that link to a note), `[property]` and `[property:value]`; a minus turns a condition around (`-path:Archive`, `-tag:#old`), quotes allow spaces (`path:"My projects"`); `OR` and brackets join alternatives (`(collar OR tracker) -path:Archive`).
 - Query builder: buttons add a folder, tag, property, note name, a note they link to, a phrase or a word to leave out, picked from lists of what the vault holds; the conditions show as chips, one click turns one around, the cross takes it out.
 - Remembers recent searches on this device only, with back and forward like in a browser.
 - Keeps the found words marked in the opened note, in any form, until Esc or a new search; F3 and Shift+F3 step through them.
@@ -61,8 +61,13 @@ Type the conditions by hand, or open the query builder (the funnel button above 
 | `link:Roadmap` | Only notes that link to the note "Roadmap" |
 | `[status]` or `[status:done]` | Only notes with the property, or with this value |
 | `-path:Archive`, `-tag:#old`, `-[status:done]`, `-link:Roadmap` | The same conditions turned around |
+| `collar OR tracker` | Notes with either word; a note with both stands higher |
+| `(path:Work OR path:Science) plan` | Brackets keep conditions together: "plan" in either folder |
+| `-(old plan)` | Leaves out results that have the whole group |
 
 A condition alone is a search too: `tag:#idea -path:Archive` lists every note with the tag outside the archive.
+
+Words side by side must all be there, and they bind before `OR`, as in Obsidian's own search: `smart collar OR tracker` is "smart collar" or "tracker". `OR` is written in capitals; a lower-case "or" is a plain word. The query builder has buttons for both, shows each alternative as a chip and draws a frame around a group.
 
 ![The query builder: conditions as chips, one click turns one around](images/query-builder.png)
 
