@@ -14,7 +14,7 @@ node gistwise.mjs read "Project plan" --heading "Budget" --vault "path/to/vault"
 node gistwise.mjs outline wiki --budget 600 --vault "path/to/vault"
 ```
 
-- `search`: ranked search. Any word form in English and Russian, typos, the wrong keyboard layout, `"phrases"`, `-word`, `path:`, `file:`, `tag:`, `link:` (notes that link to a note), `[property:value]`, the same with a minus to leave out (`-path:Archive`), quotes for spaces (`path:"My projects"`), `OR` and brackets for alternatives in one search (`(collar OR tracker) -path:Archive`). Results by section (default), note or block; `--text` adds the text.
+- `search`: ranked search. Any word form in English and Russian, typos, the wrong keyboard layout, `"phrases"`, `-word`, `path:`, `file:`, `tag:`, `link:` (notes that link to a note), `[property:value]`, the same with a minus to leave out (`-path:Archive`), quotes for spaces (`path:"My projects"`), `OR` and brackets for alternatives in one search (`(collar OR tracker) -path:Archive`). Results by section (default), note or block; `--text` adds the text; `--meaning` searches by meaning (other words, same idea, with closeness in percent) once the model is downloaded in the plugin's settings.
 - `read`: one section by heading, a line range, or the whole note.
 - `outline`: folders with note counts and sizes, or the headings of a note with line ranges and sizes.
 - `profiles`: the search profiles made in the plugin. `search ... --profile "name"` then looks only in that profile's folders and tags, with its typo setting and weights; results stay by section unless `--view` says otherwise.
@@ -41,7 +41,7 @@ Either way, GistWise only reads your notes. It never changes them and never conn
 
 - Reads `.md` files in the vault. Never writes to the vault.
 - Keeps its index in the user's cache folder (`%LOCALAPPDATA%\gistwise` on Windows, `~/.cache/gistwise` elsewhere). `GISTWISE_CACHE` sets another folder, `--no-cache` turns it off.
-- Makes no network connections. The bundled file uses only Node's `fs`, `path`, `os`, `crypto`, `timers`, `module` and `process`, and has no other dependencies to install.
+- Makes no network connections. For `--meaning` it reads the model the plugin downloaded, `plugins/gistwise/meaning.bin`; without it, the search is by words and the answer says so. The bundled file uses only Node's `fs`, `path`, `os`, `crypto`, `timers`, `module` and `process`, and has no other dependencies to install.
 - Reads the GistWise plugin settings from `plugins/gistwise/data.json` in the vault's config folder (`.obsidian` unless renamed; `GISTWISE_CONFIG_DIR` names it), if present, to use the same weights, excluded folders and profiles. Hidden folders are skipped, as Obsidian does.
 
 ## Get it
