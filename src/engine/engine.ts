@@ -1,3 +1,4 @@
+import type { Embedder } from "../meaning/model";
 import { estimateTokens, fold, tokenize, words } from "../text/fold";
 import { switchLayout } from "../text/layout";
 import { stem } from "../text/stem";
@@ -47,6 +48,8 @@ interface Block {
 	text: string;
 	len: number;
 	keys: string[];
+	/** For the note's own block: title, aliases and tags, read for search by meaning. */
+	about?: string;
 }
 
 export type MatchKind = "exact" | "form" | "typo" | "prefix";
@@ -89,6 +92,8 @@ export interface Result {
 	tokens: number;
 	/** Word keys that matched, to mark the same words (in any form) inside the note. */
 	keys: string[];
+	/** In search by meaning: how close the result is to the query, 0 to 100. */
+	meaning?: number;
 }
 
 export interface SearchOptions {
@@ -103,6 +108,8 @@ export interface SearchOptions {
 	include: string[];
 	/** When set, only notes with at least one of these tags (folded, without #; nested tags count). */
 	tags: string[];
+	/** Search by meaning, when a model is set (see Engine.setMeaning). */
+	meaning: boolean;
 }
 
 export const DEFAULT_OPTIONS: SearchOptions = {
@@ -114,6 +121,7 @@ export const DEFAULT_OPTIONS: SearchOptions = {
 	exclude: [],
 	include: [],
 	tags: [],
+	meaning: false,
 };
 
 export interface SearchResponse {
@@ -167,6 +175,37 @@ const K1 = 1.2;
 const B = 0.75;
 const TITLE_BONUS = 1;
 const SNIPPET_CONTEXT = 60;
+
+/**
+ * Closeness by meaning as a percentage, from the cosine of two vectors of the model.
+ * Measured on Russian and English notes: a paragraph unrelated to the query mostly stays under 0.13,
+ * and a note takes its closest paragraph, so a note on another subject can reach 0.25.
+ */
+const MEANING_SCALE: [number, number][] = [
+	[0.1, 0],
+	[0.25, 50],
+	[0.45, 90],
+	[0.6, 100],
+];
+/** Results less close than this are not shown. */
+export const MEANING_MIN = 20;
+/** Nor those much further than the closest one: less than this share of its closeness. */
+const MEANING_FROM_TOP = 0.6;
+/** A part of a note that holds every word of the query stands at least this close. */
+const MEANING_WORDS = 0.35;
+const META_IN_PARTS = 0.9;
+
+export function meaningPercent(cos: number): number {
+	let prev: [number, number] = [0, 0];
+	for (const point of MEANING_SCALE) {
+		if (cos <= point[0]) {
+			const [x0, y0] = prev;
+			return Math.max(0, Math.round(y0 + ((cos - x0) / (point[0] - x0)) * (point[1] - y0)));
+		}
+		prev = point;
+	}
+	return 100;
+}
 
 const stemCache = new Map<string, string>();
 function key(word: string): string {
@@ -231,6 +270,10 @@ export class Engine {
 	private nextId = 1;
 	private totalLen = 0;
 	private sectionCount = 0;
+	/** The model for search by meaning, the vectors of blocks (unit length × 127), and blocks still to be read by it. */
+	private model: Embedder | null = null;
+	private vecs = new Map<number, Int8Array>();
+	private pending = new Set<number>();
 
 	get noteCount(): number {
 		return this.notes.size;
@@ -277,7 +320,8 @@ export class Engine {
 		}
 		const folders = input.path.split("/").slice(0, -1).join(" ");
 		if (folders) meta.push(["path", folders]);
-		this.addBlock(note, "meta", 0, parsed.sections[0]?.startLine ?? 0, parsed.sections[0]?.startLine ?? 0, input.title, meta);
+		const about = [input.title, ...input.aliases, ...input.tags.map((t) => t.replace(/^#/, "").replace(/[/_-]/g, " "))].join(". ");
+		this.addBlock(note, "meta", 0, parsed.sections[0]?.startLine ?? 0, parsed.sections[0]?.startLine ?? 0, input.title, meta, about);
 
 		for (const b of parsed.blocks) {
 			const field: Field = b.kind === "heading" ? "heading" : "body";
@@ -285,7 +329,7 @@ export class Engine {
 		}
 	}
 
-	private addBlock(note: NoteRec, kind: Block["kind"], section: number, startLine: number, endLine: number, text: string, parts: [Field, string][]): void {
+	private addBlock(note: NoteRec, kind: Block["kind"], section: number, startLine: number, endLine: number, text: string, parts: [Field, string][], about?: string): void {
 		const id = this.nextId++;
 		const tf = new Map<string, number[]>();
 		let len = 0;
@@ -302,6 +346,8 @@ export class Engine {
 			}
 		}
 		const block: Block = { id, note, section, kind, startLine, endLine, text, len, keys: [...tf.keys()] };
+		if (about !== undefined) block.about = about;
+		if (this.model && kind !== "code") this.pending.add(id);
 		for (const [k, arr] of tf) {
 			let p = this.postings.get(k);
 			if (!p) {
@@ -326,6 +372,8 @@ export class Engine {
 				if (p.size === 0) this.postings.delete(k);
 			}
 			this.blocks.delete(b.id);
+			this.vecs.delete(b.id);
+			this.pending.delete(b.id);
 			this.totalLen -= b.len;
 		}
 		this.sectionCount -= note.sections.length;
@@ -341,6 +389,8 @@ export class Engine {
 		this.notes.clear();
 		this.blocks.clear();
 		this.postings.clear();
+		this.vecs.clear();
+		this.pending.clear();
 		this.totalLen = 0;
 		this.sectionCount = 0;
 	}
@@ -390,6 +440,8 @@ export class Engine {
 			this.sectionCount += note.sections.length;
 			for (const [id, section, kind, startLine, endLine, text, len] of n.blocks) {
 				const block: Block = { id, note, section, kind: BLOCK_KINDS[kind] ?? "text", startLine, endLine, text, len, keys: [] };
+				if (block.kind === "meta") block.about = [n.title, ...n.tags.map((t) => t.replace(/[/_-]/g, " "))].join(". ");
+				if (this.model && block.kind !== "code") this.pending.add(id);
 				note.blocks.push(block);
 				this.blocks.set(id, block);
 				this.totalLen += len;
@@ -411,6 +463,7 @@ export class Engine {
 	search(input: string, options: Partial<SearchOptions> = {}): SearchResponse {
 		const opts = { ...DEFAULT_OPTIONS, ...options, weights: { ...DEFAULT_WEIGHTS, ...(options.weights ?? {}) } };
 		const query = parseQuery(input);
+		if (opts.meaning && this.model) return { ...this.runMeaning(input, opts), layoutQuery: null, query };
 		const first = this.runAll(input, opts);
 		if (opts.layout && (first.results.length === 0 || first.partial)) {
 			const alt = switchLayout(input);
@@ -432,6 +485,172 @@ export class Engine {
 			}
 		}
 		return { ...first, layoutQuery: null, query };
+	}
+
+	/** Sets the model for search by meaning (null removes it); every block is then read by it again, see embedPending. */
+	setMeaning(model: Embedder | null): void {
+		this.model = model;
+		this.vecs.clear();
+		this.pending.clear();
+		if (model) for (const b of this.blocks.values()) if (b.kind !== "code") this.pending.add(b.id);
+	}
+
+	get hasMeaning(): boolean {
+		return this.model !== null;
+	}
+
+	/** How many blocks the model has read, of how many. */
+	get meaningProgress(): { done: number; all: number } {
+		return { done: this.vecs.size, all: this.vecs.size + this.pending.size };
+	}
+
+	/** Reads blocks with the model for up to `ms` milliseconds. Returns true while some are left. */
+	embedPending(ms = Infinity): boolean {
+		const model = this.model;
+		if (!model) return false;
+		const until = Date.now() + ms;
+		let n = 0;
+		for (const id of this.pending) {
+			this.pending.delete(id);
+			const b = this.blocks.get(id);
+			const v = b ? model.embed(b.about ?? b.text) : null;
+			if (v) {
+				const q = new Int8Array(v.length);
+				for (let i = 0; i < v.length; i++) q[i] = Math.round((v[i] ?? 0) * 127);
+				this.vecs.set(id, q);
+			}
+			if (++n % 16 === 0 && Date.now() >= until) break;
+		}
+		return this.pending.size > 0;
+	}
+
+	/**
+	 * Search by meaning: every part of a note is ranked by how close its meaning is to the query, whatever words it uses.
+	 * Conditions (path:, tag:, [property], -word) work as in the search by words. A part that holds every word of the query
+	 * stands at least fairly close, so the search by words is not lost. Alternatives (OR) keep the closest of their scores.
+	 */
+	private runMeaning(input: string, opts: SearchOptions): Omit<SearchResponse, "layoutQuery" | "query"> {
+		const model = this.model;
+		const alts = parseAlternatives(input).filter((q) => q.terms.length + q.phrases.length > 0);
+		if (!model || alts.length === 0) return this.runAll(input, opts);
+		const g = opts.granularity;
+		const units = new Map<string, { cos: number; blocks: Map<number, number>; lexical?: Entry; q: ParsedQuery }>();
+		const highlight = new Set<string>();
+		let read = false;
+		for (const q of alts) {
+			const qv = model.embed([...q.terms, ...q.phrases].join(" "));
+			if (!qv) continue;
+			read = true;
+			// The query's words are marked where they stand, except the most common ones ("the", "и"), which would mark everything.
+			const common = Math.max(3, this.blocks.size * 0.08);
+			for (const t of [...q.terms, ...q.phrases.flatMap((p) => p.split(" "))]) {
+				const k = key(t);
+				const df = this.postings.get(k)?.size ?? 0;
+				if (df > 0 && df <= common) highlight.add(k);
+			}
+			const lexical = this.collect(q, { ...opts, fuzzy: false });
+			const full = new Map(lexical.partial ? [] : lexical.entries.map((e) => [e.u, e]));
+			const out = this.excludedUnits(q, g);
+			const passes = new Map<NoteRec, boolean>();
+			const ok = (n: NoteRec): boolean => {
+				let p = passes.get(n);
+				if (p === undefined) {
+					p = this.notePasses(n, q, opts) && !out.notes.has(n.path);
+					passes.set(n, p);
+				}
+				return p;
+			};
+			const local = new Map<string, { cos: number; blocks: Map<number, number> }>();
+			for (const [id, vec] of this.vecs) {
+				const b = this.blocks.get(id);
+				if (!b || !ok(b.note)) continue;
+				const u = b.kind === "meta" ? this.filterUnit(b.note, g) : this.unitOf(b, g);
+				if (out.units.has(u)) continue;
+				let s = 0;
+				for (let i = 0; i < vec.length; i++) s += vec[i] * qv[i];
+				s /= 127;
+				// In section and block view the title lends to the first part, but weighs less than the part's own text.
+				if (b.kind === "meta" && g !== "note") s *= META_IN_PARTS;
+				const m = local.get(u);
+				if (!m) local.set(u, { cos: s, blocks: new Map([[id, s]]) });
+				else {
+					if (s > m.cos) m.cos = s;
+					m.blocks.set(id, s);
+				}
+			}
+			for (const u of full.keys()) {
+				const m = local.get(u);
+				if (!m) local.set(u, { cos: MEANING_WORDS, blocks: new Map() });
+				else if (m.cos < MEANING_WORDS) m.cos = MEANING_WORDS;
+			}
+			for (const [u, m] of local) {
+				if (q.phrases.length && !this.hasPhrases(u, g, q.phrases)) continue;
+				const have = units.get(u);
+				if (!have || m.cos > have.cos) units.set(u, { ...m, lexical: full.get(u), q });
+			}
+		}
+		// Nothing in the query the model knows (a code, a name): the search by words answers.
+		if (!read) return this.runAll(input, opts);
+		let top = 0;
+		for (const m of units.values()) if (m.cos > top) top = m.cos;
+		const ranked = [...units.entries()].map(([u, m]) => ({ u, m, pct: meaningPercent(m.cos) })).filter((x) => x.pct >= MEANING_MIN && x.m.cos >= top * MEANING_FROM_TOP);
+		ranked.sort((a, b) => b.m.cos - a.m.cos);
+		const results: Result[] = [];
+		for (const { u, m, pct } of ranked.slice(0, opts.limit)) {
+			if (m.lexical) {
+				const r = m.lexical.build();
+				for (const k of highlight) if (!r.keys.includes(k)) r.keys.push(k);
+				results.push({ ...r, score: m.cos, meaning: pct });
+				continue;
+			}
+			const note = this.noteOfUnit(u, g);
+			if (!note) continue;
+			const best = [...m.blocks.entries()]
+				.sort((a, b) => b[1] - a[1])
+				.slice(0, 2)
+				.map(([id]) => this.blocks.get(id))
+				.filter((b): b is Block => b !== undefined);
+			const r = this.makeResult(note, best, g, m.cos, [], [], highlight, this.unitBlocks(u, g));
+			results.push({ ...r, meaning: pct });
+		}
+		return { results, total: ranked.length, partial: false };
+	}
+
+	/** Units, and whole notes, that hold a word the query leaves out. */
+	private excludedUnits(q: ParsedQuery, g: Granularity): { units: Set<string>; notes: Set<string> } {
+		const units = new Set<string>();
+		const notes = new Set<string>();
+		for (const w of q.excludes) {
+			for (const id of this.postings.get(key(w))?.keys() ?? []) {
+				const b = this.blocks.get(id);
+				if (!b) continue;
+				if (b.kind === "meta" || g === "note") notes.add(b.note.path);
+				else units.add(this.unitOf(b, g));
+			}
+		}
+		return { units, notes };
+	}
+
+	private hasPhrases(u: string, g: Granularity, phrases: string[]): boolean {
+		const blocks = this.unitBlocks(u, g);
+		return phrases.every((ph) => blocks.some((b) => (" " + words(b.text).join(" ") + " ").includes(" " + ph + " ")));
+	}
+
+	private unitBlocks(u: string, g: Granularity): Block[] {
+		if (g === "note") return this.notes.get(u)?.blocks ?? [];
+		if (g === "block") {
+			const b = this.blocks.get(Number(u));
+			return b ? [b] : [];
+		}
+		const cut = u.lastIndexOf("\u0000");
+		const section = Number(u.slice(cut + 1));
+		return (this.notes.get(u.slice(0, cut))?.blocks ?? []).filter((b) => b.section === section && b.kind !== "meta");
+	}
+
+	private noteOfUnit(u: string, g: Granularity): NoteRec | undefined {
+		if (g === "note") return this.notes.get(u);
+		if (g === "block") return this.blocks.get(Number(u))?.note;
+		return this.notes.get(u.slice(0, u.lastIndexOf("\u0000")));
 	}
 
 	/**
@@ -616,21 +835,8 @@ export class Engine {
 			return m;
 		});
 
-		const unitBlocks = (u: string): Block[] => {
-			if (g === "note") return this.notes.get(u)?.blocks ?? [];
-			if (g === "block") {
-				const b = this.blocks.get(Number(u));
-				return b ? [b] : [];
-			}
-			const cut = u.lastIndexOf("\u0000");
-			const section = Number(u.slice(cut + 1));
-			return (this.notes.get(u.slice(0, cut))?.blocks ?? []).filter((b) => b.section === section && b.kind !== "meta");
-		};
-		const noteOfUnit = (u: string): NoteRec | undefined => {
-			if (g === "note") return this.notes.get(u);
-			if (g === "block") return this.blocks.get(Number(u))?.note;
-			return this.notes.get(u.slice(0, u.lastIndexOf("\u0000")));
-		};
+		const unitBlocks = (u: string): Block[] => this.unitBlocks(u, g);
+		const noteOfUnit = (u: string): NoteRec | undefined => this.noteOfUnit(u, g);
 		/** The hit of term i in unit u, counting the note's own block in section and block view. */
 		const hitOf = (i: number, u: string): Hit | undefined => {
 			const own = perTerm[i]?.get(u);

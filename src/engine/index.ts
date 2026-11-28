@@ -5,3 +5,6 @@ export { fold, tokenize, estimateTokens } from "../text/fold";
 export { stem } from "../text/stem";
 export { stemRu } from "../text/stem-ru";
 export { switchLayout } from "../text/layout";
+export { StaticModel } from "../meaning/model";
+export { WordPiece } from "../meaning/wordpiece";
+export { buildMeaningFile, readMeaningFile, vocabFromTokenizer } from "../meaning/convert";
