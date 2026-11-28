@@ -14,7 +14,7 @@ node gistwise.mjs read "Project plan" --heading "Budget" --vault "path/to/vault"
 node gistwise.mjs outline wiki --budget 600 --vault "path/to/vault"
 ```
 
-- `search`: ranked search. Any word form in English and Russian, typos, the wrong keyboard layout, `"phrases"`, `-word`, `path:`, `file:`, `tag:`, `link:` (notes that link to a note), `[property:value]`, the same with a minus to leave out (`-path:Archive`), quotes for spaces (`path:"My projects"`). Results by section (default), note or block; `--text` adds the text.
+- `search`: ranked search. Any word form in English and Russian, typos, the wrong keyboard layout, `"phrases"`, `-word`, `path:`, `file:`, `tag:`, `link:` (notes that link to a note), `[property:value]`, the same with a minus to leave out (`-path:Archive`), quotes for spaces (`path:"My projects"`), `OR` and brackets for alternatives in one search (`(collar OR tracker) -path:Archive`). Results by section (default), note or block; `--text` adds the text.
 - `read`: one section by heading, a line range, or the whole note.
 - `outline`: folders with note counts and sizes, or the headings of a note with line ranges and sizes.
 - `profiles`: the search profiles made in the plugin. `search ... --profile "name"` then looks only in that profile's folders and tags, with its typo setting and weights; results stay by section unless `--view` says otherwise.
