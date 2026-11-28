@@ -142,4 +142,41 @@ if (existsSync(built)) {
 	assert.equal(out[2].error.code, -32700);
 }
 
+// 1.2.0: search by meaning with the model the plugin downloaded into its folder.
+{
+	const mroot = mkdtempSync(join(tmpdir(), "gwm-"));
+	const plug = join(mroot, ".obsidian", "plugins", "gistwise");
+	mkdirSync(plug, { recursive: true });
+	writeFileSync(join(plug, "data.json"), "{}");
+	writeFileSync(join(mroot, "Собака.md"), "Собака лает во дворе.");
+	writeFileSync(join(mroot, "Кот.md"), "Кот спит на диване.");
+	const mv = new DiskVault(mroot, 0, null);
+	mv.refresh(true);
+	// Without the model: words, with a note on how to get it.
+	let m = searchAnswer(mv, { query: "пес", meaning: true });
+	assert.match(m, /^Nothing found[\s\S]*downloads it once/);
+	// A tiny model file: "собака" and "пес" mean the same, "кот" another thing.
+	const vocab = ["[UNK]", "собака", "пес", "кот", "лает"];
+	const text = new TextEncoder().encode(vocab.join("\n"));
+	const head = new Uint8Array(16);
+	const dv = new DataView(head.buffer);
+	dv.setUint32(0, 0x314d5747, true);
+	dv.setUint32(4, 2, true);
+	dv.setUint32(8, vocab.length, true);
+	dv.setUint32(12, text.length, true);
+	const table = new Int8Array([0, 0, 100, 0, 100, 0, 0, 100, 90, 10]);
+	writeFileSync(join(plug, "meaning.bin"), Buffer.concat([head, text, new Uint8Array(table.buffer)]));
+	m = searchAnswer(mv, { query: "пес", meaning: true });
+	assert.match(m, /by meaning/);
+	assert.match(m, /1\. Собака\.md L1 ~\d+t 100%/);
+	assert.doesNotMatch(m, /Кот\.md/);
+	// A new note is read by the model on the next search.
+	writeFileSync(join(mroot, "Пес.md"), "Собака и пес.");
+	mv.refresh(true);
+	assert.match(searchAnswer(mv, { query: "пес", meaning: true }), /Пес\.md/);
+	// Over MCP too.
+	const tool = mcpTools(mv).find((t) => t.name === "search");
+	assert.match(tool.run({ query: "собака", meaning: true }), /by meaning/);
+}
+
 console.log("agent: ok");
