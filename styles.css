@@ -569,8 +569,9 @@
 /* The chip with the profile's name sits at the start of the field; it shows once own profiles exist. */
 .gistwise-profile.gistwise-profile {
 	display: none;
-	flex: 0 1 auto;
-	max-width: 140px;
+	/* Never squeezed by the query: a narrow phone field showed only the first letter. */
+	flex: 0 0 auto;
+	max-width: min(140px, 40%);
 	min-width: 0;
 	align-items: center;
 	gap: 2px;
