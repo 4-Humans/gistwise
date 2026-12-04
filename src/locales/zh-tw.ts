@@ -172,6 +172,7 @@ export const zhTW: Strings = {
 		`GistWise 正在為依意思搜尋讀取筆記，大約需要 ${min} 分鐘。依詞搜尋現在就能用；讀取完成後會有訊息通知。下次只會讀取新增和修改過的筆記。`,
 	meaningReadingDone: (min: number) => `依意思搜尋已就緒：所有筆記都已讀取（${min} 分鐘）。`,
 	meaningSorted: "依意思，最接近的在前",
+	meaningWithWords: "依意思和詞語，最佳的在前",
 	meaningMatch: (pct: number) => `意思接近度：${pct}%`,
 	alsoIn: (n: number) => `另有 ${n} 篇筆記內容相同`,
 	meaningAbout:

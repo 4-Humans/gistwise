@@ -141,6 +141,8 @@ export interface SearchResponse {
 	/** No result has every word: these are results with some of them. */
 	partial: boolean;
 	query: ParsedQuery;
+	/** Search by meaning ranked with the place by words too, so results do not stand strictly by their percent. */
+	withWords?: boolean;
 }
 
 /** One part of a note found by one alternative of the query, made into a result when it is shown. */
@@ -694,6 +696,7 @@ export class Engine {
 		const units = new Map<string, Unit>();
 		const highlight = new Set<string>();
 		let read = false;
+		let withWords = false;
 		for (const q of alts) {
 			const text = [...q.terms, ...q.phrases].join(" ");
 			const qv = opts.queryVectors?.get(text) ?? (model.embedQuery ? model.embedQuery(text) : model.embed ? model.embed(text) : null);
@@ -710,6 +713,7 @@ export class Engine {
 			const byWords = lexical.partial ? lexical.entries.slice(0, PARTIAL_WORDS) : lexical.entries;
 			const ww = opts.wordsWeight ?? model.wordsWeight ?? WORDS_WEIGHT;
 			const wordsWeight = lexical.partial ? ww.some : ww.all;
+			if (wordsWeight > 0 && byWords.length > 0) withWords = true;
 			const out = this.excludedUnits(q, g);
 			const passes = new Map<NoteRec, boolean>();
 			const ok = (n: NoteRec): boolean => {
@@ -790,7 +794,7 @@ export class Engine {
 			results.push(r);
 		}
 		const merged = mergeRepeats(results, g).slice(0, opts.limit);
-		return { results: merged, total: ranked.length, partial: false };
+		return { results: merged, total: ranked.length, partial: false, withWords };
 	}
 
 	/** Units, and whole notes, that hold a word the query leaves out. */

@@ -172,6 +172,7 @@ export const ja: Strings = {
 		`GistWise が意味検索のためにノートを読み込んでいます。約 ${min} 分かかります。単語での検索はすでに使えます。読み込みが終わるとメッセージでお知らせします。次回からは新しいノートと変更されたノートだけを読み込みます。`,
 	meaningReadingDone: (min: number) => `意味検索の準備ができました: すべてのノートを読み込みました (${min} 分)。`,
 	meaningSorted: "意味の近い順",
+	meaningWithWords: "意味と語句で、良い順",
 	meaningMatch: (pct: number) => `意味の近さ: ${pct}%`,
 	alsoIn: (n: number) => `ほかに ${n} 件のノートにも同じ内容`,
 	meaningAbout:

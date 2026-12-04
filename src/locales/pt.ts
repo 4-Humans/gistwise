@@ -172,6 +172,7 @@ export const pt: Strings = {
 		`O GistWise está lendo as notas para a pesquisa por significado; isso leva cerca de ${min} min. A pesquisa por palavras já funciona; uma mensagem avisará quando a leitura terminar. Da próxima vez só as notas novas e alteradas são lidas.`,
 	meaningReadingDone: (min: number) => `A pesquisa por significado está pronta: todas as notas foram lidas (${min} min).`,
 	meaningSorted: "por significado, as mais próximas primeiro",
+	meaningWithWords: "por significado e palavras, as melhores primeiro",
 	meaningMatch: (pct: number) => `Proximidade de significado: ${pct}%`,
 	alsoIn: (n: number) => (n === 1 ? "o mesmo em mais 1 nota" : `o mesmo em mais ${n} notas`),
 	meaningAbout:

@@ -172,6 +172,7 @@ export const tr: Strings = {
 		`GistWise anlama göre arama için notları okuyor; bu yaklaşık ${min} dk sürecek. Kelimeyle arama şimdiden çalışıyor; okuma bitince bir mesaj çıkacak. Bir dahaki sefere yalnızca yeni ve değişen notlar okunur.`,
 	meaningReadingDone: (min: number) => `Anlama göre arama hazır: tüm notlar okundu (${min} dk).`,
 	meaningSorted: "anlama göre, en yakınlar önce",
+	meaningWithWords: "anlama ve kelimelere göre, en iyiler önce",
 	meaningMatch: (pct: number) => `Anlam yakınlığı: %${pct}`,
 	alsoIn: (n: number) => `aynısı ${n} notta daha`,
 	meaningAbout:

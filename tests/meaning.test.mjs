@@ -186,6 +186,12 @@ console.log("meaning 1.2.0: ok");
 	const blocks = e.search("оплата картой", { meaning: true, granularity: "block", queryVectors, wordsWeight: { all: 0, some: 0 } }).results;
 	const close = blocks.filter((r) => r.meaning !== undefined && r.meaning >= 90).map((r) => r.snippet ?? r.heading);
 	assert.ok(close.length >= 2, JSON.stringify(blocks.map((r) => [r.heading, r.meaning])));
+	// By meaning alone the results stand in the order of their percent, and the response says words were not counted.
+	const alone = e.search("оплата картой", { meaning: true, granularity: "section", queryVectors, wordsWeight: { all: 0, some: 0 } });
+	assert.equal(alone.withWords, false);
+	const pcts = alone.results.map((r) => r.meaning ?? 0);
+	assert.deepEqual(pcts, [...pcts].sort((a, b) => b - a), JSON.stringify(pcts));
+	assert.equal(e.search("оплата картой", { meaning: true, granularity: "section", queryVectors, wordsWeight: { all: 1, some: 1 } }).withWords, true);
 }
 
 // Vectors kept on disk by the hash of the text; a cache of another model or size is not taken.

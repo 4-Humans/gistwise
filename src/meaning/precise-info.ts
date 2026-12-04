@@ -19,10 +19,11 @@ export const PRECISE_SCALE: [number, number][] = [
 export const PRECISE_BY_SECTION = true;
 
 /**
- * How much the place by words counts next to the place by meaning with the precise model: half when every word is found,
- * nothing when only some are (a question in one's own words). Measured on 19 real questions: 14 first, 17 in the first five.
+ * How much the place by words counts next to the place by meaning with the precise model: not at all. Measured on 19 real
+ * questions, words added nothing (14 first, 17 in the first five, with half weight or none), and without them the results
+ * stand in the order of their percent, closest first.
  */
-export const PRECISE_WORDS_WEIGHT = { all: 0.5, some: 0 };
+export const PRECISE_WORDS_WEIGHT = { all: 0, some: 0 };
 
 /** A part of a note is read with what the note is about first (title, aliases, tags, description), the way the model was measured. */
 export function preciseText(about: string, text: string): string {

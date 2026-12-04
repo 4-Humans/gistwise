@@ -722,18 +722,20 @@ export class SearchView implements HoverParent {
 		this.meaningSpan = null;
 		if (!this.plugin.meaning.on) return;
 		this.sorted = res.results.some((r) => r.meaning !== undefined);
+		this.withWords = res.withWords === true;
 		const text = this.meaningText();
 		if (text) this.meaningSpan = this.statusEl.createSpan({ cls: "gistwise-note", text: " · " + text });
 	}
 
 	private meaningSpan: HTMLElement | null = null;
 	private sorted = false;
+	private withWords = false;
 
 	private meaningText(): string {
 		const s = this.s;
 		const m = this.plugin.meaning;
 		const { done, all } = this.plugin.engine.meaningProgress;
-		return m.state === "loading" ? s.meaningLoading : done < all ? s.meaningReading(Math.floor((done / Math.max(1, all)) * 100), done, all) : this.sorted ? s.meaningSorted : "";
+		return m.state === "loading" ? s.meaningLoading : done < all ? s.meaningReading(Math.floor((done / Math.max(1, all)) * 100), done, all) : !this.sorted ? "" : this.withWords ? s.meaningWithWords : s.meaningSorted;
 	}
 
 	/** While the model reads notes: the share read so far, in the status line, without searching again. */

@@ -172,6 +172,7 @@ export const ko: Strings = {
 		`GistWise가 의미 검색을 위해 노트를 읽고 있습니다. 약 ${min}분 걸립니다. 단어 검색은 지금도 쓸 수 있고, 읽기가 끝나면 메시지로 알려 드립니다. 다음에는 새 노트와 바뀐 노트만 읽습니다.`,
 	meaningReadingDone: (min: number) => `의미 검색이 준비되었습니다: 모든 노트를 읽었습니다 (${min}분).`,
 	meaningSorted: "의미가 가까운 순",
+	meaningWithWords: "의미와 단어 기준, 좋은 순",
 	meaningMatch: (pct: number) => `의미 근접도: ${pct}%`,
 	alsoIn: (n: number) => `같은 내용이 노트 ${n}개에 더 있음`,
 	meaningAbout:

@@ -170,6 +170,7 @@ export const en = {
 		`GistWise is reading the notes for search by meaning, this takes about ${min} min. Search by words works already; a message will say when reading is done. Next time only new and changed notes are read.`,
 	meaningReadingDone: (min: number) => `Search by meaning is ready: all notes are read (${min} min).`,
 	meaningSorted: "by meaning, closest first",
+	meaningWithWords: "by meaning and words, best first",
 	meaningMatch: (pct: number) => `Closeness in meaning: ${pct}%`,
 	alsoIn: (n: number) => (n === 1 ? "same in 1 more note" : `same in ${n} more notes`),
 	meaningAbout:
