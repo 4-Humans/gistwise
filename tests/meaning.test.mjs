@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { Engine, StaticModel, WordPiece, buildMeaningFile, readMeaningFile, meaningPercent, MEANING_MIN } from "./engine.bundle.mjs";
+import { Engine, StaticModel, WordPiece, buildMeaningFile, readMeaningFile, meaningPercent, MEANING_MIN, VectorCache, textKey, quantize } from "./engine.bundle.mjs";
 
 // Word pieces: lower case, accents off, punctuation apart, ## for the rest of a word, unknown words left out.
 const vocab = ["[PAD]", "[UNK]", "[CLS]", "собака", "лает", "##ет", "ла", ",", "!", "cafe", "dog", "##s", "e"];
@@ -134,3 +134,63 @@ assert.deepEqual(e.search("пёс", opts).results, []);
 assert.deepEqual(e.meaningProgress, { done: 0, all: 0 });
 
 console.log("meaning 1.2.0: ok");
+
+// 1.3.0: a model that runs elsewhere (the precise one, in a worker) is fed with the texts' vectors.
+{
+	const fed = new Engine();
+	fed.addNote({ path: "Собака.md", title: "Собака", aliases: [], tags: [], props: {}, content: "Собака лает во дворе." });
+	fed.addNote({ path: "Кот.md", title: "Кот", aliases: [], tags: [], props: {}, content: "Кот спит на диване." });
+	// Two directions: "dog" things and "cat" things.
+	const dir = (t) => (/собак|пес|пёс|лает/i.test(t) ? new Float32Array([1, 0]) : new Float32Array([0, 1]));
+	fed.setMeaning({ dims: 2, partText: (about, text) => `${about}\n${text}` });
+	assert.equal(fed.embedPending(), false, "nothing is read here");
+	const todo = fed.pendingTexts(100);
+	assert.ok(todo.length >= 2);
+	assert.ok(todo.some((x) => x.text.startsWith("Собака") && x.text.includes("лает")), "a part is read with what the note is about");
+	fed.putVectors(todo.map((x) => [x.id, quantize(dir(x.text))]));
+	assert.deepEqual(fed.meaningProgress, { done: todo.length, all: todo.length });
+	assert.deepEqual(fed.meaningQueries("пёс OR кошка"), ["пес", "кошка"]);
+	const queryVectors = new Map([["пес", new Float32Array([1, 0])]]);
+	const r = fed.search("пёс", { meaning: true, granularity: "section", queryVectors });
+	assert.equal(r.results[0]?.path, "Собака.md");
+	assert.equal(r.results.some((x) => x.path === "Кот.md"), false);
+	// Without the query's vector the search by words answers.
+	assert.deepEqual(fed.search("пёс", { meaning: true }).results, []);
+	// A block changed meanwhile is left as it is.
+	const more = fed.pendingTexts(10);
+	assert.deepEqual(more, []);
+	fed.putVectors([[999, quantize(new Float32Array([1, 0]))]]);
+	assert.equal(fed.meaningProgress.done, todo.length);
+}
+
+// Vectors kept on disk by the hash of the text; a cache of another model or size is not taken.
+{
+	assert.equal(textKey("собака"), textKey("собака"));
+	assert.notEqual(textKey("собака"), textKey("собаки"));
+	assert.ok(Number.isSafeInteger(textKey("x".repeat(5000))));
+	const c = new VectorCache("m", 3);
+	c.set("a", new Int8Array([1, 2, 3]));
+	c.set("b", new Int8Array([-1, -2, -3]));
+	const bytes = c.toBytes();
+	assert.equal(c.dirty, false);
+	// Inside a larger buffer, as Node reads small files.
+	const big = new Uint8Array(bytes.length + 10);
+	big.set(bytes, 7);
+	const back = VectorCache.fromBytes("m", 3, big.subarray(7, 7 + bytes.length));
+	assert.deepEqual([...back.get("a")], [1, 2, 3]);
+	assert.deepEqual([...back.get("b")], [-1, -2, -3]);
+	assert.equal(back.get("c"), undefined);
+	assert.equal(VectorCache.fromBytes("other", 3, bytes).size, 0);
+	assert.equal(VectorCache.fromBytes("m", 4, bytes).size, 0);
+	assert.equal(VectorCache.fromBytes("m", 3, new Uint8Array([1, 2, 3])).size, 0);
+	// Texts not asked for since reading are forgotten when pruned.
+	back.prune();
+	assert.equal(back.size, 2);
+	const again = VectorCache.fromBytes("m", 3, bytes);
+	again.get("a");
+	again.prune();
+	assert.equal(again.size, 1);
+	assert.equal(again.dirty, true);
+}
+
+console.log("meaning 1.3.0: ok");

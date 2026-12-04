@@ -1,106 +1,230 @@
-import { normalizePath, Notice, requestUrl } from "obsidian";
+import { normalizePath, Notice, Platform, requestUrl } from "obsidian";
+import { quantize } from "../engine/engine";
 import { t } from "../i18n";
 import type GistWisePlugin from "../main";
 import { buildMeaningFile } from "./convert";
 import { StaticModel } from "./model";
+import { ORT_WASM_SIZE, ortWasm, PreciseModel } from "./precise";
+import { PRECISE_NAME } from "./precise-info";
+import { VectorCache } from "./vector-cache";
 
 export const MEANING_FILE = "meaning.bin";
+/** The precise model's folder inside the plugin's folder; the command line tool looks for it there too. */
+export const PRECISE_DIR = "meaning-precise";
 const KEY_ON = "gistwise-meaning";
+const KEY_KIND = "gistwise-meaning-model";
+
+/** Fast: a table of word vectors, small and instant. Precise: a small transformer, it understands phrases better. */
+export type MeaningKind = "fast" | "precise";
+export const MEANING_KINDS: MeaningKind[] = ["fast", "precise"];
+
+interface Source {
+	path: string;
+	size: number;
+	sha256: string;
+}
 
 /**
- * The model: sentence-transformers/static-similarity-mrl-multilingual-v1 (Apache-2.0), pinned to one revision,
+ * The fast model: sentence-transformers/static-similarity-mrl-multilingual-v1 (Apache-2.0), pinned to one revision,
  * so every download is the same file and is checked byte for byte.
  */
-const MODEL_PAGE = "https://huggingface.co/sentence-transformers/static-similarity-mrl-multilingual-v1";
-const REVISION = "b68f4122911bcffcd6e1f695f2d99cd6788972d8";
-const SOURCES = {
+const FAST = {
+	page: "https://huggingface.co/sentence-transformers/static-similarity-mrl-multilingual-v1",
+	revision: "b68f4122911bcffcd6e1f695f2d99cd6788972d8",
 	model: { path: "onnx/model_int8.onnx", size: 108424888, sha256: "9eaf678438a0c2669e7388e90fd8ef25c3138dd3155cb0d62fd8114760405a3a" },
 	tokenizer: { path: "0_StaticEmbedding/tokenizer.json", size: 2563370, sha256: "11aaf894a4ccf3d95e8830e27c0f8152791fbbff2b988e29a265580b86edd216" },
 };
 /** The file GistWise makes from them. */
-const RESULT_SHA256 = "1ff2f38b511f7b3892c2f1e0d3334e94d024a98fa602421675117714be64d3ff";
-const RESULT_SIZE = 27976930;
-export const DOWNLOAD_MB = Math.round((SOURCES.model.size + SOURCES.tokenizer.size) / 1e6);
+const FAST_RESULT_SHA256 = "1ff2f38b511f7b3892c2f1e0d3334e94d024a98fa602421675117714be64d3ff";
+const FAST_RESULT_SIZE = 27976930;
+
+/** The precise model: hotchpotch/bekko-embedding-v1-a8m (MIT), pinned to one revision and checked byte for byte. */
+const PRECISE = {
+	name: PRECISE_NAME,
+	page: "https://huggingface.co/hotchpotch/bekko-embedding-v1-a8m",
+	revision: "c721113d59a1d91b447450324f51c4b3332c924a",
+	files: {
+		"tokenizer_config.json": { path: "tokenizer_config.json", size: 46634, sha256: "2ee40d1066ac855e1ea38ac422dbe1f3ddf84c9d415e79272adce569668f3de4" },
+		"tokenizer.json": { path: "tokenizer.json", size: 34363442, sha256: "8bd47075711f75a143d1b78e01a41cc65c1c591b00d3cfeffc23db07adce1392" },
+		"model.onnx": { path: "onnx/model.onnx", size: 130099079, sha256: "96d8cc6199e96357b21b2fb12f6d7ffd2d4abc7b182fe94b5468fbd6dc819af7" },
+	} as Record<string, Source>,
+};
+
+/** Download sizes, in megabytes. */
+export const DOWNLOAD_MB: Record<MeaningKind, number> = {
+	fast: Math.round((FAST.model.size + FAST.tokenizer.size) / 1e6),
+	precise: Math.round(Object.values(PRECISE.files).reduce((s, f) => s + f.size, 0) / 1e6),
+};
+/** Sizes on disk, in megabytes. */
+export const DISK_MB: Record<MeaningKind, number> = {
+	fast: Math.round(FAST_RESULT_SIZE / 1e6),
+	precise: DOWNLOAD_MB.precise,
+};
 
 async function sha256(data: ArrayBuffer): Promise<string> {
 	const d = await window.crypto.subtle.digest("SHA-256", data);
 	return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-async function fetchChecked(src: { path: string; size: number; sha256: string }): Promise<ArrayBuffer> {
-	const r = await requestUrl({ url: `${MODEL_PAGE}/resolve/${REVISION}/${src.path}`, throw: false });
+async function fetchChecked(page: string, revision: string, src: Source): Promise<ArrayBuffer> {
+	const r = await requestUrl({ url: `${page}/resolve/${revision}/${src.path}`, throw: false });
 	if (r.status !== 200) throw new Error(`HTTP ${r.status}`);
 	const data = r.arrayBuffer;
 	if (data.byteLength !== src.size || (await sha256(data)) !== src.sha256) throw new Error("checksum");
 	return data;
 }
 
+/** From this many parts to read, a message says how long it takes and another says when it is done. */
+const LOUD_PARTS = 300;
+/** Time the precise model takes for a part, measured on a laptop, a little rounded up. */
+const MS_PER_PART = 80;
+
 export type MeaningState = "none" | "downloading" | "installed" | "loading" | "ready";
 
 /**
- * Search by meaning: the model is downloaded once on request, made into a small table and kept in the plugin's folder.
+ * Search by meaning: a model is downloaded once on request and kept in the plugin's folder.
  * It runs on this device; notes are never sent anywhere. Switched on, it reads the notes a portion at a time.
+ * Two models: the fast one is read right here; the precise one runs in a worker, and the vectors it gives are kept on disk.
  */
 export class MeaningLink {
+	/** The model chosen on this device. */
+	kind: MeaningKind = "fast";
+	/** State of the chosen model. */
 	state: MeaningState = "none";
-	/** Size of the model file on disk, in bytes. */
-	size = 0;
+	/** Models on this device, with their size on disk in bytes. */
+	readonly sizes = new Map<MeaningKind, number>();
 	/** The search by meaning is switched on (on this device). */
 	on = false;
-	/** The file on disk is from an earlier model: a newer one comes with this version of the plugin. */
+	/** The fast model on disk is from an earlier version: a newer one comes with this version of the plugin. */
 	outdated = false;
+	private downloadingKind: MeaningKind | null = null;
 	private pumping = false;
+	private precise: PreciseModel | null = null;
+	private cache: VectorCache | null = null;
+	private savedAt = 0;
+	/** Vectors of queries for the precise model, newest last. */
+	private queries = new Map<string, Float32Array>();
+	private asking = new Set<string>();
 
 	constructor(private plugin: GistWisePlugin) {}
 
-	get file(): string {
+	private get dir(): string {
 		const p = this.plugin;
-		return normalizePath(`${p.manifest.dir ?? `${p.app.vault.configDir}/plugins/${p.manifest.id}`}/${MEANING_FILE}`);
+		return p.manifest.dir ?? `${p.app.vault.configDir}/plugins/${p.manifest.id}`;
+	}
+
+	get file(): string {
+		return normalizePath(`${this.dir}/${MEANING_FILE}`);
+	}
+
+	private preciseFile(name: string): string {
+		return normalizePath(`${this.dir}/${PRECISE_DIR}/${name}`);
+	}
+
+	/** Size of the chosen model on disk, in bytes. */
+	get size(): number {
+		return this.sizes.get(this.kind) ?? 0;
+	}
+
+	has(kind: MeaningKind): boolean {
+		return this.sizes.has(kind);
 	}
 
 	get installed(): boolean {
-		return this.state !== "none" && this.state !== "downloading";
+		return this.has(this.kind);
 	}
 
 	get downloading(): boolean {
-		return this.state === "downloading";
+		return this.downloadingKind !== null;
 	}
 
-	/** On start: is the model here, and was the search by meaning left on. */
+	/** On start: which models are here, which is chosen, and was the search by meaning left on. */
 	async check(): Promise<void> {
 		const a = this.plugin.app.vault.adapter;
-		if (!(await a.exists(this.file))) return;
-		this.size = (await a.stat(this.file))?.size ?? 0;
-		this.outdated = this.size !== RESULT_SIZE;
-		this.state = "installed";
-		if (this.plugin.loadLocal(KEY_ON) === true) await this.setOn(true);
+		if (await a.exists(this.file)) {
+			const size = (await a.stat(this.file))?.size ?? 0;
+			this.sizes.set("fast", size);
+			this.outdated = size !== FAST_RESULT_SIZE;
+		}
+		const model = PRECISE.files["model.onnx"];
+		const st = await a.stat(this.preciseFile("model.onnx"));
+		if (st && model && st.size === model.size) this.sizes.set("precise", Object.values(PRECISE.files).reduce((s, f) => s + f.size, 0));
+		const saved = this.plugin.loadLocal(KEY_KIND);
+		this.kind = saved === "precise" || saved === "fast" ? saved : this.has("precise") && !this.has("fast") ? "precise" : "fast";
+		this.state = this.installed ? "installed" : "none";
+		if (this.has("precise")) await this.writeWasm();
+		if (this.installed && this.plugin.loadLocal(KEY_ON) === true) await this.setOn(true);
 		else this.changed();
 	}
 
-	/** Downloads the model (or a newer one in place of the old), checks it, and keeps the small table made from it. */
-	async install(): Promise<void> {
-		if (this.state === "downloading" || (this.installed && !this.outdated)) return;
-		const was = this.state;
+	/** Chooses the model; with search by meaning on, the notes are read again by the new one. */
+	async choose(kind: MeaningKind): Promise<void> {
+		if (kind === this.kind) return;
+		const wasOn = this.on;
 		await this.setOn(false);
+		this.kind = kind;
+		this.plugin.saveLocal(KEY_KIND, kind === "fast" ? null : kind);
+		this.state = this.installed ? "installed" : "none";
+		if (wasOn && this.installed) await this.setOn(true);
+		else this.changed();
+	}
+
+	/** Downloads the chosen model (or a newer one in place of the old), checks it and keeps it. */
+	async install(): Promise<void> {
+		const kind = this.kind;
+		if (this.downloading || (this.installed && !(kind === "fast" && this.outdated))) return;
+		await this.setOn(false);
+		this.downloadingKind = kind;
 		this.state = "downloading";
 		this.changed();
 		try {
-			const [model, tokenizer] = await Promise.all([fetchChecked(SOURCES.model), fetchChecked(SOURCES.tokenizer)]);
-			const table = buildMeaningFile(new Uint8Array(model), new TextDecoder().decode(tokenizer));
-			if ((await sha256(table.buffer)) !== RESULT_SHA256) throw new Error("checksum");
-			await this.plugin.app.vault.adapter.writeBinary(this.file, table.buffer);
-			this.size = table.byteLength;
-			this.outdated = false;
-			this.state = "installed";
-		} catch (e) {
-			this.state = was === "none" ? "none" : "installed";
+			if (kind === "fast") await this.installFast();
+			else await this.installPrecise();
+		} finally {
+			this.downloadingKind = null;
+			this.state = this.has(this.kind) ? "installed" : "none";
 			this.changed();
-			throw e;
 		}
 		await this.setOn(true);
 	}
 
-	/** Downloads the model with a message when it is done. Returns null when it worked, or what went wrong. */
+	private async installFast(): Promise<void> {
+		const [model, tokenizer] = await Promise.all([fetchChecked(FAST.page, FAST.revision, FAST.model), fetchChecked(FAST.page, FAST.revision, FAST.tokenizer)]);
+		const table = buildMeaningFile(new Uint8Array(model), new TextDecoder().decode(tokenizer));
+		if ((await sha256(table.buffer)) !== FAST_RESULT_SHA256) throw new Error("checksum");
+		await this.plugin.app.vault.adapter.writeBinary(this.file, table.buffer);
+		this.sizes.set("fast", table.byteLength);
+		this.outdated = false;
+	}
+
+	private async installPrecise(): Promise<void> {
+		const a = this.plugin.app.vault.adapter;
+		const folder = normalizePath(`${this.dir}/${PRECISE_DIR}`);
+		if (!(await a.exists(folder))) await a.mkdir(folder);
+		let total = 0;
+		// The model goes last: its file being in place is what tells the model is here.
+		const names = Object.keys(PRECISE.files).sort((x, y) => (x === "model.onnx" ? 1 : y === "model.onnx" ? -1 : 0));
+		for (const name of names) {
+			const src = PRECISE.files[name];
+			if (!src) continue;
+			const data = await fetchChecked(PRECISE.page, PRECISE.revision, src);
+			await a.writeBinary(this.preciseFile(name), data);
+			total += data.byteLength;
+		}
+		this.sizes.set("precise", total);
+		await this.writeWasm();
+	}
+
+	/** On a computer, ONNX Runtime's WebAssembly is put next to the precise model, for the command line tool. */
+	private async writeWasm(): Promise<void> {
+		if (!Platform.isDesktopApp) return;
+		const a = this.plugin.app.vault.adapter;
+		const file = this.preciseFile("ort.wasm");
+		if ((await a.stat(file))?.size === ORT_WASM_SIZE) return;
+		await a.writeBinary(file, await ortWasm());
+	}
+
+	/** Downloads the chosen model with a message when it is done. Returns null when it worked, or what went wrong. */
 	async download(): Promise<string | null> {
 		const s = t();
 		try {
@@ -114,13 +238,19 @@ export class MeaningLink {
 		}
 	}
 
-	/** Removes the model from this device; the search by meaning goes off. */
+	/** Removes the chosen model from this device; the search by meaning goes off. */
 	async remove(): Promise<void> {
 		await this.setOn(false);
 		const a = this.plugin.app.vault.adapter;
-		if (await a.exists(this.file)) await a.remove(this.file);
+		if (this.kind === "fast") {
+			if (await a.exists(this.file)) await a.remove(this.file);
+		} else {
+			const folder = normalizePath(`${this.dir}/${PRECISE_DIR}`);
+			if (await a.exists(folder)) await a.rmdir(folder, true);
+			this.cache = null;
+		}
+		this.sizes.delete(this.kind);
 		this.state = "none";
-		this.size = 0;
 		this.changed();
 	}
 
@@ -131,6 +261,7 @@ export class MeaningLink {
 		const engine = this.plugin.engine;
 		if (!on) {
 			engine.setMeaning(null);
+			await this.closePrecise();
 			if (this.installed) this.state = "installed";
 			this.changed();
 			return;
@@ -139,15 +270,17 @@ export class MeaningLink {
 			this.state = "loading";
 			this.changed();
 			try {
-				const data = await this.plugin.app.vault.adapter.readBinary(this.file);
-				if (!this.on) {
-					this.state = "installed";
+				const model = this.kind === "fast" ? await this.loadFast() : await this.loadPrecise();
+				if (!this.on || this.state !== "loading") {
+					if (model instanceof PreciseModel) model.close();
+					if (this.state === "loading") this.state = "installed";
 					return;
 				}
-				engine.setMeaning(StaticModel.fromFile(data));
+				engine.setMeaning(model);
+				if (model instanceof PreciseModel) this.precise = model;
 				this.state = "ready";
 			} catch (e) {
-				console.warn("GistWise: could not read the model", e);
+				console.warn("GistWise: could not load the model", e);
 				this.state = "installed";
 				this.on = false;
 				this.plugin.saveLocal(KEY_ON, null);
@@ -157,15 +290,102 @@ export class MeaningLink {
 		this.pump();
 	}
 
-	/** Reads notes with the model while there are any left, a few milliseconds at a time, so Obsidian stays responsive. */
+	private async loadFast(): Promise<StaticModel> {
+		return StaticModel.fromFile(await this.plugin.app.vault.adapter.readBinary(this.file));
+	}
+
+	private async loadPrecise(): Promise<PreciseModel> {
+		const a = this.plugin.app.vault.adapter;
+		const [model, tokenizer, tokenizerConfig] = await Promise.all([
+			a.readBinary(this.preciseFile("model.onnx")),
+			a.read(this.preciseFile("tokenizer.json")),
+			a.read(this.preciseFile("tokenizer_config.json")),
+		]);
+		const m = await PreciseModel.start({ model, tokenizer, tokenizerConfig });
+		if (!this.cache || this.cache.dims !== m.dims) {
+			const file = this.preciseFile("vectors.bin");
+			const data = (await a.exists(file)) ? await a.readBinary(file) : null;
+			this.cache = VectorCache.fromBytes(PRECISE.name, m.dims, data);
+		}
+		return m;
+	}
+
+	/** Stops the precise model's worker and keeps the vectors it read. */
+	async closePrecise(): Promise<void> {
+		this.precise?.close();
+		this.precise = null;
+		this.queries.clear();
+		this.asking.clear();
+		await this.saveCache();
+	}
+
+	private async saveCache(prune = false): Promise<void> {
+		const c = this.cache;
+		if (!c || !this.has("precise")) return;
+		if (prune) c.prune();
+		if (!c.dirty) return;
+		this.savedAt = Date.now();
+		await this.plugin.app.vault.adapter.writeBinary(this.preciseFile("vectors.bin"), c.toBytes().slice().buffer);
+	}
+
+	/**
+	 * Vectors of the query's texts for the precise model, when they are known; otherwise null,
+	 * and they are read in the worker: the views search again once they are here.
+	 */
+	queryVectors(texts: string[]): Map<string, Float32Array> | null | undefined {
+		const m = this.precise;
+		if (!m) return undefined;
+		const out = new Map<string, Float32Array>();
+		const missing: string[] = [];
+		for (const q of texts) {
+			const v = this.queries.get(q);
+			if (v) out.set(q, v);
+			else missing.push(q);
+		}
+		if (missing.length === 0) return out;
+		const ask = missing.filter((q) => !this.asking.has(q));
+		if (ask.length) {
+			for (const q of ask) this.asking.add(q);
+			m.embedTexts(ask)
+				.then((vecs) => {
+					if (this.precise !== m) return;
+					ask.forEach((q, i) => {
+						const v = vecs[i];
+						if (v) this.queries.set(q, v);
+						this.asking.delete(q);
+					});
+					while (this.queries.size > 200) this.queries.delete(this.queries.keys().next().value ?? "");
+					for (const v of this.plugin.views) v.refresh();
+				})
+				.catch((e) => {
+					for (const q of ask) this.asking.delete(q);
+					console.warn("GistWise: could not read the query", e);
+				});
+		}
+		return null;
+	}
+
+	/** Reads notes with the model while there are any left, a portion at a time, so Obsidian stays responsive. */
 	pump(): void {
-		if (this.pumping || this.state !== "ready") return;
+		// While the index is built, wait: the model then reads all the notes in one go.
+		if (this.pumping || this.state !== "ready" || !this.plugin.progress.ready) return;
 		const engine = this.plugin.engine;
 		const { done, all } = engine.meaningProgress;
 		if (done === all) return;
 		// A few edited notes are read quietly; after many, the results on screen are searched again.
 		const many = all - done > 50;
 		this.pumping = true;
+		const finish = (): void => {
+			this.pumping = false;
+			if (many) for (const v of this.plugin.views) v.refresh();
+		};
+		if (this.precise) {
+			void this.pumpPrecise(this.precise).then(finish, (e) => {
+				this.pumping = false;
+				console.warn("GistWise: the model could not read notes", e);
+			});
+			return;
+		}
 		const step = (): void => {
 			if (this.state !== "ready") {
 				this.pumping = false;
@@ -175,10 +395,56 @@ export class MeaningLink {
 				window.setTimeout(step, 0);
 				return;
 			}
-			this.pumping = false;
-			if (many) for (const v of this.plugin.views) v.refresh();
+			finish();
 		};
 		window.setTimeout(step, 0);
+	}
+
+	/** The precise model: vectors kept from before are taken at once, the rest are read in the worker a few at a time. */
+	private async pumpPrecise(m: PreciseModel): Promise<void> {
+		const engine = this.plugin.engine;
+		const cache = this.cache;
+		if (!cache) return;
+		// Many parts to read (the first time, or after big changes): say how long it takes, and say when it is done.
+		const toRead = engine.pendingTexts(Infinity).filter((x) => !cache.has(x.text)).length;
+		const s = t();
+		const started = Date.now();
+		const loud = toRead >= LOUD_PARTS;
+		if (loud) new Notice(s.meaningReadingStart(Math.max(1, Math.round((toRead * MS_PER_PART) / 60000))), 15000);
+		let shown = Date.now();
+		while (this.precise === m) {
+			const items = engine.pendingTexts(64);
+			if (items.length === 0) break;
+			const known: [number, Int8Array | null][] = [];
+			const todo: { id: number; text: string }[] = [];
+			for (const it of items) {
+				const v = cache.get(it.text);
+				if (v) known.push([it.id, v]);
+				else if (todo.length < 4) todo.push(it);
+			}
+			engine.putVectors(known);
+			if (todo.length) {
+				const vecs = await m.embedTexts(todo.map((x) => x.text));
+				if (this.precise !== m) return;
+				engine.putVectors(
+					todo.map((x, i) => {
+						const v = vecs[i];
+						const q = v ? quantize(v) : null;
+						if (q) cache.set(x.text, q);
+						return [x.id, q];
+					}),
+				);
+			}
+			if (Date.now() - shown > 1000) {
+				shown = Date.now();
+				for (const v of this.plugin.views) v.meaningProgress();
+			}
+			if (Date.now() - this.savedAt > 60000) await this.saveCache();
+		}
+		if (this.precise !== m) return;
+		await this.saveCache(true);
+		for (const v of this.plugin.views) v.meaningProgress();
+		if (loud) new Notice(s.meaningReadingDone(Math.max(1, Math.round((Date.now() - started) / 60000))), 10000);
 	}
 
 	private changed(): void {

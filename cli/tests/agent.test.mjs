@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, mkdirSync, writeFileSync, utimesSync } from "node:fs";
+import { copyFileSync, mkdtempSync, mkdirSync, writeFileSync, utimesSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
-import { DiskVault, noteFromText, searchAnswer, readAnswer, outlineAnswer, profilesAnswer, estimateTokens, handle, mcpTools, agentInstructions, withAgentSection, AGENT_START, AGENT_END } from "./agent.bundle.mjs";
+import { DiskVault, noteFromText, searchAnswer, searchWithModel, readAnswer, outlineAnswer, profilesAnswer, estimateTokens, handle, mcpTools, agentInstructions, withAgentSection, AGENT_START, AGENT_END } from "./agent.bundle.mjs";
 
 // Properties, aliases and tags read straight from the file.
 const n = noteFromText("Проекты/Ошейник.md", "---\naliases: [Collar]\ntags:\n  - pets\nstatus: draft\ndate: 2026-11-27\n---\n# Ошейник\nТекст #gps и `#нет` тут.\n```\n#код\n```\n");
@@ -177,6 +177,37 @@ if (existsSync(built)) {
 	// Over MCP too.
 	const tool = mcpTools(mv).find((t) => t.name === "search");
 	assert.match(tool.run({ query: "собака", meaning: true }), /by meaning/);
+}
+
+// 1.3.0: the precise model, as the plugin keeps it: ONNX model, tokenizer and ONNX Runtime's WebAssembly; a tiny model here.
+{
+	const wasm = new URL("../../node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.wasm", import.meta.url);
+	const proot = mkdtempSync(join(tmpdir(), "gwp-"));
+	const dir = join(proot, ".obsidian", "plugins", "gistwise", "meaning-precise");
+	mkdirSync(dir, { recursive: true });
+	writeFileSync(join(proot, ".obsidian", "plugins", "gistwise", "data.json"), "{}");
+	for (const f of ["model.onnx", "tokenizer.json", "tokenizer_config.json"]) copyFileSync(new URL(`./precise/${f}`, import.meta.url), join(dir, f));
+	copyFileSync(wasm, join(dir, "ort.wasm"));
+	writeFileSync(join(proot, "Собака.md"), "Собака грустит.");
+	writeFileSync(join(proot, "Кот.md"), "Кот.");
+	const cache = join(mkdtempSync(join(tmpdir(), "gwc-")), "index.json");
+	const pv2 = new DiskVault(proot, 0, cache);
+	pv2.refresh(true);
+	assert.equal(pv2.model.kind, "precise");
+	const seen = [];
+	const p = await searchWithModel(pv2, { query: "питомец", meaning: true }, (done, all) => seen.push([done, all]));
+	assert.match(p, /by meaning/);
+	assert.match(p, /1\. Собака\.md/);
+	assert.ok(seen.length > 0, "notes were read by the model");
+	// The vectors are kept: a new run takes them from disk and reads only the query.
+	assert.ok(existsSync(join(cache, "..", "index.vectors")));
+	const again = new DiskVault(proot, 0, cache);
+	again.refresh(true);
+	const seen2 = [];
+	assert.equal(await searchWithModel(again, { query: "питомец", meaning: true }, (d, a) => seen2.push([d, a])), p);
+	assert.equal(seen2.length, 0);
+	// --model fast without the fast model: none.
+	assert.equal(new DiskVault(proot, 0, null, "fast").model, null);
 }
 
 console.log("agent: ok");

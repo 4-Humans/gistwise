@@ -164,21 +164,39 @@ export const en = {
 	meaningToggleTip: "Search by meaning: also finds notes that say the same in other words. The percentage shows how close each one is.",
 	meaningLoading: "loading the model",
 	meaningReading: (pct: number) => `reading notes for search by meaning: ${pct}%`,
+	meaningReadingStart: (min: number) =>
+		`GistWise is reading the notes for search by meaning, this takes about ${min} min. Search by words works already; a message will say when reading is done. Next time only new and changed notes are read.`,
+	meaningReadingDone: (min: number) => `Search by meaning is ready: all notes are read (${min} min).`,
 	meaningSorted: "by meaning, closest first",
 	meaningMatch: (pct: number) => `Closeness in meaning: ${pct}%`,
+	alsoIn: (n: number) => (n === 1 ? "same in 1 more note" : `same in ${n} more notes`),
 	meaningAbout:
 		"Search by words finds what you typed, in any form. Search by meaning also finds notes that say the same in other words: “my dog is sad” finds a note about a pet that misses its owner, and a query in English finds a note in Russian. Each result shows how close it is in percent.",
-	meaningNeeds: "It needs a model, which is not part of the plugin and is downloaded separately, once.",
-	meaningFacts: (mb: number) => [
-		"Model: static-similarity-mrl-multilingual-v1 by Sentence Transformers, Apache-2.0 license.",
-		`Download: ${mb} MB from Hugging Face, checked against its checksum.`,
-		"On disk: about 28 MB in the plugin's folder.",
-		"It runs on this device, notes are never sent anywhere. The model can be removed in the GistWise settings.",
-	],
+	meaningNeeds: "It needs a model, which is not part of the plugin and is downloaded separately, once. There are two; you can switch between them in the settings.",
+	meaningFacts: (kind: "fast" | "precise", mb: number, disk: number) =>
+		kind === "fast"
+			? [
+					"Model: static-similarity-mrl-multilingual-v1 by Sentence Transformers, Apache-2.0 license. Instant, also on phones.",
+					`Download: ${mb} MB from Hugging Face, checked against its checksum. On disk: about ${disk} MB in the plugin's folder.`,
+				]
+			: [
+					"Model: bekko-embedding-v1-a8m by hotchpotch, MIT license. Understands questions and whole phrases better; it is a small transformer.",
+					`Download: ${mb} MB from Hugging Face, checked against its checksum. On disk: as much in the plugin's folder, plus the vectors of the notes it has read.`,
+					"The first reading of the notes takes time, about a minute or two per thousand sections on a laptop; after that only changed notes are read.",
+				],
+	meaningPrivate: "Either model runs on this device, notes are never sent anywhere. A model can be removed in the GistWise settings.",
+	meaningKindName: (kind: "fast" | "precise"): string => (kind === "fast" ? "Fast model" : "Precise model"),
+	meaningKind: (kind: "fast" | "precise", mb: number, here: boolean) => `${kind === "fast" ? "Fast" : "Precise"}, ${mb} MB${here ? " (on this device)" : ""}`,
+	meaningModel: "Model",
+	meaningModelDesc:
+		"Fast: a table of word vectors, instant and small. Precise: a small transformer, it understands questions and phrases better and reads notes more slowly the first time. The choice is kept on this device.",
 	meaningDownload: "Download",
+	meaningUse: "Use it",
 	meaningGet: "Download the model",
-	meaningGetDesc: (mb: number) =>
-		`To search by meaning, not only by words: “my dog is sad” also finds a note about a pet that misses its owner, in English and Russian. The model is downloaded once from Hugging Face (${mb} MB); a file of about 28 MB stays in the plugin's folder. It runs on this device, notes are never sent anywhere.`,
+	meaningGetDesc: (kind: "fast" | "precise", mb: number, disk: number) =>
+		kind === "fast"
+			? `To search by meaning, not only by words: “my dog is sad” also finds a note about a pet that misses its owner, in English and Russian. The model is downloaded once from Hugging Face (${mb} MB); a file of about ${disk} MB stays in the plugin's folder. It runs on this device, notes are never sent anywhere.`
+			: `The precise model is downloaded once from Hugging Face (${mb} MB) and stays in the plugin's folder. The first reading of the notes takes a minute or two per thousand sections; after that only changed notes are read. It runs on this device, notes are never sent anywhere.`,
 	meaningDownloading: "Downloading and checking the model, this takes a minute or two…",
 	meaningReady: "The model is in place and search by meaning is on. The “By meaning” button is next to the result views.",
 	meaningFailed: (why: string) => `Could not download the model (${why}). Check the connection and try again.`,

@@ -1,6 +1,7 @@
 import esbuild from "esbuild";
 import { readFileSync } from "fs";
 import process from "process";
+import { deflateRawSync } from "zlib";
 
 const prod = process.argv[2] === "production";
 const { version } = JSON.parse(readFileSync("manifest.json", "utf8"));
@@ -21,6 +22,21 @@ const cli = await esbuild.build({
 	logLevel: "warning",
 });
 
+// The precise model for search by meaning runs in a worker, so Obsidian stays responsive: built here and carried as text.
+const worker = await esbuild.build({
+	entryPoints: ["src/meaning/precise-worker.ts"],
+	bundle: true,
+	platform: "browser",
+	format: "iife",
+	target: "es2020",
+	minify: true,
+	write: false,
+	logLevel: "warning",
+});
+
+// ONNX Runtime's WebAssembly, from the onnxruntime-web package (MIT), packed: the worker needs it and nothing is downloaded but the model.
+const ortWasm = readFileSync("node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.wasm");
+
 const context = await esbuild.context({
 	entryPoints: ["src/main.ts"],
 	bundle: true,
@@ -31,7 +47,12 @@ const context = await esbuild.context({
 	sourcemap: prod ? false : "inline",
 	treeShaking: true,
 	minify: prod,
-	define: { GISTWISE_CLI: JSON.stringify(cli.outputFiles[0].text) },
+	define: {
+		GISTWISE_CLI: JSON.stringify(cli.outputFiles[0].text),
+		GISTWISE_PRECISE_WORKER: JSON.stringify(worker.outputFiles[0].text),
+		GISTWISE_ORT_WASM: JSON.stringify(deflateRawSync(ortWasm, { level: 9 }).toString("base64")),
+		GISTWISE_ORT_WASM_SIZE: String(ortWasm.length),
+	},
 	outfile: "main.js",
 });
 

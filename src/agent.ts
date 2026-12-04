@@ -8,6 +8,9 @@ declare const GISTWISE_CLI: string;
 const CLI_CODE: string = GISTWISE_CLI;
 
 export const CLI_FILE = "gistwise.mjs";
+/** On Windows, a starter next to the tool: plain ASCII, it finds its own folder, so a path with Cyrillic letters does no harm. */
+export const CMD_FILE = "gistwise.cmd";
+const CMD_CODE = '@echo off\r\nnode "%~dp0gistwise.mjs" %*\r\n';
 export type AgentFile = "CLAUDE.md" | "AGENTS.md";
 
 /**
@@ -45,6 +48,7 @@ export class AgentLink {
 		const a = this.plugin.app.vault.adapter;
 		this.ready = await a.exists(this.file);
 		if (this.ready && (await a.read(this.file)) !== CLI_CODE) await a.write(this.file, CLI_CODE);
+		if (this.ready) await this.writeStarter();
 		for (const name of ["CLAUDE.md", "AGENTS.md"] as const) {
 			const f = this.plugin.app.vault.getFileByPath(name);
 			if (f && (await this.plugin.app.vault.cachedRead(f)).includes(AGENT_START)) this.written.add(name);
@@ -54,7 +58,16 @@ export class AgentLink {
 	/** Puts the tool into the plugin's folder. */
 	async install(): Promise<void> {
 		await this.plugin.app.vault.adapter.write(this.file, CLI_CODE);
+		await this.writeStarter();
 		this.ready = true;
+	}
+
+	/** gistwise.cmd on Windows, so the tool runs by name from its folder or from PATH. */
+	private async writeStarter(): Promise<void> {
+		if (!Platform.isWin) return;
+		const a = this.plugin.app.vault.adapter;
+		const cmd = this.file.replace(/[^/]+$/, CMD_FILE);
+		if (!(await a.exists(cmd)) || (await a.read(cmd)) !== CMD_CODE) await a.write(cmd, CMD_CODE);
 	}
 
 	/** The text that tells an agent how to search here, in the language of the app when it is Russian. */

@@ -1,5 +1,5 @@
 import { Granularity } from "../../src/engine/engine";
-import { outlineAnswer, profilesAnswer, readAnswer, searchAnswer } from "./answer";
+import { outlineAnswer, profilesAnswer, readAnswer, searchWithModel } from "./answer";
 import { DiskVault } from "./vault";
 
 /**
@@ -14,7 +14,7 @@ interface Tool {
 	name: string;
 	description: string;
 	inputSchema: Schema;
-	run: (a: Args) => string;
+	run: (a: Args) => string | Promise<string>;
 }
 
 const PROTOCOLS = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
@@ -56,7 +56,7 @@ export function mcpTools(vault: DiskVault): Tool[] {
 			},
 			run: (a) => {
 				const view = str(a, "view");
-				return searchAnswer(vault, {
+				return searchWithModel(vault, {
 					query: str(a, "query") ?? "",
 					granularity: view && VIEWS.has(view) ? (view as Granularity) : undefined,
 					text: bool(a, "text"),
@@ -105,8 +105,8 @@ interface Message {
 	params?: Args;
 }
 
-/** Answers one message; returns null for notifications, which get no reply. */
-export function handle(vault: DiskVault, version: string, list: Tool[], m: Message): object | null {
+/** Answers one message; returns null for notifications, which get no reply. A search by meaning with the precise model answers later. */
+export function handle(vault: DiskVault, version: string, list: Tool[], m: Message): object | null | Promise<object> {
 	const reply = (result: object) => ({ jsonrpc: "2.0", id: m.id ?? null, result });
 	const fail = (code: number, message: string) => ({ jsonrpc: "2.0", id: m.id ?? null, error: { code, message } });
 	if (m.id === undefined || m.id === null) return null;
@@ -126,12 +126,16 @@ export function handle(vault: DiskVault, version: string, list: Tool[], m: Messa
 			if (!tool) return fail(-32602, `Unknown tool: ${String(p.name)}`);
 			const args = p.arguments && typeof p.arguments === "object" ? (p.arguments as Args) : {};
 			for (const k of tool.inputSchema.required ?? []) if (typeof args[k] !== "string") return fail(-32602, `Missing argument: ${k}`);
-			try {
-				const text = tool.run(args);
+			const failed = (e: unknown) => reply({ content: [{ type: "text", text: e instanceof Error ? e.message : String(e) }], isError: true });
+			const done = (text: string) => {
 				vault.saveSoon();
 				return reply({ content: [{ type: "text", text }] });
+			};
+			try {
+				const text = tool.run(args);
+				return typeof text === "string" ? done(text) : text.then(done, failed);
 			} catch (e) {
-				return reply({ content: [{ type: "text", text: e instanceof Error ? e.message : String(e) }], isError: true });
+				return failed(e);
 			}
 		}
 		default:
@@ -141,8 +145,11 @@ export function handle(vault: DiskVault, version: string, list: Tool[], m: Messa
 
 export async function runMcp(vault: DiskVault, version: string): Promise<void> {
 	const list = mcpTools(vault);
-	const send = (o: object) => process.stdout.write(JSON.stringify(o) + "\n");
+	const send = (o: object): void => {
+		process.stdout.write(JSON.stringify(o) + "\n");
+	};
 	let buf = "";
+	let queue: Promise<void> = Promise.resolve();
 	process.stdin.setEncoding("utf8");
 	process.stdin.on("data", (chunk: string) => {
 		buf += chunk;
@@ -155,18 +162,23 @@ export async function runMcp(vault: DiskVault, version: string): Promise<void> {
 			try {
 				m = JSON.parse(line) as Message;
 			} catch {
-				send({ jsonrpc: "2.0", id: null, error: { code: -32700, message: "Parse error" } });
+				queue = queue.then(() => send({ jsonrpc: "2.0", id: null, error: { code: -32700, message: "Parse error" } }));
 				continue;
 			}
-			const out = handle(vault, version, list, m);
-			if (out) send(out);
+			// One message at a time, in order: a search by meaning may need the model to read notes first.
+			queue = queue.then(async () => {
+				const out = await handle(vault, version, list, m);
+				if (out) send(out);
+			});
 		}
 	});
 	await new Promise<void>((done) => {
 		// Keep the latest index when the agent closes the connection.
 		process.stdin.on("end", () => {
-			vault.save();
-			done();
+			void queue.then(() => {
+				vault.save();
+				done();
+			});
 		});
 		process.on("SIGINT", () => {
 			vault.save();

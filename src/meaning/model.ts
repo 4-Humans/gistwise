@@ -4,7 +4,16 @@ import { WordPiece } from "./wordpiece";
 /** Something that turns a text into a vector of unit length; null when it has no words the model knows. */
 export interface Embedder {
 	readonly dims: number;
-	embed(text: string): Float32Array | null;
+	/** Models that run right here read texts with this; one that runs elsewhere (a worker) leaves it out and is fed with Engine.putVectors. */
+	embed?(text: string): Float32Array | null;
+	/** For a model that runs elsewhere: the text a part of a note is read as, with what the note is about. */
+	partText?(about: string, text: string): string;
+	/** A part of a note, read together with what the note is about (title, aliases, tags, description). */
+	embedPart?(about: string, text: string): Float32Array | null;
+	/** A query, when the model reads queries differently from notes. */
+	embedQuery?(text: string): Float32Array | null;
+	/** How cosines of this model turn into percentages: points [cosine, percent], rising. */
+	readonly scale?: [number, number][];
 }
 
 /** Texts longer than this are cut: a paragraph's meaning is in its first thousands of letters. */
@@ -24,6 +33,25 @@ export class StaticModel implements Embedder {
 
 	static fromFile(data: ArrayBuffer | Uint8Array): StaticModel {
 		return new StaticModel(readMeaningFile(data));
+	}
+
+	/** How much the note's title and description weigh against the part's own words, when a part is read. */
+	aboutWeight = 0.4;
+
+	embedPart(about: string, text: string): Float32Array | null {
+		const t = this.embed(text);
+		if (!about || this.aboutWeight === 0) return t;
+		const a = this.embed(about);
+		if (!t || !a) return t ?? a;
+		const v = new Float32Array(this.dims);
+		let s = 0;
+		for (let i = 0; i < v.length; i++) {
+			v[i] = (t[i] ?? 0) + this.aboutWeight * (a[i] ?? 0);
+			s += (v[i] ?? 0) * (v[i] ?? 0);
+		}
+		s = 1 / Math.sqrt(s || 1);
+		for (let i = 0; i < v.length; i++) v[i] = (v[i] ?? 0) * s;
+		return v;
 	}
 
 	embed(text: string): Float32Array | null {

@@ -2,6 +2,17 @@
 
 All notable changes to GistWise. Versions follow [Semantic Versioning](https://semver.org/).
 
+## 1.3.0 (2026-12-04)
+
+- A second, more precise model for search by meaning: [bekko-embedding-v1-a8m](https://huggingface.co/hotchpotch/bekko-embedding-v1-a8m) (MIT), a small transformer that understands questions and whole phrases better. **Settings → Search by meaning → Model** chooses between **Fast** (as before) and **Precise**; the choice is kept on the device. The precise model is downloaded once from Hugging Face (165 MB) and runs on the device in a worker of its own, so Obsidian stays responsive. Its first reading of the notes takes a minute or two per thousand sections; a message says how long and another says when it is done. What it has read is kept in its folder, so later only new and changed notes are read.
+- To run the precise model, the plugin carries ONNX Runtime for the web (MIT): `main.js` grows to about 5.7 MB.
+- Search by meaning and by words now rank together: a result found both ways stands first, one found only by words is not lost.
+- A part of a note is read with what the note is about: its title, aliases, tags and a `description` or `summary` property. Very short parts (a few words) count a little less, so they no longer push out real answers.
+- An index note and its continuations ("… — index", "… 2") holding the same section are shown once, with "same in N more notes".
+- Files and folders in **Obsidian → Settings → Files and links → Excluded files** are left out of the search, in the plugin and in the tool for agents.
+- Tool for agents: `vaults add NAME FOLDER` remembers vaults by name, so `--vault work` is enough; `--model fast|precise|<file>` chooses the model for `--meaning`, by default the precise one when it is downloaded; the first line of an answer says whether the index is up to date; on Windows a `gistwise.cmd` starter sits next to `gistwise.mjs`.
+- The instructions for agents say when to search with GistWise and when to open the vault's own map or index note first.
+
 ## 1.2.0 (2026-11-28)
 
 - Search by meaning, optional: finds notes that say the same in other words, also across English and Russian, with how close each result is in percent. The **By meaning** button next to the result views first opens a window with what the model is, its size and a **Download** button (also in **Settings → Search by meaning**); the model is fetched once from Hugging Face (111 MB) and about 28 MB stay in the plugin's folder. After that the button switches search by meaning on and off. The model runs on the device, on computers and phones; notes are never sent anywhere. **Remove the model** deletes it.
