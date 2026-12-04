@@ -1,4 +1,4 @@
-import { App, Notice, PluginSettingTab, Setting, SettingDefinitionItem, SettingPage } from "obsidian";
+import { App, Notice, Platform, PluginSettingTab, Setting, SettingDefinitionItem, SettingPage } from "obsidian";
 import type { AgentFile } from "./agent";
 import { DISK_MB, DOWNLOAD_MB, MEANING_KINDS } from "./meaning/link";
 import { DEFAULT_WEIGHTS, Field, FIELDS, Granularity, Weights } from "./engine/engine";
@@ -105,7 +105,7 @@ export class GistWiseSettingTab extends PluginSettingTab {
 					{ name: s.showPanel, desc: s.showPanelDesc, control: { type: "toggle", key: "showPanel", defaultValue: true } },
 					{
 						name: s.resetPanel,
-						desc: s.resetPanelDesc,
+						desc: Platform.isMobile ? s.resetPanelDescPhone : s.resetPanelDesc,
 						action: () => this.plugin.panel?.resetPlace(),
 					},
 				],

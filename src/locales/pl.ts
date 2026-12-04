@@ -60,6 +60,7 @@ export const pl: Strings = {
 	showPanelDesc: "Małe pole wyszukiwania u góry okna. Wyłączone: wyszukiwanie otwiera się w oknie skrótem klawiszowym lub przyciskiem na wstążce.",
 	resetPanel: "Przywróć pasek wyszukiwania",
 	resetPanelDesc: "Z powrotem na górę, na środek okna.",
+	resetPanelDescPhone: "Zwinięta lupa wraca do lewego górnego rogu.",
 	history: "Historia wyszukiwania",
 	historyOn: "Zapamiętuj wyszukiwania",
 	historyOnDesc: "Przechowywana tylko na tym urządzeniu, w Obsidianie, nie w plikach sejfu. Agenci AI jej nie widzą.",

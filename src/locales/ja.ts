@@ -60,6 +60,7 @@ export const ja: Strings = {
 	showPanelDesc: "ウィンドウ上部の小さな検索欄。オフにすると、ホットキーかリボンのボタンで検索ウィンドウが開きます。",
 	resetPanel: "検索バーを元の位置に戻す",
 	resetPanelDesc: "ウィンドウの上部中央に戻します。",
+	resetPanelDescPhone: "たたんだ虫めがねを左上の隅に戻します。",
 	history: "検索履歴",
 	historyOn: "検索を記録する",
 	historyOnDesc: "このデバイスの Obsidian 内にのみ保存され、保管庫のファイルには書かれません。AI エージェントからは見えません。",

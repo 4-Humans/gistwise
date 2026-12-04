@@ -60,6 +60,7 @@ export const it: Strings = {
 	showPanelDesc: "Un piccolo campo di ricerca in alto nella finestra. Disattivata: la ricerca si apre in una finestra con la scorciatoia o il pulsante della barra laterale.",
 	resetPanel: "Rimetti a posto la barra di ricerca",
 	resetPanelDesc: "Di nuovo in alto al centro della finestra.",
+	resetPanelDescPhone: "La lente ripiegata torna nell'angolo in alto a sinistra.",
 	history: "Cronologia di ricerca",
 	historyOn: "Ricorda le ricerche",
 	historyOnDesc: "Conservata solo su questo dispositivo, dentro Obsidian, non nei file del vault. Gli agenti IA non la vedono.",

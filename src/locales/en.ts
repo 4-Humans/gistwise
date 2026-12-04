@@ -58,6 +58,7 @@ export const en = {
 	showPanelDesc: "A small search field at the top of the window. Off: the search opens in a window by the hotkey or the ribbon button.",
 	resetPanel: "Put the search panel back",
 	resetPanelDesc: "Back to the top center of the window.",
+	resetPanelDescPhone: "The folded magnifier goes back to the top left corner.",
 	history: "Search history",
 	historyOn: "Remember searches",
 	historyOnDesc: "Kept only on this device, inside Obsidian, not in the vault's files. AI agents do not see it.",

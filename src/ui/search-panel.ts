@@ -280,12 +280,16 @@ export class SearchPanel {
 		let moving = false;
 		let left = rect.left;
 		let top = rect.top;
+		// While the finger rests, a ring fills around the magnifier; when it is full, the magnifier is picked up and grows.
 		const pickUp = (): void => {
 			held = true;
 			this.justMoved = true;
 			this.el.addClass("is-moving");
+			handle.removeClass("is-holding");
+			handle.addClass("is-lifted");
 			navigator.vibrate?.(10);
 		};
+		if (hold) handle.addClass("is-holding");
 		const timer = hold ? window.setTimeout(pickUp, HOLD_MS) : null;
 		// While the magnifier is carried, the finger's moves are not Obsidian's swipes.
 		const keep = (ev: TouchEvent): void => {
@@ -315,6 +319,9 @@ export class SearchPanel {
 		};
 		const stop = (): void => {
 			if (timer !== null) window.clearTimeout(timer);
+			// Put down: it settles back to its size with a small spring.
+			handle.removeClass("is-holding");
+			handle.removeClass("is-lifted");
 			win.removeEventListener("pointermove", move);
 			win.removeEventListener("pointerup", end);
 			win.removeEventListener("pointercancel", end);
