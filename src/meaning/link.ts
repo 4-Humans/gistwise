@@ -160,14 +160,19 @@ export class MeaningLink {
 	/** Chooses the model; with search by meaning on, the notes are read again by the new one. */
 	async choose(kind: MeaningKind): Promise<void> {
 		if (kind === this.kind) return;
-		const wasOn = this.on;
+		// Search by meaning that was on stays wanted across a model not yet downloaded, and comes back with the next one that is here.
+		const wasOn = this.on || this.onWhenHere;
 		await this.setOn(false);
 		this.kind = kind;
 		this.plugin.saveLocal(KEY_KIND, kind === "fast" ? null : kind);
 		this.state = this.installed ? "installed" : "none";
+		this.onWhenHere = wasOn && !this.installed;
 		if (wasOn && this.installed) await this.setOn(true);
 		else this.changed();
 	}
+
+	/** Search by meaning was on when a model that is not downloaded was chosen. */
+	private onWhenHere = false;
 
 	/** Downloads the chosen model (or a newer one in place of the old), checks it and keeps it. */
 	async install(): Promise<void> {
@@ -256,6 +261,7 @@ export class MeaningLink {
 
 	async setOn(on: boolean): Promise<void> {
 		if (on && !this.installed) return;
+		if (on) this.onWhenHere = false;
 		this.on = on;
 		this.plugin.saveLocal(KEY_ON, on ? true : null);
 		const engine = this.plugin.engine;
