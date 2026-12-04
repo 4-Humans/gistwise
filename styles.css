@@ -126,14 +126,14 @@
 	width: 15px;
 	height: 15px;
 }
-/* A finger needs a little more room than a mouse pointer. */
+/* On phones: as big as Obsidian's own round buttons in the top bar (measured by the plugin). */
 .gistwise-panel.is-phone.is-collapsed .gistwise-fab {
-	width: 34px;
-	height: 34px;
+	width: var(--gistwise-fab-size, 40px);
+	height: var(--gistwise-fab-size, 40px);
 }
 .gistwise-panel.is-phone .gistwise-fab-icon svg {
-	width: 17px;
-	height: 17px;
+	width: calc(var(--gistwise-fab-size, 40px) * 0.48);
+	height: calc(var(--gistwise-fab-size, 40px) * 0.48);
 }
 
 /* The pulse (UI/UX library, technique 63): a beat of 1200 ms, three times, then rest.

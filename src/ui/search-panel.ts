@@ -11,7 +11,8 @@ const KEY_COLLAPSED = "gistwise-collapsed";
 const KEY_SEEN = "gistwise-seen";
 
 const WIDTH_COLLAPSED = 30;
-const WIDTH_COLLAPSED_PHONE = 36;
+/** On phones the magnifier is as big as Obsidian's own round buttons in the top bar; this when none is found. */
+const FAB_PHONE = 40;
 const WIDTH_IDLE = 360;
 const WIDTH_ACTIVE = 760;
 const BAR_HEIGHT = 48;
@@ -40,6 +41,7 @@ export class SearchPanel {
 	private justMoved = false;
 	private readonly phone = Platform.isMobile;
 	private readonly placeKey = Platform.isMobile ? KEY_PLACE_PHONE : KEY_PLACE;
+	private fabSize = FAB_PHONE;
 
 	constructor(private plugin: GistWisePlugin) {
 		const s = t();
@@ -188,7 +190,7 @@ export class SearchPanel {
 	}
 
 	private width(): number {
-		if (this.collapsed) return this.phone ? WIDTH_COLLAPSED_PHONE : WIDTH_COLLAPSED;
+		if (this.collapsed) return this.phone ? this.fabSize : WIDTH_COLLAPSED;
 		if (this.phone) return Math.min(WIDTH_ACTIVE, window.innerWidth - 2 * PHONE_GAP);
 		if (this.active) return Math.min(WIDTH_ACTIVE, window.innerWidth - 16);
 		return Math.min(WIDTH_IDLE, window.innerWidth - 16);
@@ -216,7 +218,20 @@ export class SearchPanel {
 		return Math.round(root.getBoundingClientRect().top + PHONE_GAP);
 	}
 
+	/** Phones: the size of Obsidian's own buttons in the top bar (menu, sidebar), so the magnifier matches them. */
+	private measureFab(): void {
+		const ws = this.plugin.app.workspace.containerEl;
+		let size = 0;
+		for (const b of Array.from(ws.querySelectorAll(".workspace-leaf.mod-active .view-header .clickable-icon, .mod-root .view-header .clickable-icon"))) {
+			const r = b.getBoundingClientRect();
+			if (r.width > 0 && r.height > 0) size = Math.max(size, Math.round(Math.min(r.width, r.height)));
+		}
+		this.fabSize = size >= 28 && size <= 64 ? size : FAB_PHONE;
+		this.el.setCssProps({ "--gistwise-fab-size": `${this.fabSize}px` });
+	}
+
 	private place(): void {
+		if (this.phone) this.measureFab();
 		const width = this.width();
 		// The visible part of the window: on phones, without the on-screen keyboard.
 		const vv = window.visualViewport;
