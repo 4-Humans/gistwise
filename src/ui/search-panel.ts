@@ -8,7 +8,8 @@ const KEY_PLACE = "gistwise-place";
 const KEY_COLLAPSED = "gistwise-collapsed";
 const KEY_SEEN = "gistwise-seen";
 
-const WIDTH_COLLAPSED = 34;
+const WIDTH_COLLAPSED = 30;
+const WIDTH_COLLAPSED_PHONE = 36;
 const WIDTH_IDLE = 360;
 const WIDTH_ACTIVE = 760;
 const BAR_HEIGHT = 48;
@@ -182,7 +183,7 @@ export class SearchPanel {
 	}
 
 	private width(): number {
-		if (this.collapsed) return WIDTH_COLLAPSED;
+		if (this.collapsed) return this.phone ? WIDTH_COLLAPSED_PHONE : WIDTH_COLLAPSED;
 		if (this.phone) return Math.min(WIDTH_ACTIVE, window.innerWidth - 2 * PHONE_GAP);
 		if (this.active) return Math.min(WIDTH_ACTIVE, window.innerWidth - 16);
 		return Math.min(WIDTH_IDLE, window.innerWidth - 16);

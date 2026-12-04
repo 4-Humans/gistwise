@@ -107,8 +107,8 @@
 	display: flex;
 	align-items: center;
 	justify-content: center;
-	width: 32px;
-	height: 32px;
+	width: 28px;
+	height: 28px;
 	padding: 0;
 	border: 1px solid hsla(var(--interactive-accent-hsl), 0.55);
 	border-radius: 50%;
@@ -123,8 +123,17 @@
 	display: inline-flex;
 }
 .gistwise-fab-icon svg {
-	width: 16px;
-	height: 16px;
+	width: 15px;
+	height: 15px;
+}
+/* A finger needs a little more room than a mouse pointer. */
+.gistwise-panel.is-phone.is-collapsed .gistwise-fab {
+	width: 34px;
+	height: 34px;
+}
+.gistwise-panel.is-phone .gistwise-fab-icon svg {
+	width: 17px;
+	height: 17px;
 }
 
 /* The pulse (UI/UX library, technique 63): a beat of 1200 ms, three times, then rest.
