@@ -24,7 +24,7 @@ const PHONE_GAP = 8;
  * Resting, it is a small field; typing opens the results below it; it can be dragged anywhere
  * and folded into a round button with a magnifier.
  * On phones it has one place: across the screen under Obsidian's top bar, folded into the
- * top right corner, and its results end above the on-screen keyboard.
+ * top left corner, and its results end above the on-screen keyboard.
  */
 export class SearchPanel {
 	readonly el: HTMLElement;
@@ -218,7 +218,7 @@ export class SearchPanel {
 		const view = { w: window.innerWidth, h: vv ? Math.min(window.innerHeight, vv.height + vv.offsetTop) : window.innerHeight };
 		if (this.phone) {
 			const top = this.phoneTop();
-			const left = this.collapsed ? view.w - width - PHONE_GAP : Math.round((view.w - width) / 2);
+			const left = this.collapsed ? PHONE_GAP : Math.round((view.w - width) / 2);
 			this.el.setCssProps({
 				"--gistwise-left": `${Math.max(PHONE_GAP, left)}px`,
 				"--gistwise-top": `${top}px`,
