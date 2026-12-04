@@ -2,7 +2,7 @@
 
 All notable changes to GistWise. Versions follow [Semantic Versioning](https://semver.org/).
 
-## 1.3.0 (2026-12-04)
+## 1.3.0 (2026-12-05)
 
 - A second, more precise model for search by meaning: [bekko-embedding-v1-a8m](https://huggingface.co/hotchpotch/bekko-embedding-v1-a8m) (MIT), a small transformer that understands questions and whole phrases better. It reads each section whole, with its headings. Like the fast one, it is multilingual: it knows more than 100 languages. **Settings → Search by meaning → Model** chooses between **Fast** (as before) and **Precise**; the choice is kept on the device. The precise model is downloaded once from Hugging Face (165 MB) and runs on the device in a worker of its own, so Obsidian stays responsive. Its first reading of the notes takes a few minutes (about 3 on a laptop for 12,000 paragraphs); a message says how long and another says when it is done. What it has read is kept in its folder, so later only new and changed notes are read.
 - To run the precise model, the plugin carries ONNX Runtime for the web (MIT): `main.js` grows to about 5.7 MB.
@@ -13,7 +13,13 @@ All notable changes to GistWise. Versions follow [Semantic Versioning](https://s
 - Tool for agents: `vaults add NAME FOLDER` remembers vaults by name, so `--vault work` is enough; `--model fast|precise|<file>` chooses the model for `--meaning`, by default the precise one when it is downloaded; the first line of an answer says whether the index is up to date; on Windows a `gistwise.cmd` starter sits next to `gistwise.mjs`.
 - The instructions for agents say when to search with GistWise and when to open the vault's own map or index note first.
 - The plugin speaks 12 more languages, following the language of Obsidian: Chinese (Simplified and Traditional), French, German, Italian, Japanese, Korean, Polish, Portuguese, Spanish, Turkish and Ukrainian, besides English and Russian. The instructions it writes for AI agents stay in English for these languages.
-- Search by meaning on phones: the model is downloaded in pieces of 8 MB. Before, downloading it in one piece could make Obsidian on a phone stop responding or close. The precise model is offered on computers only.
+- Search by meaning on phones: the model is downloaded in pieces of 8 MB. Before, downloading it in one piece could make Obsidian on a phone stop responding or close. If Obsidian on a phone closes while the precise model loads (out of memory), it is not loaded again by itself at the next start, and a message says why.
+- The precise model needs far less memory: its word table is kept in one compact copy outside ONNX Runtime, its tokenizer keeps only what encoding needs, and the files' bytes are let go of as soon as they are read. About 450 MB while it runs instead of about 870, at most about 650 MB while it loads instead of about 1 GB, with the same results.
+- The search panel on phones too: across the screen under Obsidian's top bar. Folded, it is a magnifier in the top left corner (hold it for a moment to drag it anywhere, the first fold says so once; **Put the search panel back** in the settings returns it), and a tap opens it again with the same query and results; its results end above the on-screen keyboard. **Settings → Search panel** switches it off, and then the search opens in a window as before.
+- The folded panel is a smaller round button with a plain magnifier.
+- The history keeps a search also when no result was opened: when its results stayed on screen for a moment, or the panel was folded or closed. Typing on refines the kept query instead of adding the pieces typed on the way.
+- **Clear history** has an eraser icon, so it no longer looks like "open the history".
+- The profile chip in the search field keeps its name on narrow screens instead of shrinking to its first letter.
 
 ## 1.2.0 (2026-11-28)
 

@@ -79,7 +79,15 @@
 	max-height: max(120px, calc(var(--gistwise-room, 80vh) - 150px));
 }
 
-/* ── Folded: a round button with a magnifier in four corners ───────────── */
+/* Phones: no grip (the panel has one place), so the field gets its own top padding. */
+.gistwise-panel.is-phone .gistwise-view {
+	padding-top: var(--size-4-2);
+}
+.gistwise-panel.is-phone {
+	transition: box-shadow 120ms ease;
+}
+
+/* ── Folded: a small round button with a magnifier ───────────────────── */
 
 .gistwise-fab {
 	display: none;
@@ -99,40 +107,75 @@
 	display: flex;
 	align-items: center;
 	justify-content: center;
-	width: 44px;
-	height: 44px;
+	width: 28px;
+	height: 28px;
 	padding: 0;
 	border: 1px solid hsla(var(--interactive-accent-hsl), 0.55);
 	border-radius: 50%;
 	background-color: color-mix(in srgb, var(--background-primary) 92%, transparent);
 	/* A soft glow in the accent color, like the legend's neon buttons. */
-	box-shadow: var(--shadow-s), 0 0 10px hsla(var(--interactive-accent-hsl), 0.35);
+	box-shadow: var(--shadow-s), 0 0 8px hsla(var(--interactive-accent-hsl), 0.3);
 	color: var(--interactive-accent);
 	cursor: pointer;
 	touch-action: none;
+	/* A long press lifts the magnifier: no text selection or system menu on phones. */
+	user-select: none;
+	-webkit-user-select: none;
+	-webkit-touch-callout: none;
 }
 .gistwise-fab-icon {
 	display: inline-flex;
 }
 .gistwise-fab-icon svg {
-	width: 20px;
-	height: 20px;
+	width: 15px;
+	height: 15px;
 }
-.gistwise-fab-corner {
-	--gistwise-out: 0px;
+/* On phones: as big as Obsidian's own round buttons in the top bar (measured by the plugin). */
+.gistwise-panel.is-phone.is-collapsed .gistwise-fab {
+	width: var(--gistwise-fab-size, 40px);
+	height: var(--gistwise-fab-size, 40px);
+}
+.gistwise-panel.is-phone .gistwise-fab-icon svg {
+	width: calc(var(--gistwise-fab-size, 40px) * 0.48);
+	height: calc(var(--gistwise-fab-size, 40px) * 0.48);
+}
+
+/* ── Phones: holding and carrying the magnifier ────────────────────────
+   UI/UX library: technique 80 (file-lift, "it is in my hand": grows at once when picked up)
+   and technique 4 (lift-reorder: lifted with a bigger shadow, put down with a spring).
+   While the finger rests, a ring in the accent color fills around it, so it is clear that holding does something. */
+@property --gistwise-hold {
+	syntax: "<angle>";
+	inherits: false;
+	initial-value: 0deg;
+}
+.gistwise-panel.is-phone .gistwise-fab {
+	transition: transform 320ms cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 200ms ease;
+}
+.gistwise-panel.is-phone .gistwise-fab::after {
+	content: "";
 	position: absolute;
-	width: 7px;
-	height: 7px;
-	border: 0 solid currentColor;
-	transition: transform 160ms ease-out;
+	inset: -4px;
+	border-radius: 50%;
+	background: conic-gradient(var(--interactive-accent) var(--gistwise-hold), transparent 0);
+	-webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2.5px));
+	mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2.5px));
+	opacity: 0;
+	pointer-events: none;
 }
-.gistwise-fab-corner.is-tl { top: 7px; left: 7px; border-top-width: 2px; border-left-width: 2px; border-top-left-radius: 2px; transform: translate(calc(-1 * var(--gistwise-out)), calc(-1 * var(--gistwise-out))); }
-.gistwise-fab-corner.is-tr { top: 7px; right: 7px; border-top-width: 2px; border-right-width: 2px; border-top-right-radius: 2px; transform: translate(var(--gistwise-out), calc(-1 * var(--gistwise-out))); }
-.gistwise-fab-corner.is-bl { bottom: 7px; left: 7px; border-bottom-width: 2px; border-left-width: 2px; border-bottom-left-radius: 2px; transform: translate(calc(-1 * var(--gistwise-out)), var(--gistwise-out)); }
-.gistwise-fab-corner.is-br { bottom: 7px; right: 7px; border-bottom-width: 2px; border-right-width: 2px; border-bottom-right-radius: 2px; transform: translate(var(--gistwise-out), var(--gistwise-out)); }
-.gistwise-fab:hover .gistwise-fab-corner,
-.gistwise-fab:focus-visible .gistwise-fab-corner {
-	--gistwise-out: 2px;
+@keyframes gistwise-hold {
+	from { --gistwise-hold: 0deg; }
+	to { --gistwise-hold: 360deg; }
+}
+.gistwise-panel.is-phone .gistwise-fab.is-holding::after {
+	opacity: 1;
+	animation: gistwise-hold 450ms linear forwards;
+}
+.gistwise-panel.is-phone.is-collapsed .gistwise-fab.is-lifted {
+	animation: none;
+	transform: scale(1.18);
+	transition: transform 100ms ease-out, box-shadow 100ms ease-out;
+	box-shadow: var(--shadow-l), 0 0 18px hsla(var(--interactive-accent-hsl), 0.6);
 }
 
 /* The pulse (UI/UX library, technique 63): a beat of 1200 ms, three times, then rest.
@@ -150,7 +193,15 @@
 }
 @media (prefers-reduced-motion: reduce) {
 	.gistwise-panel,
-	.gistwise-fab-corner {
+	.gistwise-panel.is-phone .gistwise-fab {
+		transition: none;
+	}
+	.gistwise-panel.is-phone .gistwise-fab.is-holding::after {
+		animation: none;
+		--gistwise-hold: 360deg;
+	}
+	.gistwise-panel.is-phone.is-collapsed .gistwise-fab.is-lifted {
+		transform: none;
 		transition: none;
 	}
 	.gistwise-panel.is-collapsed .gistwise-fab:hover,
@@ -569,8 +620,9 @@
 /* The chip with the profile's name sits at the start of the field; it shows once own profiles exist. */
 .gistwise-profile.gistwise-profile {
 	display: none;
-	flex: 0 1 auto;
-	max-width: 140px;
+	/* Never squeezed by the query: a narrow phone field showed only the first letter. */
+	flex: 0 0 auto;
+	max-width: min(140px, 40%);
 	min-width: 0;
 	align-items: center;
 	gap: 2px;

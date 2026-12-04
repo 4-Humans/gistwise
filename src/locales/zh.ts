@@ -60,6 +60,8 @@ export const zh: Strings = {
 	showPanelDesc: "窗口顶部的小搜索框。关闭后，通过快捷键或功能区按钮在窗口中打开搜索。",
 	resetPanel: "将搜索栏放回原处",
 	resetPanelDesc: "回到窗口顶部中央。",
+	resetPanelDescPhone: "折叠的放大镜回到左上角。",
+	dragHint: "长按放大镜即可移动。",
 	history: "搜索历史",
 	historyOn: "记住搜索",
 	historyOnDesc: "只保存在本设备的 Obsidian 中，不写入库的文件。AI 智能体看不到。",
@@ -178,7 +180,6 @@ export const zh: Strings = {
 	meaningAbout:
 		"按词搜索会找到你输入的词，不论词形。按含义搜索还能找到用别的话说同一件事的笔记：“我的狗很难过”能找到一篇关于宠物想念主人的笔记，用中文提问也能找到英文笔记。每条结果都会用百分比显示接近程度。",
 	meaningNeeds: "这需要一个模型。模型不包含在插件中，需要另外下载一次。共有两个模型，可在设置中切换。",
-	meaningNeedsOne: "这需要一个模型，它不包含在插件中，需要单独下载一次。",
 	meaningFacts: (kind: "fast" | "precise", mb: number, disk: number) =>
 		kind === "fast"
 			? [
@@ -191,7 +192,6 @@ export const zh: Strings = {
 					"第一次读取笔记需要几分钟：在笔记本电脑上，一个 12,000 段的库大约需要 3 分钟。之后只读取新增和修改过的笔记。",
 				],
 	meaningPrivate: "两个模型都在本设备上运行，笔记不会被发送到任何地方。可以在 GistWise 设置中删除模型。",
-	meaningPrivateOne: "模型在本设备上运行，笔记不会发送到任何地方。可以在 GistWise 设置中删除它。",
 	meaningKindName: (kind: "fast" | "precise"): string => (kind === "fast" ? "快速模型" : "精确模型"),
 	meaningKind: (kind: "fast" | "precise", mb: number, here: boolean) => `${kind === "fast" ? "快速" : "精确"}，${mb} MB${here ? "（已在本设备）" : ""}`,
 	meaningModel: "模型",

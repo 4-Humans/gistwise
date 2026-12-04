@@ -20,14 +20,6 @@ const KEY_LOADING = "gistwise-meaning-loading";
 export type MeaningKind = "fast" | "precise";
 export const MEANING_KINDS: MeaningKind[] = ["fast", "precise"];
 
-/**
- * The models offered on this device. The precise model needs about 650 MB of memory while it runs, more than a phone
- * gives an app: Obsidian on Android closed while loading it. Phones get the fast one.
- */
-export function meaningKinds(): MeaningKind[] {
-	return Platform.isMobile ? ["fast"] : MEANING_KINDS;
-}
-
 interface Source {
 	path: string;
 	size: number;
@@ -81,18 +73,18 @@ const PIECE = 8 * 1024 * 1024;
 
 async function fetchChecked(page: string, revision: string, src: Source): Promise<ArrayBuffer> {
 	const url = `${page}/resolve/${revision}/${src.path}`;
-	const out = new Uint8Array(src.size);
+	let out: Uint8Array<ArrayBuffer> | null = null;
 	let at = 0;
 	while (at < src.size) {
 		const end = Math.min(src.size, at + PIECE) - 1;
 		const r = await requestUrl({ url, headers: { Range: `bytes=${at}-${end}` }, throw: false });
-		// A server that gives the whole file instead of the piece: take it as it is.
+		// A server that gives the whole file instead of the piece: take it as it is, without a second copy.
 		if (r.status === 200 && at === 0) {
 			const whole = r.arrayBuffer;
-			if (whole.byteLength !== src.size) throw new Error("checksum");
-			out.set(new Uint8Array(whole));
-			break;
+			if (whole.byteLength !== src.size || (await sha256(whole)) !== src.sha256) throw new Error("checksum");
+			return whole;
 		}
+		out ??= new Uint8Array(src.size);
 		if (r.status !== 206) throw new Error(`HTTP ${r.status}`);
 		const piece = new Uint8Array(r.arrayBuffer);
 		if (piece.length !== end - at + 1) throw new Error("checksum");
@@ -101,7 +93,7 @@ async function fetchChecked(page: string, revision: string, src: Source): Promis
 		// Let the app draw and answer between pieces.
 		await new Promise((done) => window.setTimeout(done, 0));
 	}
-	if ((await sha256(out.buffer)) !== src.sha256) throw new Error("checksum");
+	if (!out || (await sha256(out.buffer)) !== src.sha256) throw new Error("checksum");
 	return out.buffer;
 }
 
@@ -187,7 +179,6 @@ export class MeaningLink {
 		if (whole) this.sizes.set("precise", Object.values(PRECISE.files).reduce((s, f) => s + f.size, 0));
 		const saved = this.plugin.loadLocal(KEY_KIND);
 		this.kind = saved === "precise" || saved === "fast" ? saved : this.has("precise") && !this.has("fast") ? "precise" : "fast";
-		if (!meaningKinds().includes(this.kind)) this.kind = "fast";
 		this.state = this.installed ? "installed" : "none";
 		if (this.has("precise")) await this.writeWasm();
 		// The precise model was loading when Obsidian closed (a phone out of memory): it is not loaded again by itself.
@@ -202,7 +193,7 @@ export class MeaningLink {
 
 	/** Chooses the model; with search by meaning on, the notes are read again by the new one. */
 	async choose(kind: MeaningKind): Promise<void> {
-		if (kind === this.kind || this.downloading || !meaningKinds().includes(kind)) return;
+		if (kind === this.kind || this.downloading) return;
 		// Search by meaning that was on stays wanted across a model not yet downloaded, and comes back with the next one that is here.
 		const wasOn = this.on || this.onWhenHere;
 		await this.setOn(false);
@@ -355,7 +346,8 @@ export class MeaningLink {
 		const a = this.plugin.app.vault.adapter;
 		const [model, tokenizer, tokenizerConfig] = await Promise.all([
 			a.readBinary(this.preciseFile("model.onnx")),
-			a.read(this.preciseFile("tokenizer.json")),
+			// As bytes: handed to the worker without a copy, read as text there.
+			a.readBinary(this.preciseFile("tokenizer.json")),
 			a.read(this.preciseFile("tokenizer_config.json")),
 		]);
 		const m = await PreciseModel.start({ model, tokenizer, tokenizerConfig });

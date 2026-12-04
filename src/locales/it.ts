@@ -60,6 +60,8 @@ export const it: Strings = {
 	showPanelDesc: "Un piccolo campo di ricerca in alto nella finestra. Disattivata: la ricerca si apre in una finestra con la scorciatoia o il pulsante della barra laterale.",
 	resetPanel: "Rimetti a posto la barra di ricerca",
 	resetPanelDesc: "Di nuovo in alto al centro della finestra.",
+	resetPanelDescPhone: "La lente ripiegata torna nell'angolo in alto a sinistra.",
+	dragHint: "Tieni premuta la lente per spostarla.",
 	history: "Cronologia di ricerca",
 	historyOn: "Ricorda le ricerche",
 	historyOnDesc: "Conservata solo su questo dispositivo, dentro Obsidian, non nei file del vault. Gli agenti IA non la vedono.",
@@ -178,7 +180,6 @@ export const it: Strings = {
 	meaningAbout:
 		"La ricerca per parole trova ciò che hai scritto, in qualsiasi forma. La ricerca per significato trova anche le note che dicono la stessa cosa con altre parole: «il mio cane è triste» trova una nota su un animale a cui manca il padrone, e una query in italiano trova una nota in inglese. Ogni risultato mostra in percentuale quanto è vicino.",
 	meaningNeeds: "Serve un modello, che non fa parte del plugin e si scarica a parte, una sola volta. Ce ne sono due; puoi passare dall'uno all'altro nelle impostazioni.",
-	meaningNeedsOne: "Serve un modello, che non fa parte del plugin e si scarica a parte, una sola volta.",
 	meaningFacts: (kind: "fast" | "precise", mb: number, disk: number) =>
 		kind === "fast"
 			? [
@@ -191,7 +192,6 @@ export const it: Strings = {
 					"La prima lettura delle note richiede qualche minuto: su un portatile circa 3 minuti per un vault di 12.000 paragrafi. Dopo si leggono solo le note nuove e modificate.",
 				],
 	meaningPrivate: "Entrambi i modelli funzionano su questo dispositivo, le note non vengono mai inviate da nessuna parte. Un modello si può togliere nelle impostazioni di GistWise.",
-	meaningPrivateOne: "Il modello funziona su questo dispositivo, le note non vengono inviate da nessuna parte. Puoi rimuoverlo nelle impostazioni di GistWise.",
 	meaningKindName: (kind: "fast" | "precise"): string => (kind === "fast" ? "Modello veloce" : "Modello preciso"),
 	meaningKind: (kind: "fast" | "precise", mb: number, here: boolean) => `${kind === "fast" ? "Veloce" : "Preciso"}, ${mb} MB${here ? " (su questo dispositivo)" : ""}`,
 	meaningModel: "Modello",

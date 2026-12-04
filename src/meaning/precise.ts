@@ -48,12 +48,13 @@ export class PreciseModel implements Embedder {
 		};
 	}
 
-	static async start(files: { model: ArrayBuffer; tokenizer: string; tokenizerConfig: string }): Promise<PreciseModel> {
+	/** The files are handed over to the worker (not copied), so the buffers given here are empty afterwards. */
+	static async start(files: { model: ArrayBuffer; tokenizer: ArrayBuffer; tokenizerConfig: string }): Promise<PreciseModel> {
 		const url = URL.createObjectURL(new Blob([GISTWISE_PRECISE_WORKER], { type: "text/javascript" }));
 		const m = new PreciseModel(new Worker(url, { name: "gistwise-meaning" }), url, 0);
 		try {
 			const wasm = await ortWasm();
-			const r = await m.ask({ type: "load", files: { ...files, wasm } }, [wasm, files.model]);
+			const r = await m.ask({ type: "load", files: { ...files, wasm } }, [wasm, files.model, files.tokenizer]);
 			m.dims = r.dims ?? 0;
 		} catch (e) {
 			m.close();

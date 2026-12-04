@@ -9,6 +9,8 @@ import { MeaningModal } from "./meaning-modal";
 
 const KIND: Record<MatchKind, keyof Strings> = { exact: "kindExact", form: "kindForm", typo: "kindTypo", prefix: "kindPrefix" };
 const FLASH_MS = 8000;
+/** How long results stay on screen before their query is kept in the history. */
+const KEEP_MS = 2500;
 const KEY_BUILDER = "gistwise-builder";
 const PART_ICON: Record<PartKind | "or" | "open" | "close", string> = { or: "split", open: "parentheses", close: "parentheses", word: "type", phrase: "quote", path: "folder", file: "file-text", tag: "hash", link: "link", prop: "list" };
 /** The name GistWise has in Obsidian's page preview settings. */
@@ -50,6 +52,9 @@ export class SearchView implements HoverParent {
 	private backBtn!: HTMLElement;
 	private forwardBtn!: HTMLElement;
 	private clearHistoryBtn!: HTMLElement;
+	/** Saves a query the person stays on, even if they open nothing. */
+	private keepTimer: number | null = null;
+	private hasResults = false;
 	private flashEl!: HTMLElement;
 	private statusEl!: HTMLElement;
 	private listEl!: HTMLElement;
@@ -128,7 +133,7 @@ export class SearchView implements HoverParent {
 		const icons = tools.createDiv({ cls: "gistwise-tool-icons" });
 		this.backBtn = this.toolButton(icons, "gistwise-back", "arrow-left", s.back, () => this.step(-1));
 		this.forwardBtn = this.toolButton(icons, "gistwise-forward", "arrow-right", s.forward, () => this.step(1));
-		this.clearHistoryBtn = this.toolButton(icons, "gistwise-clear-history", "history", s.clearHistory, () => this.clearHistory());
+		this.clearHistoryBtn = this.toolButton(icons, "gistwise-clear-history", "eraser", s.clearHistory, () => this.clearHistory());
 		this.builderBtn = this.toolButton(icons, "gistwise-build-toggle", "list-filter", s.builder, () => this.toggleBuilder());
 		this.buildBuilder(body);
 
@@ -436,6 +441,7 @@ export class SearchView implements HoverParent {
 
 	destroy(): void {
 		this.plugin.views.delete(this);
+		this.keep();
 		if (this.waitTimer !== null) window.clearTimeout(this.waitTimer);
 		if (this.flashTimer !== null) window.clearTimeout(this.flashTimer);
 		this.el.remove();
@@ -474,7 +480,15 @@ export class SearchView implements HoverParent {
 	/** Back (-1) to an older search, forward (+1) to a newer one. */
 	private step(dir: -1 | 1): void {
 		const h = this.plugin.history;
-		const q = dir < 0 ? h.back(this.input.value) : h.forward();
+		const current = this.input.value;
+		// What is on screen is kept first, so stepping back and forward again finds it.
+		if (dir < 0 && !h.canForward) this.keep();
+		let q = dir < 0 ? h.back(current) : h.forward();
+		if (dir < 0 && q !== null && q === current.trim()) {
+			q = h.back(current);
+			// Nothing older than what is on screen: the cursor goes back to where it was.
+			if (q === null) h.forward();
+		}
 		if (q === null) return;
 		this.input.value = q;
 		this.updateClear();
@@ -590,6 +604,9 @@ export class SearchView implements HoverParent {
 		const s = this.s;
 		const p = this.plugin;
 		const query = this.input.value;
+		this.stopKeep();
+		// Until this query's results are on screen, there is nothing of it to keep.
+		this.hasResults = false;
 		const meaning = p.meaning.on && p.meaning.state === "ready";
 		// The precise model reads the query in its worker: the results on screen stay until its vectors are here, then the search runs again.
 		const queryVectors = meaning && query.trim() && p.progress.ready ? p.meaning.queryVectors(p.engine.meaningQueries(query)) : undefined;
@@ -624,6 +641,21 @@ export class SearchView implements HoverParent {
 			more = Math.max(0, all.total - res.total);
 		}
 		this.render(res, more);
+		this.hasResults = res.results.length > 0;
+		if (this.hasResults && st.history) this.keepTimer = window.setTimeout(() => this.keep(), KEEP_MS);
+	}
+
+	/** The query on screen goes into the history (folded, closed, or looked at for a while). */
+	keep(): void {
+		this.stopKeep();
+		if (!this.hasResults || !this.plugin.settings.history || !this.input.value.trim()) return;
+		this.plugin.history.remember(this.input.value);
+		this.updateHistoryButtons();
+	}
+
+	private stopKeep(): void {
+		if (this.keepTimer !== null) window.clearTimeout(this.keepTimer);
+		this.keepTimer = null;
 	}
 
 	/** While the field is empty: the latest searches, a click runs one again. */

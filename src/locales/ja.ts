@@ -60,6 +60,8 @@ export const ja: Strings = {
 	showPanelDesc: "ウィンドウ上部の小さな検索欄。オフにすると、ホットキーかリボンのボタンで検索ウィンドウが開きます。",
 	resetPanel: "検索バーを元の位置に戻す",
 	resetPanelDesc: "ウィンドウの上部中央に戻します。",
+	resetPanelDescPhone: "たたんだ虫めがねを左上の隅に戻します。",
+	dragHint: "虫めがねを長押しすると移動できます。",
 	history: "検索履歴",
 	historyOn: "検索を記録する",
 	historyOnDesc: "このデバイスの Obsidian 内にのみ保存され、保管庫のファイルには書かれません。AI エージェントからは見えません。",
@@ -178,7 +180,6 @@ export const ja: Strings = {
 	meaningAbout:
 		"単語での検索は、入力した語を語形を問わず見つけます。意味での検索は、同じことを別の言葉で書いたノートも見つけます。「犬が元気ない」で飼い主を恋しがるペットのノートが見つかり、日本語の質問で英語のノートも見つかります。各結果には近さがパーセントで表示されます。",
 	meaningNeeds: "これにはモデルが必要です。モデルはプラグインに含まれず、別途一度だけダウンロードします。モデルは 2 種類あり、設定で切り替えられます。",
-	meaningNeedsOne: "これにはモデルが必要です。プラグインには含まれておらず、別途一度だけダウンロードします。",
 	meaningFacts: (kind: "fast" | "precise", mb: number, disk: number) =>
 		kind === "fast"
 			? [
@@ -191,7 +192,6 @@ export const ja: Strings = {
 					"ノートの初回読み込みには数分かかります。ノートパソコンで 12,000 段落の保管庫なら約 3 分です。その後は新しいノートと変更されたノートだけを読み込みます。",
 				],
 	meaningPrivate: "どちらのモデルもこのデバイス上で動作し、ノートがどこかへ送られることはありません。モデルは GistWise の設定で削除できます。",
-	meaningPrivateOne: "モデルはこのデバイス上で動き、ノートはどこにも送信されません。GistWise の設定で削除できます。",
 	meaningKindName: (kind: "fast" | "precise"): string => (kind === "fast" ? "高速モデル" : "高精度モデル"),
 	meaningKind: (kind: "fast" | "precise", mb: number, here: boolean) => `${kind === "fast" ? "高速" : "高精度"}、${mb} MB${here ? " (このデバイスにあり)" : ""}`,
 	meaningModel: "モデル",

@@ -1,4 +1,4 @@
-import { CachedMetadata, getAllTags, Notice, parseFrontMatterAliases, Platform, Plugin, TAbstractFile, TFile } from "obsidian";
+import { CachedMetadata, getAllTags, Notice, parseFrontMatterAliases, Plugin, TAbstractFile, TFile } from "obsidian";
 import { AgentLink } from "./agent";
 import { Engine, NoteInput } from "./engine/engine";
 import { MeaningLink } from "./meaning/link";
@@ -91,7 +91,7 @@ export default class GistWisePlugin extends Plugin {
 		this.engine.clear();
 	}
 
-	/** On computers the search lives in the panel; on phones, or with the panel off, in a window. */
+	/** The search lives in the panel; with the panel switched off, in a window. */
 	openSearch(initial = ""): void {
 		if (this.panel) {
 			this.panel.open();
@@ -126,7 +126,7 @@ export default class GistWisePlugin extends Plugin {
 
 	/** Shows or removes the search panel to match the settings. */
 	updatePanel(): void {
-		const want = !Platform.isMobile && this.settings.showPanel;
+		const want = this.settings.showPanel;
 		if (want && !this.panel) this.panel = new SearchPanel(this);
 		else if (!want && this.panel) {
 			this.panel.destroy();

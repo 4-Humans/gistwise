@@ -1,6 +1,6 @@
 import { App, ButtonComponent, Modal } from "obsidian";
 import { t } from "../i18n";
-import { DISK_MB, DOWNLOAD_MB, meaningKinds, MeaningKind, MeaningLink } from "../meaning/link";
+import { DISK_MB, DOWNLOAD_MB, MEANING_KINDS, MeaningKind, MeaningLink } from "../meaning/link";
 
 /** Opened by the "By meaning" button while the chosen model is not on this device: what search by meaning is, the two models, and a download button for each. */
 export class MeaningModal extends Modal {
@@ -20,16 +20,15 @@ export class MeaningModal extends Modal {
 		const c = this.contentEl;
 		c.empty();
 		c.createEl("p", { text: s.meaningAbout });
-		const one = meaningKinds().length === 1;
-		c.createEl("p", { text: one ? s.meaningNeedsOne : s.meaningNeeds });
-		for (const kind of meaningKinds()) {
+		c.createEl("p", { text: s.meaningNeeds });
+		for (const kind of MEANING_KINDS) {
 			const box = c.createDiv({ cls: "gistwise-meaning-kind" });
 			box.createEl("h4", { text: s.meaningKindName(kind) });
 			const list = box.createEl("ul", { cls: "gistwise-meaning-facts" });
 			for (const line of s.meaningFacts(kind, DOWNLOAD_MB[kind], DISK_MB[kind])) list.createEl("li", { text: line });
 			this.actions.set(kind, box.createDiv({ cls: "modal-button-container" }));
 		}
-		c.createEl("p", { cls: "gistwise-meaning-private", text: one ? s.meaningPrivateOne : s.meaningPrivate });
+		c.createEl("p", { cls: "gistwise-meaning-private", text: s.meaningPrivate });
 		this.draw();
 	}
 

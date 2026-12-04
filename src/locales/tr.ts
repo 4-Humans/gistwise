@@ -60,6 +60,8 @@ export const tr: Strings = {
 	showPanelDesc: "Pencerenin üstünde küçük bir arama alanı. Kapalıyken arama, kısayol tuşu veya şerit düğmesiyle bir pencerede açılır.",
 	resetPanel: "Arama çubuğunu yerine koy",
 	resetPanelDesc: "Pencerenin üst ortasına geri.",
+	resetPanelDescPhone: "Katlanmış büyüteç sol üst köşeye geri döner.",
+	dragHint: "Taşımak için büyüteci basılı tutun.",
 	history: "Arama geçmişi",
 	historyOn: "Aramaları hatırla",
 	historyOnDesc: "Yalnızca bu cihazda, Obsidian içinde tutulur, kasanın dosyalarında değil. Yapay zekâ ajanları bunu görmez.",
@@ -178,7 +180,6 @@ export const tr: Strings = {
 	meaningAbout:
 		"Kelimeyle arama, yazdığınızı her biçimde bulur. Anlama göre arama, aynı şeyi başka kelimelerle söyleyen notları da bulur: “köpeğim üzgün”, sahibini özleyen bir evcil hayvan hakkındaki notu bulur; Türkçe bir sorgu İngilizce bir notu bulur. Her sonuç ne kadar yakın olduğunu yüzde olarak gösterir.",
 	meaningNeeds: "Bunun için eklentinin parçası olmayan ve bir kez ayrıca indirilen bir model gerekir. İki model var; ayarlardan aralarında geçiş yapabilirsiniz.",
-	meaningNeedsOne: "Bunun için bir model gerekir. Eklentinin parçası değildir, ayrıca bir kez indirilir.",
 	meaningFacts: (kind: "fast" | "precise", mb: number, disk: number) =>
 		kind === "fast"
 			? [
@@ -191,7 +192,6 @@ export const tr: Strings = {
 					"Notların ilk okunması birkaç dakika sürer: bir dizüstü bilgisayarda 12.000 paragraflık bir kasa için yaklaşık 3 dakika. Sonra yalnızca yeni ve değişen notlar okunur.",
 				],
 	meaningPrivate: "İki model de bu cihazda çalışır, notlar hiçbir yere gönderilmez. Bir model GistWise ayarlarından kaldırılabilir.",
-	meaningPrivateOne: "Model bu cihazda çalışır, notlar hiçbir yere gönderilmez. GistWise ayarlarından kaldırabilirsiniz.",
 	meaningKindName: (kind: "fast" | "precise"): string => (kind === "fast" ? "Hızlı model" : "Hassas model"),
 	meaningKind: (kind: "fast" | "precise", mb: number, here: boolean) => `${kind === "fast" ? "Hızlı" : "Hassas"}, ${mb} MB${here ? " (bu cihazda)" : ""}`,
 	meaningModel: "Model",

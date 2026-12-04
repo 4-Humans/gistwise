@@ -60,6 +60,8 @@ export const pl: Strings = {
 	showPanelDesc: "Małe pole wyszukiwania u góry okna. Wyłączone: wyszukiwanie otwiera się w oknie skrótem klawiszowym lub przyciskiem na wstążce.",
 	resetPanel: "Przywróć pasek wyszukiwania",
 	resetPanelDesc: "Z powrotem na górę, na środek okna.",
+	resetPanelDescPhone: "Zwinięta lupa wraca do lewego górnego rogu.",
+	dragHint: "Przytrzymaj lupę, aby ją przesunąć.",
 	history: "Historia wyszukiwania",
 	historyOn: "Zapamiętuj wyszukiwania",
 	historyOnDesc: "Przechowywana tylko na tym urządzeniu, w Obsidianie, nie w plikach sejfu. Agenci AI jej nie widzą.",
@@ -178,7 +180,6 @@ export const pl: Strings = {
 	meaningAbout:
 		"Wyszukiwanie po słowach znajduje to, co wpisano, w dowolnej formie. Wyszukiwanie po znaczeniu znajduje też notatki, które mówią to samo innymi słowami: „mój pies jest smutny” znajdzie notatkę o zwierzaku, który tęskni za właścicielem, a zapytanie po polsku znajdzie notatkę po angielsku. Każdy wynik pokazuje w procentach, jak jest bliski.",
 	meaningNeeds: "Potrzebny jest do tego model, który nie jest częścią wtyczki i pobiera się go osobno, jeden raz. Są dwa; można się między nimi przełączać w ustawieniach.",
-	meaningNeedsOne: "Potrzebny jest do tego model. Nie jest częścią wtyczki i pobiera się go osobno, jeden raz.",
 	meaningFacts: (kind: "fast" | "precise", mb: number, disk: number) =>
 		kind === "fast"
 			? [
@@ -191,7 +192,6 @@ export const pl: Strings = {
 					"Pierwsze czytanie notatek trwa kilka minut: na laptopie około 3 minut dla sejfu z 12 000 akapitów. Potem czytane są tylko nowe i zmienione notatki.",
 				],
 	meaningPrivate: "Oba modele działają na tym urządzeniu, notatki nigdzie nie są wysyłane. Model można usunąć w ustawieniach GistWise.",
-	meaningPrivateOne: "Model działa na tym urządzeniu, notatki nie są nigdzie wysyłane. Można go usunąć w ustawieniach GistWise.",
 	meaningKindName: (kind: "fast" | "precise"): string => (kind === "fast" ? "Szybki model" : "Dokładny model"),
 	meaningKind: (kind: "fast" | "precise", mb: number, here: boolean) => `${kind === "fast" ? "Szybki" : "Dokładny"}, ${mb} MB${here ? " (na tym urządzeniu)" : ""}`,
 	meaningModel: "Model",

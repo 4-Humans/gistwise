@@ -60,6 +60,8 @@ export const es: Strings = {
 	showPanelDesc: "Un pequeño campo de búsqueda arriba de la ventana. Desactivado: la búsqueda se abre en una ventana con el atajo o el botón de la cinta.",
 	resetPanel: "Devolver el panel de búsqueda",
 	resetPanelDesc: "Otra vez arriba al centro de la ventana.",
+	resetPanelDescPhone: "La lupa plegada vuelve a la esquina superior izquierda.",
+	dragHint: "Mantén pulsada la lupa para moverla.",
 	history: "Historial de búsqueda",
 	historyOn: "Recordar las búsquedas",
 	historyOnDesc: "Se guarda solo en este dispositivo, dentro de Obsidian, no en los archivos de la bóveda. Los agentes de IA no lo ven.",
@@ -178,7 +180,6 @@ export const es: Strings = {
 	meaningAbout:
 		"La búsqueda por palabras encuentra lo que escribiste, en cualquier forma. La búsqueda por significado también encuentra notas que dicen lo mismo con otras palabras: «mi perro está triste» encuentra una nota sobre una mascota que extraña a su dueño, y una consulta en español encuentra una nota en inglés. Cada resultado muestra en porcentaje lo cerca que está.",
 	meaningNeeds: "Necesita un modelo, que no forma parte del plugin y se descarga aparte, una sola vez. Hay dos; puedes cambiar entre ellos en los ajustes.",
-	meaningNeedsOne: "Para ello hace falta un modelo, que no forma parte del plugin y se descarga aparte, una sola vez.",
 	meaningFacts: (kind: "fast" | "precise", mb: number, disk: number) =>
 		kind === "fast"
 			? [
@@ -191,7 +192,6 @@ export const es: Strings = {
 					"La primera lectura de las notas tarda unos minutos: en un portátil, unos 3 minutos para una bóveda de 12 000 párrafos. Después solo se leen las notas nuevas y modificadas.",
 				],
 	meaningPrivate: "Los dos modelos funcionan en este dispositivo, las notas nunca se envían a ningún sitio. Un modelo se puede quitar en los ajustes de GistWise.",
-	meaningPrivateOne: "El modelo funciona en este dispositivo; las notas no se envían a ningún sitio. Puedes eliminarlo en los ajustes de GistWise.",
 	meaningKindName: (kind: "fast" | "precise"): string => (kind === "fast" ? "Modelo rápido" : "Modelo preciso"),
 	meaningKind: (kind: "fast" | "precise", mb: number, here: boolean) => `${kind === "fast" ? "Rápido" : "Preciso"}, ${mb} MB${here ? " (en este dispositivo)" : ""}`,
 	meaningModel: "Modelo",

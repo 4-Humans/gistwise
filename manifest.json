@@ -1,7 +1,7 @@
 {
 	"id": "gistwise",
 	"name": "GistWise",
-	"version": "1.2.0",
+	"version": "1.3.0",
 	"minAppVersion": "1.13.0",
 	"description": "Search that is easy for people and frugal for AI. Word forms, typos and the wrong keyboard layout, results by note, section or block, a reason for every match, and optional search by meaning.",
 	"author": "4 Humans",

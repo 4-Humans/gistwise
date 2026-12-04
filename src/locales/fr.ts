@@ -60,6 +60,8 @@ export const fr: Strings = {
 	showPanelDesc: "Un petit champ de recherche en haut de la fenêtre. Désactivé : la recherche s'ouvre dans une fenêtre par le raccourci ou le bouton du ruban.",
 	resetPanel: "Remettre la barre de recherche",
 	resetPanelDesc: "De nouveau en haut au centre de la fenêtre.",
+	resetPanelDescPhone: "La loupe repliée revient dans le coin supérieur gauche.",
+	dragHint: "Maintenez la loupe appuyée pour la déplacer.",
 	history: "Historique de recherche",
 	historyOn: "Mémoriser les recherches",
 	historyOnDesc: "Conservé seulement sur cet appareil, dans Obsidian, pas dans les fichiers du coffre. Les agents IA ne le voient pas.",
@@ -178,7 +180,6 @@ export const fr: Strings = {
 	meaningAbout:
 		"La recherche par mots trouve ce que vous avez tapé, sous toute forme. La recherche par le sens trouve aussi les notes qui disent la même chose avec d'autres mots : « mon chien est triste » trouve une note sur un animal à qui son maître manque, et une requête en français trouve une note en anglais. Chaque résultat indique sa proximité en pourcentage.",
 	meaningNeeds: "Il faut pour cela un modèle, qui ne fait pas partie du plugin et se télécharge à part, une seule fois. Il y en a deux ; on passe de l'un à l'autre dans les réglages.",
-	meaningNeedsOne: "Il faut pour cela un modèle, qui ne fait pas partie du plugin et se télécharge à part, une seule fois.",
 	meaningFacts: (kind: "fast" | "precise", mb: number, disk: number) =>
 		kind === "fast"
 			? [
@@ -191,7 +192,6 @@ export const fr: Strings = {
 					"La première lecture des notes prend quelques minutes : sur un portable, environ 3 minutes pour un coffre de 12 000 paragraphes. Ensuite, seules les notes nouvelles et modifiées sont lues.",
 				],
 	meaningPrivate: "Les deux modèles tournent sur cet appareil, les notes ne sont jamais envoyées nulle part. Un modèle se retire dans les réglages de GistWise.",
-	meaningPrivateOne: "Le modèle fonctionne sur cet appareil, les notes ne sont envoyées nulle part. Vous pouvez le supprimer dans les réglages de GistWise.",
 	meaningKindName: (kind: "fast" | "precise"): string => (kind === "fast" ? "Modèle rapide" : "Modèle précis"),
 	meaningKind: (kind: "fast" | "precise", mb: number, here: boolean) => `${kind === "fast" ? "Rapide" : "Précis"}, ${mb} Mo${here ? " (sur cet appareil)" : ""}`,
 	meaningModel: "Modèle",
