@@ -116,6 +116,8 @@ export interface SearchOptions {
 	meaning: boolean;
 	/** Vectors of the query's texts (see Engine.meaningQueries), for a model that runs elsewhere and cannot read them here. */
 	queryVectors?: Map<string, Float32Array>;
+	/** How much the place by words counts next to the place by meaning: when every word is found, and when only some are. For measuring. */
+	wordsWeight?: { all: number; some: number };
 }
 
 export const DEFAULT_OPTIONS: SearchOptions = {
@@ -238,6 +240,8 @@ function shortFactor(len: number): number {
 const RRF_K = 60;
 /** With words found only in part, so many of the best results by words take part. */
 const PARTIAL_WORDS = 10;
+/** How much the place by words counts next to the place by meaning. */
+const WORDS_WEIGHT = { all: 1, some: 1 };
 
 /** "Plan 2", "Plan — index" and "Plan" are one note in parts: an index and its continuations. */
 function noteFamily(title: string): string {
@@ -651,6 +655,8 @@ export class Engine {
 			}
 			const lexical = this.collect(q, opts);
 			const byWords = lexical.partial ? lexical.entries.slice(0, PARTIAL_WORDS) : lexical.entries;
+			const ww = opts.wordsWeight ?? WORDS_WEIGHT;
+			const wordsWeight = lexical.partial ? ww.some : ww.all;
 			const out = this.excludedUnits(q, g);
 			const passes = new Map<NoteRec, boolean>();
 			const ok = (n: NoteRec): boolean => {
@@ -681,17 +687,17 @@ export class Engine {
 					m.blocks.set(id, s);
 				}
 			}
-			for (const e of byWords) if (!local.has(e.u)) local.set(e.u, { cos: 0, blocks: new Map() });
+			if (wordsWeight > 0) for (const e of byWords) if (!local.has(e.u)) local.set(e.u, { cos: 0, blocks: new Map() });
 			// Places in the two lists, by meaning and by words; a result takes both into account.
 			const byMeaning = [...local.entries()].filter(([u]) => !q.phrases.length || this.hasPhrases(u, g, q.phrases)).sort((a, b) => b[1].cos - a[1].cos);
 			const top = byMeaning[0]?.[1].cos ?? 0;
-			const wordPlace = new Map(byWords.map((e, i) => [e.u, i] as [string, number]));
+			const wordPlace = new Map(wordsWeight > 0 ? byWords.map((e, i) => [e.u, i] as [string, number]) : []);
 			const lexicalOf = new Map(byWords.map((e) => [e.u, e] as [string, Entry]));
 			byMeaning.forEach(([u, m], place) => {
 				const w = wordPlace.get(u);
 				const close = meaningPercent(m.cos, scale) >= MEANING_MIN && m.cos >= top * MEANING_FROM_TOP;
 				if (!close && w === undefined) return;
-				const fused = (close ? 1 / (RRF_K + place + 1) : 0) + (w === undefined ? 0 : 1 / (RRF_K + w + 1));
+				const fused = (close ? 1 / (RRF_K + place + 1) : 0) + (w === undefined ? 0 : wordsWeight / (RRF_K + w + 1));
 				const have = units.get(u);
 				if (!have || fused > have.fused) units.set(u, { cos: m.cos, fused, blocks: m.blocks, lexical: lexicalOf.get(u) });
 			});
