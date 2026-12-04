@@ -3,6 +3,7 @@ import { copyFileSync, mkdtempSync, mkdirSync, writeFileSync, utimesSync } from 
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import { existsSync } from "node:fs";
 import { DiskVault, noteFromText, searchAnswer, searchWithModel, readAnswer, outlineAnswer, profilesAnswer, estimateTokens, handle, mcpTools, agentInstructions, withAgentSection, AGENT_START, AGENT_END } from "./agent.bundle.mjs";
 
@@ -133,7 +134,7 @@ if (existsSync(built)) {
 		{ jsonrpc: "2.0", method: "notifications/initialized" },
 		{ jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "outline", arguments: {} } },
 	];
-	const run = spawnSync(process.execPath, [built.pathname, "mcp", "--vault", root], { input: lines.map((l) => JSON.stringify(l)).join("\n") + "\nnot json\n", encoding: "utf8", timeout: 20000 });
+	const run = spawnSync(process.execPath, [fileURLToPath(built), "mcp", "--vault", root], { input: lines.map((l) => JSON.stringify(l)).join("\n") + "\nnot json\n", encoding: "utf8", timeout: 20000 });
 	assert.equal(run.status, 0, run.stderr);
 	const out = run.stdout.trim().split("\n").map((l) => JSON.parse(l));
 	assert.equal(out.length, 3);
