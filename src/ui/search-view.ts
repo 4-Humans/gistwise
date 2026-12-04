@@ -733,7 +733,7 @@ export class SearchView implements HoverParent {
 		const s = this.s;
 		const m = this.plugin.meaning;
 		const { done, all } = this.plugin.engine.meaningProgress;
-		return m.state === "loading" ? s.meaningLoading : done < all ? s.meaningReading(Math.floor((done / Math.max(1, all)) * 100)) : this.sorted ? s.meaningSorted : "";
+		return m.state === "loading" ? s.meaningLoading : done < all ? s.meaningReading(Math.floor((done / Math.max(1, all)) * 100), done, all) : this.sorted ? s.meaningSorted : "";
 	}
 
 	/** While the model reads notes: the share read so far, in the status line, without searching again. */

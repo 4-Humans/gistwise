@@ -163,7 +163,9 @@ export const en = {
 	meaningToggle: "By meaning",
 	meaningToggleTip: "Search by meaning: also finds notes that say the same in other words. The percentage shows how close each one is.",
 	meaningLoading: "loading the model",
-	meaningReading: (pct: number) => `reading notes for search by meaning: ${pct}%`,
+	meaningReading: (pct: number, done: number, all: number) => `reading notes for search by meaning: ${pct}% (${done.toLocaleString("en")} of ${all.toLocaleString("en")})`,
+	meaningFirstReading: (min: number) =>
+		`The precise model is in place. It is now reading all notes of the vault, once; this takes about ${min} min. Please wait: search by words works already, and a message will say when reading is done. This happens only once: on later starts the model reads only new and changed notes, in seconds.`,
 	meaningReadingStart: (min: number) =>
 		`GistWise is reading the notes for search by meaning, this takes about ${min} min. Search by words works already; a message will say when reading is done. Next time only new and changed notes are read.`,
 	meaningReadingDone: (min: number) => `Search by meaning is ready: all notes are read (${min} min).`,

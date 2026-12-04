@@ -410,7 +410,9 @@ export class MeaningLink {
 		const s = t();
 		const started = Date.now();
 		const loud = toRead >= LOUD_PARTS;
-		if (loud) new Notice(s.meaningReadingStart(Math.max(1, Math.round((toRead * MS_PER_PART) / 60000))), 15000);
+		const minutes = Math.max(1, Math.round((toRead * MS_PER_PART) / 60000));
+		// The first reading after the model was downloaded, or many new notes at once.
+		if (loud) new Notice(cache.size === 0 ? s.meaningFirstReading(minutes) : s.meaningReadingStart(minutes), 20000);
 		let shown = Date.now();
 		while (this.precise === m) {
 			const items = engine.pendingTexts(64);
