@@ -98,23 +98,23 @@ export class GistWiseSettingTab extends PluginSettingTab {
 					page: () => this.profilePage(p),
 				})),
 			},
-			// On phones the search opens in a window: the panel and its settings are not there.
-			...(Platform.isMobile
-				? []
-				: [
-						{
-							type: "group" as const,
-							heading: s.settingsPanel,
-							items: [
-								{ name: s.showPanel, desc: s.showPanelDesc, control: { type: "toggle" as const, key: "showPanel", defaultValue: true } },
+			{
+				type: "group",
+				heading: s.settingsPanel,
+				items: [
+					{ name: s.showPanel, desc: s.showPanelDesc, control: { type: "toggle", key: "showPanel", defaultValue: true } },
+					// On phones the panel has one place, so there is nothing to put back.
+					...(Platform.isMobile
+						? []
+						: [
 								{
 									name: s.resetPanel,
 									desc: s.resetPanelDesc,
 									action: () => this.plugin.panel?.resetPlace(),
 								},
-							],
-						},
-					]),
+							]),
+				],
+			},
 			{
 				type: "group",
 				heading: s.history,

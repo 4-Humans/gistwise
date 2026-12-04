@@ -79,7 +79,15 @@
 	max-height: max(120px, calc(var(--gistwise-room, 80vh) - 150px));
 }
 
-/* ── Folded: a round button with a magnifier in four corners ───────────── */
+/* Phones: no grip (the panel has one place), so the field gets its own top padding. */
+.gistwise-panel.is-phone .gistwise-view {
+	padding-top: var(--size-4-2);
+}
+.gistwise-panel.is-phone {
+	transition: box-shadow 120ms ease;
+}
+
+/* ── Folded: a small round button with a magnifier ───────────────────── */
 
 .gistwise-fab {
 	display: none;
@@ -99,14 +107,14 @@
 	display: flex;
 	align-items: center;
 	justify-content: center;
-	width: 44px;
-	height: 44px;
+	width: 32px;
+	height: 32px;
 	padding: 0;
 	border: 1px solid hsla(var(--interactive-accent-hsl), 0.55);
 	border-radius: 50%;
 	background-color: color-mix(in srgb, var(--background-primary) 92%, transparent);
 	/* A soft glow in the accent color, like the legend's neon buttons. */
-	box-shadow: var(--shadow-s), 0 0 10px hsla(var(--interactive-accent-hsl), 0.35);
+	box-shadow: var(--shadow-s), 0 0 8px hsla(var(--interactive-accent-hsl), 0.3);
 	color: var(--interactive-accent);
 	cursor: pointer;
 	touch-action: none;
@@ -115,24 +123,8 @@
 	display: inline-flex;
 }
 .gistwise-fab-icon svg {
-	width: 20px;
-	height: 20px;
-}
-.gistwise-fab-corner {
-	--gistwise-out: 0px;
-	position: absolute;
-	width: 7px;
-	height: 7px;
-	border: 0 solid currentColor;
-	transition: transform 160ms ease-out;
-}
-.gistwise-fab-corner.is-tl { top: 7px; left: 7px; border-top-width: 2px; border-left-width: 2px; border-top-left-radius: 2px; transform: translate(calc(-1 * var(--gistwise-out)), calc(-1 * var(--gistwise-out))); }
-.gistwise-fab-corner.is-tr { top: 7px; right: 7px; border-top-width: 2px; border-right-width: 2px; border-top-right-radius: 2px; transform: translate(var(--gistwise-out), calc(-1 * var(--gistwise-out))); }
-.gistwise-fab-corner.is-bl { bottom: 7px; left: 7px; border-bottom-width: 2px; border-left-width: 2px; border-bottom-left-radius: 2px; transform: translate(calc(-1 * var(--gistwise-out)), var(--gistwise-out)); }
-.gistwise-fab-corner.is-br { bottom: 7px; right: 7px; border-bottom-width: 2px; border-right-width: 2px; border-bottom-right-radius: 2px; transform: translate(var(--gistwise-out), var(--gistwise-out)); }
-.gistwise-fab:hover .gistwise-fab-corner,
-.gistwise-fab:focus-visible .gistwise-fab-corner {
-	--gistwise-out: 2px;
+	width: 16px;
+	height: 16px;
 }
 
 /* The pulse (UI/UX library, technique 63): a beat of 1200 ms, three times, then rest.
@@ -149,8 +141,7 @@
 	filter: brightness(1.15);
 }
 @media (prefers-reduced-motion: reduce) {
-	.gistwise-panel,
-	.gistwise-fab-corner {
+	.gistwise-panel {
 		transition: none;
 	}
 	.gistwise-panel.is-collapsed .gistwise-fab:hover,

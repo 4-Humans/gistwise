@@ -8,6 +8,8 @@ export class QueryHistory {
 	/** -1: the query being typed now; 0: the newest saved query; and so on. */
 	private cursor = -1;
 	private draft = "";
+	/** The newest entry was kept by remember(), not by opening a result: typing on may still refine it. */
+	private provisional = false;
 
 	constructor(
 		items: readonly string[],
@@ -30,8 +32,32 @@ export class QueryHistory {
 		const q = query.trim();
 		this.cursor = -1;
 		this.draft = "";
+		const refines = this.provisional && this.items.length > 0 && q.toLocaleLowerCase().startsWith(this.items[0].toLocaleLowerCase());
+		this.provisional = false;
 		if (!q || this.max <= 0) return;
-		this.items = [q, ...this.items.filter((x) => x !== q)].slice(0, this.max);
+		const rest = refines ? this.items.slice(1) : this.items;
+		this.items = [q, ...rest.filter((x) => x !== q)].slice(0, this.max);
+		this.onChange(this.items);
+	}
+
+	/**
+	 * Keeps a query the person looked at without opening a result (they paused on it, or folded the search).
+	 * Typing on refines it in place: "sleep" then "sleep and light" leave one entry, not two,
+	 * and erasing back to a shorter piece keeps the longer query. Stepping through the history saves nothing.
+	 */
+	remember(query: string): void {
+		const q = query.trim();
+		if (!q || this.max <= 0 || this.cursor !== -1) return;
+		const top = this.items[0];
+		const lq = q.toLocaleLowerCase();
+		const lt = top?.toLocaleLowerCase() ?? "";
+		// Already the newest (an opened query stays opened).
+		if (top !== undefined && lt === lq) return;
+		if (top !== undefined && this.provisional && lt.startsWith(lq)) return;
+		const rest = this.provisional && top !== undefined && lq.startsWith(lt) ? this.items.slice(1) : this.items;
+		const next = [q, ...rest.filter((x) => x !== q)].slice(0, this.max);
+		this.provisional = true;
+		this.items = next;
 		this.onChange(this.items);
 	}
 
@@ -77,6 +103,7 @@ export class QueryHistory {
 		const old = this.items;
 		this.items = [];
 		this.cursor = -1;
+		this.provisional = false;
 		this.onChange(this.items);
 		return old;
 	}

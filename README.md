@@ -34,9 +34,9 @@ To install by hand, download `main.js`, `manifest.json` and `styles.css` from th
 
 ## Use
 
-On a computer the search panel is always at hand: a small field at the top center of the window. Start typing and the results open below it. Drag the panel by the strip above the field to put it anywhere; double-click the strip to bring it back. The button on the right folds the panel into a small round button with a magnifier; click it to unfold.
+The search panel is always at hand: a small field at the top center of the window. Start typing and the results open below it. Drag the panel by the strip above the field to put it anywhere; double-click the strip to bring it back. The button on the right folds the panel into a small round button with a magnifier; click it to unfold.
 
-Use ↑ and ↓ to move, Enter to open, Ctrl/Cmd+Enter to open in a new tab, Alt+← and Alt+→ for earlier searches, Esc to fold the results. The command **GistWise: Open search** (set any hotkey for it) and the ribbon icon put the cursor in the field. On phones, and with the panel switched off in the settings, the search opens in a window.
+Use ↑ and ↓ to move, Enter to open, Ctrl/Cmd+Enter to open in a new tab, Alt+← and Alt+→ for earlier searches, Esc to fold the results. The command **GistWise: Open search** (set any hotkey for it) and the ribbon icon put the cursor in the field. On a phone the panel stands across the screen under Obsidian's top bar and folds into a magnifier in the top right corner. With the panel switched off in the settings, the search opens in a window.
 
 For a longer look, the button with a panel icon next to the field (or the command **GistWise: Open search in the side panel**) moves the search to the right side panel. There a click chooses a result and shows it below the list; a second click or Enter opens the note.
 

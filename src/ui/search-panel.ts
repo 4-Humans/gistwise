@@ -1,4 +1,4 @@
-import { setIcon, setTooltip } from "obsidian";
+import { Platform, setIcon, setTooltip } from "obsidian";
 import { t } from "../i18n";
 import type GistWisePlugin from "../main";
 import { Anchor, anchorOf, placeBox, readAnchor } from "./place";
@@ -8,18 +8,22 @@ const KEY_PLACE = "gistwise-place";
 const KEY_COLLAPSED = "gistwise-collapsed";
 const KEY_SEEN = "gistwise-seen";
 
-const WIDTH_COLLAPSED = 46;
+const WIDTH_COLLAPSED = 34;
 const WIDTH_IDLE = 360;
 const WIDTH_ACTIVE = 760;
 const BAR_HEIGHT = 48;
 /** Below the tab bar and the note's own header line, so the panel does not cover tabs or the note's title bar. */
 const DEFAULT_TOP_OFFSET = 88;
 const DRAG_THRESHOLD = 4;
+/** On phones: the gap between Obsidian's top bar and the panel, and around the panel. */
+const PHONE_GAP = 8;
 
 /**
- * The search panel: always on screen on computers, at the top center by default.
+ * The search panel: always on screen, at the top center by default.
  * Resting, it is a small field; typing opens the results below it; it can be dragged anywhere
  * and folded into a round button with a magnifier.
+ * On phones it has one place: across the screen under Obsidian's top bar, folded into the
+ * top right corner, and its results end above the on-screen keyboard.
  */
 export class SearchPanel {
 	readonly el: HTMLElement;
@@ -29,18 +33,21 @@ export class SearchPanel {
 	private collapsed: boolean;
 	private active = false;
 	private justMoved = false;
+	private readonly phone = Platform.isMobile;
 
 	constructor(private plugin: GistWisePlugin) {
 		const s = t();
 		const host = plugin.app.workspace.containerEl;
-		this.anchor = readAnchor(this.load(KEY_PLACE));
+		this.anchor = this.phone ? null : readAnchor(this.load(KEY_PLACE));
 		this.collapsed = this.load(KEY_COLLAPSED) === true;
 
-		this.el = host.createDiv({ cls: "gistwise-panel" });
-		const grip = this.el.createDiv({ cls: "gistwise-grip", attr: { "aria-hidden": "true" } });
-		setTooltip(grip, s.panelMove, { delay: 600 });
-		grip.addEventListener("pointerdown", (e) => this.armMove(e, grip));
-		grip.addEventListener("dblclick", () => this.resetPlace());
+		this.el = host.createDiv({ cls: this.phone ? "gistwise-panel is-phone" : "gistwise-panel" });
+		if (!this.phone) {
+			const grip = this.el.createDiv({ cls: "gistwise-grip", attr: { "aria-hidden": "true" } });
+			setTooltip(grip, s.panelMove, { delay: 600 });
+			grip.addEventListener("pointerdown", (e) => this.armMove(e, grip));
+			grip.addEventListener("dblclick", () => this.resetPlace());
+		}
 
 		this.view = new SearchView(plugin, this.el, {
 			onOpened: () => this.deactivate(),
@@ -70,13 +77,12 @@ export class SearchPanel {
 			this.view.focus();
 		});
 
-		// The folded panel: a magnifier in four corners, like a "make bigger" sign.
+		// The folded panel: a small round button with a magnifier.
 		// Named for screen readers by hidden text, not aria-label, so no tooltip shows: the pulse already says "click me".
 		this.fab = this.el.createEl("button", { cls: "gistwise-fab", attr: { "aria-labelledby": "gistwise-fab-label" } });
 		this.fab.createSpan({ cls: "gistwise-sr-only", text: s.panelExpand, attr: { id: "gistwise-fab-label" } });
 		setIcon(this.fab.createSpan({ cls: "gistwise-fab-icon" }), "search");
-		for (const c of ["tl", "tr", "bl", "br"]) this.fab.createSpan({ cls: `gistwise-fab-corner is-${c}` });
-		this.fab.addEventListener("pointerdown", (e) => this.armMove(e, this.fab));
+		if (!this.phone) this.fab.addEventListener("pointerdown", (e) => this.armMove(e, this.fab));
 		this.fab.addEventListener("click", () => {
 			if (this.justMoved) return;
 			this.open();
@@ -94,6 +100,10 @@ export class SearchPanel {
 		plugin.registerDomEvent(window, "resize", () => this.place());
 		plugin.registerEvent(plugin.app.workspace.on("resize", () => this.place()));
 		plugin.registerEvent(plugin.app.workspace.on("layout-change", () => this.place()));
+		// Phones: the keyboard shrinks the visible part of the screen, and each view has its own top bar.
+		const vv = window.visualViewport;
+		if (vv) plugin.registerDomEvent(vv as unknown as Window, "resize", () => this.place());
+		if (this.phone) plugin.registerEvent(plugin.app.workspace.on("active-leaf-change", () => window.setTimeout(() => this.place(), 0)));
 
 		this.render();
 		// First start after the install, folded: a few beats show where the search is.
@@ -118,6 +128,7 @@ export class SearchPanel {
 	}
 
 	collapse(): void {
+		this.view.keep();
 		this.collapsed = true;
 		this.save(KEY_COLLAPSED, true);
 		this.deactivate();
@@ -150,6 +161,7 @@ export class SearchPanel {
 
 	private deactivate(): void {
 		if (!this.active) return;
+		this.view.keep();
 		this.active = false;
 		this.view.input.blur();
 		this.render();
@@ -171,6 +183,7 @@ export class SearchPanel {
 
 	private width(): number {
 		if (this.collapsed) return WIDTH_COLLAPSED;
+		if (this.phone) return Math.min(WIDTH_ACTIVE, window.innerWidth - 2 * PHONE_GAP);
 		if (this.active) return Math.min(WIDTH_ACTIVE, window.innerWidth - 16);
 		return Math.min(WIDTH_IDLE, window.innerWidth - 16);
 	}
@@ -185,9 +198,34 @@ export class SearchPanel {
 		return anchorOf(r.left + r.width / 2 - width / 2, r.top + DEFAULT_TOP_OFFSET, width, view);
 	}
 
+	/** Phones: the bottom of the top bar of the view in front (title, menu), or of the notes area's top. */
+	private phoneTop(): number {
+		const ws = this.plugin.app.workspace.containerEl;
+		const bars = Array.from(ws.querySelectorAll(".workspace-leaf.mod-active .view-header, .mod-root .view-header"));
+		for (const bar of bars) {
+			const r = bar.getBoundingClientRect();
+			if (r.height > 0 && r.bottom > 0) return Math.round(r.bottom + PHONE_GAP);
+		}
+		const root = ws.querySelector(".mod-root") ?? ws;
+		return Math.round(root.getBoundingClientRect().top + PHONE_GAP);
+	}
+
 	private place(): void {
 		const width = this.width();
-		const view = { w: window.innerWidth, h: window.innerHeight };
+		// The visible part of the window: on phones, without the on-screen keyboard.
+		const vv = window.visualViewport;
+		const view = { w: window.innerWidth, h: vv ? Math.min(window.innerHeight, vv.height + vv.offsetTop) : window.innerHeight };
+		if (this.phone) {
+			const top = this.phoneTop();
+			const left = this.collapsed ? view.w - width - PHONE_GAP : Math.round((view.w - width) / 2);
+			this.el.setCssProps({
+				"--gistwise-left": `${Math.max(PHONE_GAP, left)}px`,
+				"--gistwise-top": `${top}px`,
+				"--gistwise-width": `${width}px`,
+				"--gistwise-room": `${Math.max(BAR_HEIGHT, view.h - top - PHONE_GAP)}px`,
+			});
+			return;
+		}
 		const box = placeBox(this.anchor ?? this.defaultAnchor(), width, this.collapsed ? WIDTH_COLLAPSED : BAR_HEIGHT, view);
 		this.el.setCssProps({
 			"--gistwise-left": `${box.left}px`,
