@@ -47,6 +47,7 @@ export class PreciseCore {
 		const tokText = typeof f.tokenizer === "string" ? f.tokenizer : new TextDecoder().decode(f.tokenizer);
 		f.tokenizer = null;
 		const tok = new Tokenizer(JSON.parse(tokText) as object, JSON.parse(f.tokenizerConfig || "{}") as object);
+		slimTokenizer(tok);
 		const core = new PreciseCore(session, tok, words, 0);
 		const probe = await core.run("a");
 		return new PreciseCore(session, tok, words, probe.length);
@@ -87,4 +88,63 @@ export class PreciseCore {
 		for (let i = 0; i < dim; i++) v[i] = (v[i] ?? 0) * s;
 		return v;
 	}
+}
+
+interface BpeNode {
+	token: string;
+	bias: number;
+	score?: number;
+	next: BpeNode | null;
+}
+
+interface BpeModel {
+	tokens_to_ids?: unknown;
+	bpe_ranks?: unknown;
+	merges?: unknown;
+	config?: Record<string, unknown>;
+	add_node?: unknown;
+}
+
+/**
+ * The tokenizer keeps what it was made from: the whole tokenizer.json (256,000 words, 580,000 merges)
+ * and the merges once more as text keys, about 250 MB in all. What encoding needs is kept, in less room:
+ * a merge is found by the two words' numbers instead of by their text. Tokens come out exactly the same.
+ * If the tokenizer is not built the way this expects, it is left as it is.
+ */
+export function slimTokenizer(tok: Tokenizer): void {
+	const t = tok as unknown as { tokenizer?: Record<string, unknown>; model?: BpeModel };
+	const model = t.model;
+	if (!model || !(model.tokens_to_ids instanceof Map) || !(model.bpe_ranks instanceof Map) || !Array.isArray(model.merges)) return;
+	const ids = model.tokens_to_ids as Map<string, number>;
+	let size = 0;
+	for (const id of ids.values()) if (id >= size) size = id + 1;
+	const ranks = new Map<number, number>();
+	/** Merges of pieces that are not words of their own (none in a well-made tokenizer), by text as before. */
+	const odd = new Map<string, number>();
+	const merges = model.merges as unknown[];
+	for (let i = 0; i < merges.length; i++) {
+		const m = merges[i];
+		const [a, b] = Array.isArray(m) ? (m as string[]) : String(m).split(" ", 2);
+		const ia = ids.get(a ?? "");
+		const ib = ids.get(b ?? "");
+		// A merge listed twice counts at its last place, as in the tokenizer itself.
+		if (ia !== undefined && ib !== undefined) ranks.set(ia * size + ib, i);
+		else odd.set(JSON.stringify([a, b]), i);
+	}
+	model.add_node = (queue: { push(n: BpeNode): void }, node: BpeNode): void => {
+		const next = node.next;
+		if (!next) return;
+		const ia = ids.get(node.token);
+		const ib = ids.get(next.token);
+		let rank = ia !== undefined && ib !== undefined ? ranks.get(ia * size + ib) : undefined;
+		if (rank === undefined && odd.size) rank = odd.get(JSON.stringify([node.token, next.token]));
+		if (rank !== undefined) {
+			node.score = rank + node.bias;
+			queue.push(node);
+		}
+	};
+	model.bpe_ranks = new Map();
+	model.merges = [];
+	if (model.config) model.config = { ...model.config, vocab: undefined, merges: undefined };
+	if (t.tokenizer) t.tokenizer = { ...t.tokenizer, model: undefined };
 }
