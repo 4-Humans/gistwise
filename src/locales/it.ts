@@ -61,6 +61,7 @@ export const it: Strings = {
 	resetPanel: "Rimetti a posto la barra di ricerca",
 	resetPanelDesc: "Di nuovo in alto al centro della finestra.",
 	resetPanelDescPhone: "La lente ripiegata torna nell'angolo in alto a sinistra.",
+	dragHint: "Tieni premuta la lente per spostarla.",
 	history: "Cronologia di ricerca",
 	historyOn: "Ricorda le ricerche",
 	historyOnDesc: "Conservata solo su questo dispositivo, dentro Obsidian, non nei file del vault. Gli agenti IA non la vedono.",

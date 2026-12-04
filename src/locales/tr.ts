@@ -61,6 +61,7 @@ export const tr: Strings = {
 	resetPanel: "Arama çubuğunu yerine koy",
 	resetPanelDesc: "Pencerenin üst ortasına geri.",
 	resetPanelDescPhone: "Katlanmış büyüteç sol üst köşeye geri döner.",
+	dragHint: "Taşımak için büyüteci basılı tutun.",
 	history: "Arama geçmişi",
 	historyOn: "Aramaları hatırla",
 	historyOnDesc: "Yalnızca bu cihazda, Obsidian içinde tutulur, kasanın dosyalarında değil. Yapay zekâ ajanları bunu görmez.",

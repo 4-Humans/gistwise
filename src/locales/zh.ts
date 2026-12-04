@@ -61,6 +61,7 @@ export const zh: Strings = {
 	resetPanel: "将搜索栏放回原处",
 	resetPanelDesc: "回到窗口顶部中央。",
 	resetPanelDescPhone: "折叠的放大镜回到左上角。",
+	dragHint: "长按放大镜即可移动。",
 	history: "搜索历史",
 	historyOn: "记住搜索",
 	historyOnDesc: "只保存在本设备的 Obsidian 中，不写入库的文件。AI 智能体看不到。",

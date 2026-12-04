@@ -61,6 +61,7 @@ export const es: Strings = {
 	resetPanel: "Devolver el panel de búsqueda",
 	resetPanelDesc: "Otra vez arriba al centro de la ventana.",
 	resetPanelDescPhone: "La lupa plegada vuelve a la esquina superior izquierda.",
+	dragHint: "Mantén pulsada la lupa para moverla.",
 	history: "Historial de búsqueda",
 	historyOn: "Recordar las búsquedas",
 	historyOnDesc: "Se guarda solo en este dispositivo, dentro de Obsidian, no en los archivos de la bóveda. Los agentes de IA no lo ven.",

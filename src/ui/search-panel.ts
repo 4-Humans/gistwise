@@ -1,4 +1,4 @@
-import { Platform, setIcon, setTooltip } from "obsidian";
+import { Notice, Platform, setIcon, setTooltip } from "obsidian";
 import { t } from "../i18n";
 import type GistWisePlugin from "../main";
 import { Anchor, anchorOf, placeBox, readAnchor } from "./place";
@@ -9,6 +9,8 @@ const KEY_PLACE = "gistwise-place";
 const KEY_PLACE_PHONE = "gistwise-place-phone";
 const KEY_COLLAPSED = "gistwise-collapsed";
 const KEY_SEEN = "gistwise-seen";
+/** On phones: the hint that the magnifier can be held and moved was shown once. */
+const KEY_DRAG_HINT = "gistwise-drag-hint";
 
 const WIDTH_COLLAPSED = 30;
 /** On phones the magnifier is as big as Obsidian's own round buttons in the top bar; this when none is found. */
@@ -145,6 +147,11 @@ export class SearchPanel {
 		this.render();
 		// The button pulses where the panel went (hint 3: where it came from and where it went).
 		this.pulse();
+		// Phones: once, the first time it folds where it was never moved, say that it can be moved.
+		if (this.phone && !this.anchor && this.load(KEY_DRAG_HINT) !== true) {
+			this.save(KEY_DRAG_HINT, true);
+			new Notice(t().dragHint, 5000);
+		}
 	}
 
 	resetPlace(): void {
@@ -342,6 +349,8 @@ export class SearchPanel {
 			window.setTimeout(() => (this.justMoved = false), 300);
 			this.anchor = anchorOf(left, top, width, { w: window.innerWidth, h: window.innerHeight });
 			this.save(this.placeKey, this.anchor);
+			// Found it without the hint: no need to show it.
+			if (this.phone) this.save(KEY_DRAG_HINT, true);
 			this.place();
 		};
 		win.addEventListener("pointermove", move);

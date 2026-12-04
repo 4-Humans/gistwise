@@ -61,6 +61,7 @@ export const fr: Strings = {
 	resetPanel: "Remettre la barre de recherche",
 	resetPanelDesc: "De nouveau en haut au centre de la fenêtre.",
 	resetPanelDescPhone: "La loupe repliée revient dans le coin supérieur gauche.",
+	dragHint: "Maintenez la loupe appuyée pour la déplacer.",
 	history: "Historique de recherche",
 	historyOn: "Mémoriser les recherches",
 	historyOnDesc: "Conservé seulement sur cet appareil, dans Obsidian, pas dans les fichiers du coffre. Les agents IA ne le voient pas.",

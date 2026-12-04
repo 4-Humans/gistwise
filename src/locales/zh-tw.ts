@@ -61,6 +61,7 @@ export const zhTW: Strings = {
 	resetPanel: "將搜尋列放回原處",
 	resetPanelDesc: "回到視窗頂端中央。",
 	resetPanelDescPhone: "收合的放大鏡回到左上角。",
+	dragHint: "長按放大鏡即可移動。",
 	history: "搜尋紀錄",
 	historyOn: "記住搜尋",
 	historyOnDesc: "只儲存在本裝置的 Obsidian 中，不寫入儲存庫的檔案。AI 代理看不到。",

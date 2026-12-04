@@ -61,6 +61,7 @@ export const de: Strings = {
 	resetPanel: "Suchleiste zurücksetzen",
 	resetPanelDesc: "Zurück oben in die Mitte des Fensters.",
 	resetPanelDescPhone: "Die eingeklappte Lupe kehrt in die obere linke Ecke zurück.",
+	dragHint: "Lupe gedrückt halten, um sie zu verschieben.",
 	history: "Suchverlauf",
 	historyOn: "Suchen merken",
 	historyOnDesc: "Nur auf diesem Gerät gespeichert, in Obsidian, nicht in den Dateien des Vaults. KI-Agenten sehen ihn nicht.",

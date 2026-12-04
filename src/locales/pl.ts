@@ -61,6 +61,7 @@ export const pl: Strings = {
 	resetPanel: "Przywróć pasek wyszukiwania",
 	resetPanelDesc: "Z powrotem na górę, na środek okna.",
 	resetPanelDescPhone: "Zwinięta lupa wraca do lewego górnego rogu.",
+	dragHint: "Przytrzymaj lupę, aby ją przesunąć.",
 	history: "Historia wyszukiwania",
 	historyOn: "Zapamiętuj wyszukiwania",
 	historyOnDesc: "Przechowywana tylko na tym urządzeniu, w Obsidianie, nie w plikach sejfu. Agenci AI jej nie widzą.",

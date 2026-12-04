@@ -59,6 +59,7 @@ export const en = {
 	resetPanel: "Put the search panel back",
 	resetPanelDesc: "Back to the top center of the window.",
 	resetPanelDescPhone: "The folded magnifier goes back to the top left corner.",
+	dragHint: "Hold the magnifier to move it.",
 	history: "Search history",
 	historyOn: "Remember searches",
 	historyOnDesc: "Kept only on this device, inside Obsidian, not in the vault's files. AI agents do not see it.",
