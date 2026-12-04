@@ -1,5 +1,6 @@
 import { Tokenizer } from "@huggingface/tokenizers";
 import * as ort from "onnxruntime-web/wasm";
+import { SplitModel, splitModel, wordVectors } from "./precise-split";
 
 /**
  * The more precise model for search by meaning: a small transformer (hotchpotch/bekko-embedding-v1-a8m, MIT),
@@ -13,9 +14,9 @@ export const PRECISE_MAX_TOKENS = 256;
 export interface PreciseFiles {
 	/** ONNX Runtime's WebAssembly, the build that comes with the plugin. */
 	wasm: ArrayBuffer | Uint8Array;
-	model: ArrayBuffer | Uint8Array;
-	/** tokenizer.json and tokenizer_config.json, as text. */
-	tokenizer: string;
+	model: ArrayBuffer | Uint8Array | null;
+	/** tokenizer.json and tokenizer_config.json, as text or as the file's bytes. */
+	tokenizer: string | ArrayBuffer | Uint8Array | null;
 	tokenizerConfig: string;
 }
 
@@ -23,20 +24,32 @@ export class PreciseCore {
 	private constructor(
 		private session: ort.InferenceSession,
 		private tok: Tokenizer,
+		/** The word table, kept here instead of in the model (see precise-split.ts); null when the model is used whole. */
+		private words: SplitModel | null,
 		readonly dims: number,
 	) {}
 
+	/**
+	 * Loads the model and the tokenizer. The files' bytes are let go of as soon as they are read
+	 * (the fields of `f` are emptied), so that memory can be given back before the next big step.
+	 */
 	static async load(f: PreciseFiles): Promise<PreciseCore> {
 		ort.env.wasm.wasmBinary = f.wasm instanceof Uint8Array ? f.wasm : new Uint8Array(f.wasm);
 		// One thread and no helper worker: the plugin already runs this in a worker of its own.
 		ort.env.wasm.numThreads = 1;
 		ort.env.wasm.proxy = false;
-		const model = f.model instanceof Uint8Array ? f.model : new Uint8Array(f.model);
-		const session = await ort.InferenceSession.create(model, { executionProviders: ["wasm"], graphOptimizationLevel: "all" });
-		const tok = new Tokenizer(JSON.parse(f.tokenizer) as object, JSON.parse(f.tokenizerConfig || "{}") as object);
-		const core = new PreciseCore(session, tok, 0);
+		if (!f.model || !f.tokenizer) throw new Error("the model files are missing");
+		const bytes = f.model instanceof Uint8Array ? f.model : new Uint8Array(f.model);
+		f.model = null;
+		const words = splitModel(bytes);
+		const session = await ort.InferenceSession.create(words ? words.model : bytes, { executionProviders: ["wasm"], graphOptimizationLevel: "all" });
+		if (words) words.model = new Uint8Array(0);
+		const tokText = typeof f.tokenizer === "string" ? f.tokenizer : new TextDecoder().decode(f.tokenizer);
+		f.tokenizer = null;
+		const tok = new Tokenizer(JSON.parse(tokText) as object, JSON.parse(f.tokenizerConfig || "{}") as object);
+		const core = new PreciseCore(session, tok, words, 0);
 		const probe = await core.run("a");
-		return new PreciseCore(session, tok, probe.length);
+		return new PreciseCore(session, tok, words, probe.length);
 	}
 
 	/** Unit-length vectors of the texts, one after another (one at a time: no padding, so no time lost on it). */
@@ -54,7 +67,8 @@ export class PreciseCore {
 		const ints = (f: (id: number) => number) => new ort.Tensor("int64", BigInt64Array.from(ids, (id) => BigInt(f(id))), [1, n]);
 		const feeds: Record<string, ort.Tensor> = {};
 		for (const name of this.session.inputNames) {
-			if (name === "input_ids") feeds[name] = ints((id) => id);
+			if (this.words && name === this.words.embeds) feeds[name] = new ort.Tensor("float32", wordVectors(this.words, ids), [1, n, this.words.dims]);
+			else if (name === "input_ids") feeds[name] = ints((id) => id);
 			else if (name === "attention_mask") feeds[name] = ints(() => 1);
 			else if (name === "token_type_ids") feeds[name] = ints(() => 0);
 		}

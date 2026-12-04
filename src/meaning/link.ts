@@ -346,7 +346,8 @@ export class MeaningLink {
 		const a = this.plugin.app.vault.adapter;
 		const [model, tokenizer, tokenizerConfig] = await Promise.all([
 			a.readBinary(this.preciseFile("model.onnx")),
-			a.read(this.preciseFile("tokenizer.json")),
+			// As bytes: handed to the worker without a copy, read as text there.
+			a.readBinary(this.preciseFile("tokenizer.json")),
 			a.read(this.preciseFile("tokenizer_config.json")),
 		]);
 		const m = await PreciseModel.start({ model, tokenizer, tokenizerConfig });
