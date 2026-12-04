@@ -346,6 +346,7 @@ export class SearchPanel {
 			}
 			// Cut off by the system (a call, a system gesture): it goes back where it was.
 			if (ev.type === "pointercancel") {
+				window.setTimeout(() => (this.justMoved = false), 300);
 				this.place();
 				return;
 			}
