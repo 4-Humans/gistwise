@@ -13,10 +13,21 @@ const lock = JSON.parse(read("package-lock.json"));
 const cliPkg = JSON.parse(read("cli/package.json"));
 const cliLock = JSON.parse(read("cli/package-lock.json"));
 const versions = JSON.parse(read("versions.json"));
-const v = manifest.version;
+// The version being prepared. Obsidian installs the release named by manifest.json on main,
+// so manifest.json keeps the published version until the release itself raises it.
+const v = pkg.version;
+const releasing = process.env.GITHUB_EVENT_NAME === "release";
+const older = (a, b) => {
+	const [x, y] = [a, b].map((s) => s.split(".").map(Number));
+	for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] < y[i];
+	return false;
+};
 
-if (!/^\d+\.\d+\.\d+$/.test(v)) errors.push(`manifest.json: version "${v}" is not x.y.z`);
-if (pkg.version !== v) errors.push(`package.json: version ${pkg.version}, manifest.json has ${v}`);
+if (!/^\d+\.\d+\.\d+$/.test(v)) errors.push(`package.json: version "${v}" is not x.y.z`);
+if (manifest.version !== v && (releasing || !older(manifest.version, v))) {
+	errors.push(`manifest.json: version ${manifest.version}, package.json has ${v}${releasing ? "" : " (before the release manifest.json may only be the published, older version)"}`);
+}
+if (!versions[manifest.version]) errors.push(`versions.json: no "${manifest.version}"`);
 if (lock.version !== v || lock.packages?.[""]?.version !== v) errors.push(`package-lock.json: version differs from ${v}`);
 if (cliPkg.version !== v) errors.push(`cli/package.json: version ${cliPkg.version}, manifest.json has ${v}`);
 if (cliLock.version !== v || cliLock.packages?.[""]?.version !== v) errors.push(`cli/package-lock.json: version differs from ${v}`);
