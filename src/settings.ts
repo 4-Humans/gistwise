@@ -1,4 +1,4 @@
-import { App, Notice, Platform, PluginSettingTab, Setting, SettingDefinitionItem, SettingPage } from "obsidian";
+import { App, Notice, PluginSettingTab, Setting, SettingDefinitionItem, SettingPage } from "obsidian";
 import type { AgentFile } from "./agent";
 import { DISK_MB, DOWNLOAD_MB, MEANING_KINDS } from "./meaning/link";
 import { DEFAULT_WEIGHTS, Field, FIELDS, Granularity, Weights } from "./engine/engine";
@@ -103,16 +103,11 @@ export class GistWiseSettingTab extends PluginSettingTab {
 				heading: s.settingsPanel,
 				items: [
 					{ name: s.showPanel, desc: s.showPanelDesc, control: { type: "toggle", key: "showPanel", defaultValue: true } },
-					// On phones the panel has one place, so there is nothing to put back.
-					...(Platform.isMobile
-						? []
-						: [
-								{
-									name: s.resetPanel,
-									desc: s.resetPanelDesc,
-									action: () => this.plugin.panel?.resetPlace(),
-								},
-							]),
+					{
+						name: s.resetPanel,
+						desc: s.resetPanelDesc,
+						action: () => this.plugin.panel?.resetPlace(),
+					},
 				],
 			},
 			{

@@ -5,6 +5,8 @@ import { Anchor, anchorOf, placeBox, readAnchor } from "./place";
 import { SearchView } from "./search-view";
 
 const KEY_PLACE = "gistwise-place";
+/** On phones only the folded magnifier is moved, so its place is kept apart from the panel's place on computers. */
+const KEY_PLACE_PHONE = "gistwise-place-phone";
 const KEY_COLLAPSED = "gistwise-collapsed";
 const KEY_SEEN = "gistwise-seen";
 
@@ -16,6 +18,8 @@ const BAR_HEIGHT = 48;
 /** Below the tab bar and the note's own header line, so the panel does not cover tabs or the note's title bar. */
 const DEFAULT_TOP_OFFSET = 88;
 const DRAG_THRESHOLD = 4;
+/** On phones: how long the magnifier is held before it can be moved. */
+const HOLD_MS = 450;
 /** On phones: the gap between Obsidian's top bar and the panel, and around the panel. */
 const PHONE_GAP = 8;
 
@@ -23,8 +27,8 @@ const PHONE_GAP = 8;
  * The search panel: always on screen, at the top center by default.
  * Resting, it is a small field; typing opens the results below it; it can be dragged anywhere
  * and folded into a round button with a magnifier.
- * On phones it has one place: across the screen under Obsidian's top bar, folded into the
- * top left corner, and its results end above the on-screen keyboard.
+ * On phones it stands across the screen under Obsidian's top bar, and its results end above the
+ * on-screen keyboard; folded, it is a magnifier in the top left corner that can be dragged anywhere.
  */
 export class SearchPanel {
 	readonly el: HTMLElement;
@@ -35,11 +39,12 @@ export class SearchPanel {
 	private active = false;
 	private justMoved = false;
 	private readonly phone = Platform.isMobile;
+	private readonly placeKey = Platform.isMobile ? KEY_PLACE_PHONE : KEY_PLACE;
 
 	constructor(private plugin: GistWisePlugin) {
 		const s = t();
 		const host = plugin.app.workspace.containerEl;
-		this.anchor = this.phone ? null : readAnchor(this.load(KEY_PLACE));
+		this.anchor = readAnchor(this.load(this.placeKey));
 		this.collapsed = this.load(KEY_COLLAPSED) === true;
 
 		this.el = host.createDiv({ cls: this.phone ? "gistwise-panel is-phone" : "gistwise-panel" });
@@ -83,7 +88,7 @@ export class SearchPanel {
 		this.fab = this.el.createEl("button", { cls: "gistwise-fab", attr: { "aria-labelledby": "gistwise-fab-label" } });
 		this.fab.createSpan({ cls: "gistwise-sr-only", text: s.panelExpand, attr: { id: "gistwise-fab-label" } });
 		setIcon(this.fab.createSpan({ cls: "gistwise-fab-icon" }), "search");
-		if (!this.phone) this.fab.addEventListener("pointerdown", (e) => this.armMove(e, this.fab));
+		this.fab.addEventListener("pointerdown", (e) => this.armMove(e, this.fab));
 		this.fab.addEventListener("click", () => {
 			if (this.justMoved) return;
 			this.open();
@@ -140,7 +145,7 @@ export class SearchPanel {
 
 	resetPlace(): void {
 		this.anchor = null;
-		this.save(KEY_PLACE, null);
+		this.save(this.placeKey, null);
 		this.place();
 	}
 
@@ -216,6 +221,11 @@ export class SearchPanel {
 		// The visible part of the window: on phones, without the on-screen keyboard.
 		const vv = window.visualViewport;
 		const view = { w: window.innerWidth, h: vv ? Math.min(window.innerHeight, vv.height + vv.offsetTop) : window.innerHeight };
+		if (this.phone && this.collapsed && this.anchor) {
+			const box = placeBox(this.anchor, width, width, view);
+			this.el.setCssProps({ "--gistwise-left": `${box.left}px`, "--gistwise-top": `${box.top}px`, "--gistwise-width": `${width}px`, "--gistwise-room": `${box.room}px` });
+			return;
+		}
 		if (this.phone) {
 			const top = this.phoneTop();
 			const left = this.collapsed ? PHONE_GAP : Math.round((view.w - width) / 2);
@@ -236,7 +246,11 @@ export class SearchPanel {
 		});
 	}
 
-	/** Moving starts only after the pointer travels a few pixels, so a plain click still works. */
+	/**
+	 * Moving starts only after the pointer travels a few pixels, so a plain click still works.
+	 * On phones the magnifier is first held for a moment: a tap opens the search, a quick swipe stays
+	 * Obsidian's own gesture, and only a press that rests picks the magnifier up.
+	 */
 	private armMove(e: PointerEvent, handle: HTMLElement): void {
 		if (e.button !== 0) return;
 		const win = handle.win;
@@ -244,13 +258,35 @@ export class SearchPanel {
 		const startY = e.clientY;
 		const rect = this.el.getBoundingClientRect();
 		const width = this.width();
+		const hold = this.phone;
+		let held = !hold;
 		let moving = false;
 		let left = rect.left;
 		let top = rect.top;
+		const pickUp = (): void => {
+			held = true;
+			this.justMoved = true;
+			this.el.addClass("is-moving");
+			navigator.vibrate?.(10);
+		};
+		const timer = hold ? window.setTimeout(pickUp, HOLD_MS) : null;
+		// While the magnifier is carried, the finger's moves are not Obsidian's swipes.
+		const keep = (ev: TouchEvent): void => {
+			if (held) {
+				ev.stopPropagation();
+				if (ev.cancelable) ev.preventDefault();
+			}
+		};
 		const move = (ev: PointerEvent): void => {
 			if (ev.pointerId !== e.pointerId) return;
+			const far = Math.hypot(ev.clientX - startX, ev.clientY - startY) >= DRAG_THRESHOLD * (hold ? 2 : 1);
+			if (!held) {
+				// Moved before the press rested: not a pick-up.
+				if (far) stop();
+				return;
+			}
 			if (!moving) {
-				if (Math.hypot(ev.clientX - startX, ev.clientY - startY) < DRAG_THRESHOLD) return;
+				if (!far && !hold) return;
 				moving = true;
 				this.el.addClass("is-moving");
 			}
@@ -260,23 +296,34 @@ export class SearchPanel {
 			top = Math.min(Math.max(0, rect.top + ev.clientY - startY), Math.max(0, view.h - rect.height));
 			this.el.setCssProps({ "--gistwise-left": `${left}px`, "--gistwise-top": `${top}px` });
 		};
-		const end = (ev: PointerEvent): void => {
-			if (ev.pointerId !== e.pointerId) return;
+		const stop = (): void => {
+			if (timer !== null) window.clearTimeout(timer);
 			win.removeEventListener("pointermove", move);
 			win.removeEventListener("pointerup", end);
 			win.removeEventListener("pointercancel", end);
-			if (!moving) return;
+			win.removeEventListener("touchmove", keep, true);
+		};
+		const end = (ev: PointerEvent): void => {
+			if (ev.pointerId !== e.pointerId) return;
+			stop();
+			if (!held) return;
 			this.el.removeClass("is-moving");
+			if (!moving) {
+				// Held but not moved: the tap that follows does not open the search.
+				window.setTimeout(() => (this.justMoved = false), 300);
+				return;
+			}
 			this.justMoved = true;
 			// The click, if any, comes right after pointerup.
 			window.setTimeout(() => (this.justMoved = false), 300);
 			this.anchor = anchorOf(left, top, width, { w: window.innerWidth, h: window.innerHeight });
-			this.save(KEY_PLACE, this.anchor);
+			this.save(this.placeKey, this.anchor);
 			this.place();
 		};
 		win.addEventListener("pointermove", move);
 		win.addEventListener("pointerup", end);
 		win.addEventListener("pointercancel", end);
+		if (hold) win.addEventListener("touchmove", keep, { capture: true, passive: false });
 	}
 
 	/** Kept on this device for this vault, not in the vault's files. */
