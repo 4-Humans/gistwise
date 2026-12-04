@@ -3,12 +3,16 @@
 /** The model's name, kept with the vectors it read. */
 export const PRECISE_NAME = "bekko-embedding-v1-a8m";
 
-/** How cosines of the precise model turn into percentages (measured on Russian and English notes). */
+/**
+ * How cosines of the precise model turn into percentages. Measured on two real vaults (19 questions):
+ * half of all parts stay under 0.12–0.28, the right answer mostly stands at 0.35–0.6.
+ */
 export const PRECISE_SCALE: [number, number][] = [
-	[0.3, 0],
-	[0.5, 50],
-	[0.7, 90],
-	[0.8, 100],
+	[0.15, 0],
+	[0.3, 40],
+	[0.45, 75],
+	[0.6, 95],
+	[0.7, 100],
 ];
 
 /** A part of a note is read with what the note is about first (title, aliases, tags, description), the way the model was measured. */
