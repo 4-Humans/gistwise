@@ -178,6 +178,7 @@ export const ko: Strings = {
 	meaningAbout:
 		"단어 검색은 입력한 단어를 어떤 형태로든 찾습니다. 의미 검색은 같은 내용을 다른 말로 쓴 노트도 찾습니다. “강아지가 시무룩해”로 주인을 그리워하는 반려동물 노트를 찾고, 한국어 질문으로 영어 노트도 찾습니다. 각 결과에는 얼마나 가까운지 퍼센트로 표시됩니다.",
 	meaningNeeds: "이를 위해 모델이 필요합니다. 모델은 플러그인에 들어 있지 않으며 따로 한 번만 내려받습니다. 모델은 두 가지이며 설정에서 바꿀 수 있습니다.",
+	meaningNeedsOne: "이를 위해서는 모델이 필요합니다. 플러그인에 포함되어 있지 않으며 한 번만 따로 내려받습니다.",
 	meaningFacts: (kind: "fast" | "precise", mb: number, disk: number) =>
 		kind === "fast"
 			? [
@@ -190,6 +191,7 @@ export const ko: Strings = {
 					"노트를 처음 읽는 데 몇 분이 걸립니다. 노트북에서 문단 12,000개짜리 보관소라면 약 3분입니다. 그다음에는 새 노트와 바뀐 노트만 읽습니다.",
 				],
 	meaningPrivate: "두 모델 모두 이 기기에서 동작하며 노트를 어디에도 보내지 않습니다. 모델은 GistWise 설정에서 지울 수 있습니다.",
+	meaningPrivateOne: "모델은 이 기기에서 실행되며 노트는 어디로도 전송되지 않습니다. GistWise 설정에서 삭제할 수 있습니다.",
 	meaningKindName: (kind: "fast" | "precise"): string => (kind === "fast" ? "빠른 모델" : "정밀 모델"),
 	meaningKind: (kind: "fast" | "precise", mb: number, here: boolean) => `${kind === "fast" ? "빠름" : "정밀"}, ${mb}MB${here ? " (이 기기에 있음)" : ""}`,
 	meaningModel: "모델",

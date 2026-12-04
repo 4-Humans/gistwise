@@ -178,6 +178,7 @@ export const fr: Strings = {
 	meaningAbout:
 		"La recherche par mots trouve ce que vous avez tapé, sous toute forme. La recherche par le sens trouve aussi les notes qui disent la même chose avec d'autres mots : « mon chien est triste » trouve une note sur un animal à qui son maître manque, et une requête en français trouve une note en anglais. Chaque résultat indique sa proximité en pourcentage.",
 	meaningNeeds: "Il faut pour cela un modèle, qui ne fait pas partie du plugin et se télécharge à part, une seule fois. Il y en a deux ; on passe de l'un à l'autre dans les réglages.",
+	meaningNeedsOne: "Il faut pour cela un modèle, qui ne fait pas partie du plugin et se télécharge à part, une seule fois.",
 	meaningFacts: (kind: "fast" | "precise", mb: number, disk: number) =>
 		kind === "fast"
 			? [
@@ -190,6 +191,7 @@ export const fr: Strings = {
 					"La première lecture des notes prend quelques minutes : sur un portable, environ 3 minutes pour un coffre de 12 000 paragraphes. Ensuite, seules les notes nouvelles et modifiées sont lues.",
 				],
 	meaningPrivate: "Les deux modèles tournent sur cet appareil, les notes ne sont jamais envoyées nulle part. Un modèle se retire dans les réglages de GistWise.",
+	meaningPrivateOne: "Le modèle fonctionne sur cet appareil, les notes ne sont envoyées nulle part. Vous pouvez le supprimer dans les réglages de GistWise.",
 	meaningKindName: (kind: "fast" | "precise"): string => (kind === "fast" ? "Modèle rapide" : "Modèle précis"),
 	meaningKind: (kind: "fast" | "precise", mb: number, here: boolean) => `${kind === "fast" ? "Rapide" : "Précis"}, ${mb} Mo${here ? " (sur cet appareil)" : ""}`,
 	meaningModel: "Modèle",

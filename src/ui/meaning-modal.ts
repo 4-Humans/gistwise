@@ -20,7 +20,8 @@ export class MeaningModal extends Modal {
 		const c = this.contentEl;
 		c.empty();
 		c.createEl("p", { text: s.meaningAbout });
-		c.createEl("p", { text: s.meaningNeeds });
+		const one = meaningKinds().length === 1;
+		c.createEl("p", { text: one ? s.meaningNeedsOne : s.meaningNeeds });
 		for (const kind of meaningKinds()) {
 			const box = c.createDiv({ cls: "gistwise-meaning-kind" });
 			box.createEl("h4", { text: s.meaningKindName(kind) });
@@ -28,7 +29,7 @@ export class MeaningModal extends Modal {
 			for (const line of s.meaningFacts(kind, DOWNLOAD_MB[kind], DISK_MB[kind])) list.createEl("li", { text: line });
 			this.actions.set(kind, box.createDiv({ cls: "modal-button-container" }));
 		}
-		c.createEl("p", { cls: "gistwise-meaning-private", text: s.meaningPrivate });
+		c.createEl("p", { cls: "gistwise-meaning-private", text: one ? s.meaningPrivateOne : s.meaningPrivate });
 		this.draw();
 	}
 
