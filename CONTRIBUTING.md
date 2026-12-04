@@ -51,7 +51,7 @@ Open a pull request against `main` with a short description of what changes for 
 
 ## Releases
 
-Releases are built by GitHub Actions (`.github/workflows/release.yml`): when a release is published, the workflow builds the plugin (with the command line tool inside `main.js`), tests the tool, signs the files with artifact attestations and attaches `main.js`, `manifest.json` and `styles.css`. The release tag must match the version in `manifest.json`, without a "v".
+Releases are built by GitHub Actions (`.github/workflows/release.yml`): when a release is published, the workflow builds the plugin (with the command line tool inside `main.js`), tests the tool, signs the files with artifact attestations and attaches `main.js`, `manifest.json` and `styles.css`. The release tag must match the version in `manifest.json`, without a "v". Obsidian installs the release that `manifest.json` on `main` names, so `manifest.json` keeps the published version while the next one is prepared (`package.json` and the rest already carry it), and is raised in the last commit before the release.
 
 ## License
 
