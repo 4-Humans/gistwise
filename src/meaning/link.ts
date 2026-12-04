@@ -20,14 +20,6 @@ const KEY_LOADING = "gistwise-meaning-loading";
 export type MeaningKind = "fast" | "precise";
 export const MEANING_KINDS: MeaningKind[] = ["fast", "precise"];
 
-/**
- * The models offered on this device. The precise model needs about 650 MB of memory while it runs, more than a phone
- * gives an app: Obsidian on Android closed while loading it. Phones get the fast one.
- */
-export function meaningKinds(): MeaningKind[] {
-	return Platform.isMobile ? ["fast"] : MEANING_KINDS;
-}
-
 interface Source {
 	path: string;
 	size: number;
@@ -187,7 +179,6 @@ export class MeaningLink {
 		if (whole) this.sizes.set("precise", Object.values(PRECISE.files).reduce((s, f) => s + f.size, 0));
 		const saved = this.plugin.loadLocal(KEY_KIND);
 		this.kind = saved === "precise" || saved === "fast" ? saved : this.has("precise") && !this.has("fast") ? "precise" : "fast";
-		if (!meaningKinds().includes(this.kind)) this.kind = "fast";
 		this.state = this.installed ? "installed" : "none";
 		if (this.has("precise")) await this.writeWasm();
 		// The precise model was loading when Obsidian closed (a phone out of memory): it is not loaded again by itself.
@@ -202,7 +193,7 @@ export class MeaningLink {
 
 	/** Chooses the model; with search by meaning on, the notes are read again by the new one. */
 	async choose(kind: MeaningKind): Promise<void> {
-		if (kind === this.kind || this.downloading || !meaningKinds().includes(kind)) return;
+		if (kind === this.kind || this.downloading) return;
 		// Search by meaning that was on stays wanted across a model not yet downloaded, and comes back with the next one that is here.
 		const wasOn = this.on || this.onWhenHere;
 		await this.setOn(false);

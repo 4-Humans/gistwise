@@ -178,7 +178,6 @@ export const zhTW: Strings = {
 	meaningAbout:
 		"依詞搜尋會找到你輸入的詞，不論詞形。依意思搜尋還能找到用別的話說同一件事的筆記：「我的狗很難過」能找到一篇關於寵物想念主人的筆記，用中文提問也能找到英文筆記。每筆結果都會以百分比顯示接近程度。",
 	meaningNeeds: "這需要一個模型。模型不包含在外掛中，需要另外下載一次。共有兩個模型，可在設定中切換。",
-	meaningNeedsOne: "這需要一個模型，它不包含在外掛中，需要另外下載一次。",
 	meaningFacts: (kind: "fast" | "precise", mb: number, disk: number) =>
 		kind === "fast"
 			? [
@@ -191,7 +190,6 @@ export const zhTW: Strings = {
 					"第一次讀取筆記需要幾分鐘：在筆記型電腦上，一個 12,000 段的儲存庫大約需要 3 分鐘。之後只讀取新增和修改過的筆記。",
 				],
 	meaningPrivate: "兩個模型都在本裝置上執行，筆記不會被傳送到任何地方。可以在 GistWise 設定中移除模型。",
-	meaningPrivateOne: "模型在本裝置上執行，筆記不會傳送到任何地方。可以在 GistWise 設定中刪除它。",
 	meaningKindName: (kind: "fast" | "precise"): string => (kind === "fast" ? "快速模型" : "精確模型"),
 	meaningKind: (kind: "fast" | "precise", mb: number, here: boolean) => `${kind === "fast" ? "快速" : "精確"}，${mb} MB${here ? "（已在本裝置）" : ""}`,
 	meaningModel: "模型",

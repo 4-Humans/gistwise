@@ -1,6 +1,6 @@
 import { App, Notice, Platform, PluginSettingTab, Setting, SettingDefinitionItem, SettingPage } from "obsidian";
 import type { AgentFile } from "./agent";
-import { DISK_MB, DOWNLOAD_MB, meaningKinds } from "./meaning/link";
+import { DISK_MB, DOWNLOAD_MB, MEANING_KINDS } from "./meaning/link";
 import { DEFAULT_WEIGHTS, Field, FIELDS, Granularity, Weights } from "./engine/engine";
 import { Strings, t } from "./i18n";
 import type GistWisePlugin from "./main";
@@ -188,10 +188,8 @@ export class GistWiseSettingTab extends PluginSettingTab {
 					control: {
 						type: "dropdown",
 						key: KEY_MODEL,
-						options: Object.fromEntries(meaningKinds().map((k) => [k, s.meaningKind(k, DISK_MB[k], m.has(k))])),
+						options: Object.fromEntries(MEANING_KINDS.map((k) => [k, s.meaningKind(k, DISK_MB[k], m.has(k))])),
 					},
-					// One model to choose from (on a phone): no choice to show.
-					visible: () => meaningKinds().length > 1,
 				},
 				{
 					name: m.outdated && kind === "fast" ? s.meaningUpdate : s.meaningGet,

@@ -176,7 +176,6 @@ export const en = {
 	meaningAbout:
 		"Search by words finds what you typed, in any form. Search by meaning also finds notes that say the same in other words: “my dog is sad” finds a note about a pet that misses its owner, and a query in English finds a note in Russian. Each result shows how close it is in percent.",
 	meaningNeeds: "It needs a model, which is not part of the plugin and is downloaded separately, once. There are two; you can switch between them in the settings.",
-	meaningNeedsOne: "It needs a model, which is not part of the plugin and is downloaded separately, once.",
 	meaningFacts: (kind: "fast" | "precise", mb: number, disk: number) =>
 		kind === "fast"
 			? [
@@ -189,7 +188,6 @@ export const en = {
 					"The first reading of the notes takes a few minutes: on a laptop about 3 minutes for a vault of 12,000 paragraphs. After that only new and changed notes are read.",
 				],
 	meaningPrivate: "Either model runs on this device, notes are never sent anywhere. A model can be removed in the GistWise settings.",
-	meaningPrivateOne: "The model runs on this device, notes are never sent anywhere. It can be removed in the GistWise settings.",
 	meaningKindName: (kind: "fast" | "precise"): string => (kind === "fast" ? "Fast model" : "Precise model"),
 	meaningKind: (kind: "fast" | "precise", mb: number, here: boolean) => `${kind === "fast" ? "Fast" : "Precise"}, ${mb} MB${here ? " (on this device)" : ""}`,
 	meaningModel: "Model",

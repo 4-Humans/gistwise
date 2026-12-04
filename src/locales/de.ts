@@ -178,7 +178,6 @@ export const de: Strings = {
 	meaningAbout:
 		"Die Suche nach Wörtern findet, was du getippt hast, in jeder Form. Die Suche nach Bedeutung findet auch Notizen, die dasselbe mit anderen Worten sagen: „mein Hund ist traurig“ findet eine Notiz über ein Haustier, das sein Herrchen vermisst, und eine Anfrage auf Deutsch findet eine Notiz auf Englisch. Jedes Ergebnis zeigt in Prozent, wie nah es ist.",
 	meaningNeeds: "Dafür braucht es ein Modell, das nicht zum Plugin gehört und einmalig separat heruntergeladen wird. Es gibt zwei; in den Einstellungen kann man zwischen ihnen wechseln.",
-	meaningNeedsOne: "Dafür brauchst du ein Modell. Es gehört nicht zum Plugin und wird einmal separat heruntergeladen.",
 	meaningFacts: (kind: "fast" | "precise", mb: number, disk: number) =>
 		kind === "fast"
 			? [
@@ -191,7 +190,6 @@ export const de: Strings = {
 					"Das erste Lesen der Notizen dauert einige Minuten: auf einem Laptop etwa 3 Minuten für einen Vault mit 12.000 Absätzen. Danach werden nur neue und geänderte Notizen gelesen.",
 				],
 	meaningPrivate: "Beide Modelle laufen auf diesem Gerät, Notizen werden nirgendwohin gesendet. Ein Modell lässt sich in den GistWise-Einstellungen entfernen.",
-	meaningPrivateOne: "Das Modell läuft auf diesem Gerät, Notizen werden nirgendwohin gesendet. Du kannst es in den GistWise-Einstellungen entfernen.",
 	meaningKindName: (kind: "fast" | "precise"): string => (kind === "fast" ? "Schnelles Modell" : "Genaues Modell"),
 	meaningKind: (kind: "fast" | "precise", mb: number, here: boolean) => `${kind === "fast" ? "Schnell" : "Genau"}, ${mb} MB${here ? " (auf diesem Gerät)" : ""}`,
 	meaningModel: "Modell",
