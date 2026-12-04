@@ -204,6 +204,7 @@ export const de: Strings = {
 			: `Das genaue Modell wird einmalig von Hugging Face heruntergeladen (${mb} MB) und bleibt im Ordner des Plugins. Das erste Lesen der Notizen dauert einige Minuten (etwa 3 für 12.000 Absätze auf einem Laptop); danach werden nur neue und geänderte Notizen gelesen. Es läuft auf diesem Gerät, Notizen werden nirgendwohin gesendet.`,
 	meaningDownloading: "Modell wird heruntergeladen und geprüft, das dauert ein bis zwei Minuten…",
 	meaningReady: "Das Modell ist da, die Suche nach Bedeutung ist an. Der Knopf „Nach Bedeutung“ steht neben den Ergebnisansichten.",
+	meaningDidNotStart: "GistWise: Beim letzten Mal wurde das genaue Modell nicht fertig geladen, und Obsidian hat sich geschlossen. Wahrscheinlich hat der Speicher des Geräts nicht gereicht. Die Suche nach Bedeutung ist vorerst aus; das schnelle Modell braucht viel weniger Speicher.",
 	meaningFailed: (why: string) => `Das Modell konnte nicht heruntergeladen werden (${why}). Verbindung prüfen und erneut versuchen.`,
 	meaningUpdate: "Modell aktualisieren",
 	meaningUpdateDesc: (mb: number) => `Diese Version des Plugins bringt ein besseres Modell für die Suche nach Bedeutung. Lädt ${mb} MB von Hugging Face und ersetzt das alte.`,

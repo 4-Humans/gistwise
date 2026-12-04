@@ -202,6 +202,7 @@ export const en = {
 			: `The precise model is downloaded once from Hugging Face (${mb} MB) and stays in the plugin's folder. The first reading of the notes takes a few minutes (about 3 for 12,000 paragraphs on a laptop); after that only new and changed notes are read. It runs on this device, notes are never sent anywhere.`,
 	meaningDownloading: "Downloading and checking the model, this takes a minute or two…",
 	meaningReady: "The model is in place and search by meaning is on. The “By meaning” button is next to the result views.",
+	meaningDidNotStart: "GistWise: last time the precise model did not finish loading, and Obsidian closed. The device probably ran out of memory. Search by meaning is off for now; the fast model needs much less memory.",
 	meaningFailed: (why: string) => `Could not download the model (${why}). Check the connection and try again.`,
 	meaningUpdate: "Update the model",
 	meaningUpdateDesc: (mb: number) => `This version of the plugin comes with a better model for search by meaning. Downloads ${mb} MB from Hugging Face and replaces the old one.`,

@@ -204,6 +204,7 @@ export const fr: Strings = {
 			: `Le modèle précis se télécharge une fois depuis Hugging Face (${mb} Mo) et reste dans le dossier du plugin. La première lecture des notes prend quelques minutes (environ 3 pour 12 000 paragraphes sur un portable) ; ensuite, seules les notes nouvelles et modifiées sont lues. Il tourne sur cet appareil, les notes ne sont jamais envoyées nulle part.`,
 	meaningDownloading: "Téléchargement et vérification du modèle, une ou deux minutes…",
 	meaningReady: "Le modèle est en place et la recherche par le sens est activée. Le bouton « Par le sens » est à côté des vues de résultats.",
+	meaningDidNotStart: "GistWise : la dernière fois, le modèle précis n'a pas fini de se charger et Obsidian s'est fermé. L'appareil a probablement manqué de mémoire. La recherche par le sens est désactivée pour l'instant ; le modèle rapide demande beaucoup moins de mémoire.",
 	meaningFailed: (why: string) => `Impossible de télécharger le modèle (${why}). Vérifiez la connexion et réessayez.`,
 	meaningUpdate: "Mettre à jour le modèle",
 	meaningUpdateDesc: (mb: number) => `Cette version du plugin apporte un meilleur modèle pour la recherche par le sens. Télécharge ${mb} Mo depuis Hugging Face et remplace l'ancien.`,

@@ -204,6 +204,7 @@ export const ko: Strings = {
 			: `정밀 모델은 Hugging Face에서 한 번 내려받으며(${mb}MB) 플러그인 폴더에 남습니다. 노트를 처음 읽는 데 몇 분이 걸립니다(노트북에서 문단 12,000개에 약 3분). 그다음에는 새 노트와 바뀐 노트만 읽습니다. 이 기기에서 동작하며 노트를 어디에도 보내지 않습니다.`,
 	meaningDownloading: "모델을 내려받고 확인하는 중입니다. 1~2분 걸립니다…",
 	meaningReady: "모델이 준비되었고 의미 검색이 켜졌습니다. “의미로” 버튼은 결과 보기 옆에 있습니다.",
+	meaningDidNotStart: "GistWise: 지난번에 정밀 모델을 다 불러오기 전에 Obsidian이 종료되었습니다. 기기의 메모리가 부족했을 가능성이 큽니다. 의미 검색은 일단 꺼 두었습니다. 빠른 모델은 메모리를 훨씬 적게 씁니다.",
 	meaningFailed: (why: string) => `모델을 내려받지 못했습니다 (${why}). 연결을 확인하고 다시 시도하세요.`,
 	meaningUpdate: "모델 업데이트",
 	meaningUpdateDesc: (mb: number) => `이 버전의 플러그인에는 의미 검색을 위한 더 나은 모델이 있습니다. Hugging Face에서 ${mb}MB를 내려받아 이전 모델을 바꿉니다.`,

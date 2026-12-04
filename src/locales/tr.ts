@@ -204,6 +204,7 @@ export const tr: Strings = {
 			: `Hassas model Hugging Face'ten bir kez indirilir (${mb} MB) ve eklenti klasöründe kalır. Notların ilk okunması birkaç dakika sürer (dizüstü bilgisayarda 12.000 paragraf için yaklaşık 3); sonra yalnızca yeni ve değişen notlar okunur. Bu cihazda çalışır, notlar hiçbir yere gönderilmez.`,
 	meaningDownloading: "Model indiriliyor ve doğrulanıyor, bir iki dakika sürer…",
 	meaningReady: "Model yerinde, anlama göre arama açık. “Anlama göre” düğmesi sonuç görünümlerinin yanında.",
+	meaningDidNotStart: "GistWise: geçen sefer hassas model yüklenmeyi bitiremeden Obsidian kapandı. Büyük olasılıkla cihazın belleği yetmedi. Anlama göre arama şimdilik kapalı; hızlı model çok daha az bellek kullanır.",
 	meaningFailed: (why: string) => `Model indirilemedi (${why}). Bağlantıyı kontrol edip yeniden deneyin.`,
 	meaningUpdate: "Modeli güncelle",
 	meaningUpdateDesc: (mb: number) => `Eklentinin bu sürümü anlama göre arama için daha iyi bir model getiriyor. Hugging Face'ten ${mb} MB indirir ve eskisinin yerine koyar.`,

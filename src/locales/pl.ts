@@ -204,6 +204,7 @@ export const pl: Strings = {
 			: `Dokładny model pobiera się raz z Hugging Face (${mb} MB) i zostaje w folderze wtyczki. Pierwsze czytanie notatek trwa kilka minut (około 3 dla 12 000 akapitów na laptopie); potem czytane są tylko nowe i zmienione notatki. Działa na tym urządzeniu, notatki nigdzie nie są wysyłane.`,
 	meaningDownloading: "Pobieranie i sprawdzanie modelu, potrwa to minutę lub dwie…",
 	meaningReady: "Model jest na miejscu, wyszukiwanie po znaczeniu jest włączone. Przycisk „Po znaczeniu” jest obok widoków wyników.",
+	meaningDidNotStart: "GistWise: ostatnio dokładny model nie zdążył się wczytać i Obsidian się zamknął. Prawdopodobnie urządzeniu zabrakło pamięci. Wyszukiwanie po znaczeniu jest na razie wyłączone; szybki model potrzebuje znacznie mniej pamięci.",
 	meaningFailed: (why: string) => `Nie udało się pobrać modelu (${why}). Sprawdź połączenie i spróbuj ponownie.`,
 	meaningUpdate: "Zaktualizuj model",
 	meaningUpdateDesc: (mb: number) => `Ta wersja wtyczki ma lepszy model do wyszukiwania po znaczeniu. Pobiera ${mb} MB z Hugging Face i zastępuje stary.`,

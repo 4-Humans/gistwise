@@ -204,6 +204,7 @@ export const zh: Strings = {
 			: `精确模型从 Hugging Face 下载一次（${mb} MB），保存在插件文件夹中。第一次读取笔记需要几分钟（在笔记本电脑上 12,000 段约 3 分钟）；之后只读取新增和修改过的笔记。它在本设备上运行，笔记不会被发送到任何地方。`,
 	meaningDownloading: "正在下载并核对模型，需要一两分钟…",
 	meaningReady: "模型已就绪，按含义搜索已开启。“按含义”按钮在结果视图旁边。",
+	meaningDidNotStart: "GistWise：上次精确模型还没加载完，Obsidian 就关闭了，很可能是设备内存不足。按含义搜索已暂时关闭；快速模型需要的内存少得多。",
 	meaningFailed: (why: string) => `无法下载模型（${why}）。请检查网络连接后重试。`,
 	meaningUpdate: "更新模型",
 	meaningUpdateDesc: (mb: number) => `此版本的插件带来了更好的按含义搜索模型。将从 Hugging Face 下载 ${mb} MB 并替换旧模型。`,

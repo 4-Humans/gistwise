@@ -13,6 +13,8 @@ export const MEANING_FILE = "meaning.bin";
 export const PRECISE_DIR = "meaning-precise";
 const KEY_ON = "gistwise-meaning";
 const KEY_KIND = "gistwise-meaning-model";
+/** Set while the precise model loads: still set at the next start means Obsidian closed during the load, likely out of memory. */
+const KEY_LOADING = "gistwise-meaning-loading";
 
 /** Fast: a table of word vectors, small and instant. Precise: a small transformer, it understands phrases better. */
 export type MeaningKind = "fast" | "precise";
@@ -158,6 +160,12 @@ export class MeaningLink {
 		this.kind = saved === "precise" || saved === "fast" ? saved : this.has("precise") && !this.has("fast") ? "precise" : "fast";
 		this.state = this.installed ? "installed" : "none";
 		if (this.has("precise")) await this.writeWasm();
+		// The precise model was loading when Obsidian closed (a phone out of memory): it is not loaded again by itself.
+		if (this.plugin.loadLocal(KEY_LOADING) === true) {
+			this.plugin.saveLocal(KEY_LOADING, null);
+			this.plugin.saveLocal(KEY_ON, null);
+			new Notice(t().meaningDidNotStart, 20000);
+		}
 		if (this.installed && this.plugin.loadLocal(KEY_ON) === true) await this.setOn(true);
 		else this.changed();
 	}
@@ -282,8 +290,12 @@ export class MeaningLink {
 		if (this.state === "installed") {
 			this.state = "loading";
 			this.changed();
+			// Watched on phones only, where memory runs out; on a computer closing Obsidian during the load is just closing it.
+			const precise = this.kind === "precise" && Platform.isMobile;
+			if (precise) this.plugin.saveLocal(KEY_LOADING, true);
 			try {
 				const model = this.kind === "fast" ? await this.loadFast() : await this.loadPrecise();
+				if (precise) this.plugin.saveLocal(KEY_LOADING, null);
 				if (load !== this.loads || this.unloaded || !this.on || this.state !== "loading") {
 					if (model instanceof PreciseModel) model.close();
 					if (load === this.loads && this.state === "loading") this.state = "installed";
@@ -293,6 +305,7 @@ export class MeaningLink {
 				if (model instanceof PreciseModel) this.precise = model;
 				this.state = "ready";
 			} catch (e) {
+				if (precise) this.plugin.saveLocal(KEY_LOADING, null);
 				if (load !== this.loads || this.unloaded) return;
 				console.warn("GistWise: could not load the model", e);
 				this.state = "installed";

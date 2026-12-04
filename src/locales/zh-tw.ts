@@ -204,6 +204,7 @@ export const zhTW: Strings = {
 			: `精確模型從 Hugging Face 下載一次（${mb} MB），保存在外掛資料夾中。第一次讀取筆記需要幾分鐘（在筆記型電腦上 12,000 段約 3 分鐘）；之後只讀取新增和修改過的筆記。它在本裝置上執行，筆記不會被傳送到任何地方。`,
 	meaningDownloading: "正在下載並核對模型，需要一兩分鐘…",
 	meaningReady: "模型已就緒，依意思搜尋已開啟。「依意思」按鈕在結果檢視旁邊。",
+	meaningDidNotStart: "GistWise：上次精確模型還沒載入完，Obsidian 就關閉了，很可能是裝置記憶體不足。依意思搜尋已暫時關閉；快速模型需要的記憶體少得多。",
 	meaningFailed: (why: string) => `無法下載模型（${why}）。請檢查網路連線後再試一次。`,
 	meaningUpdate: "更新模型",
 	meaningUpdateDesc: (mb: number) => `此版本的外掛帶來了更好的依意思搜尋模型。將從 Hugging Face 下載 ${mb} MB 並取代舊模型。`,
