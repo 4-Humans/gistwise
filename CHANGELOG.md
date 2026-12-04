@@ -2,7 +2,7 @@
 
 All notable changes to GistWise. Versions follow [Semantic Versioning](https://semver.org/).
 
-## 1.3.0 (2026-12-04)
+## 1.3.0 (2026-12-05)
 
 - A second, more precise model for search by meaning: [bekko-embedding-v1-a8m](https://huggingface.co/hotchpotch/bekko-embedding-v1-a8m) (MIT), a small transformer that understands questions and whole phrases better. It reads each section whole, with its headings. Like the fast one, it is multilingual: it knows more than 100 languages. **Settings → Search by meaning → Model** chooses between **Fast** (as before) and **Precise**; the choice is kept on the device. The precise model is downloaded once from Hugging Face (165 MB) and runs on the device in a worker of its own, so Obsidian stays responsive. Its first reading of the notes takes a few minutes (about 3 on a laptop for 12,000 paragraphs); a message says how long and another says when it is done. What it has read is kept in its folder, so later only new and changed notes are read.
 - To run the precise model, the plugin carries ONNX Runtime for the web (MIT): `main.js` grows to about 5.7 MB.
