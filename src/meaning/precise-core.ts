@@ -39,15 +39,9 @@ export class PreciseCore {
 		ort.env.wasm.numThreads = 1;
 		ort.env.wasm.proxy = false;
 		if (!f.model || !f.tokenizer) throw new Error("the model files are missing");
-		const bytes = f.model instanceof Uint8Array ? f.model : new Uint8Array(f.model);
-		f.model = null;
-		const words = splitModel(bytes);
-		const session = await ort.InferenceSession.create(words ? words.model : bytes, { executionProviders: ["wasm"], graphOptimizationLevel: "all" });
-		if (words) words.model = new Uint8Array(0);
-		const tokText = typeof f.tokenizer === "string" ? f.tokenizer : new TextDecoder().decode(f.tokenizer);
-		f.tokenizer = null;
-		const tok = new Tokenizer(JSON.parse(tokText) as object, JSON.parse(f.tokenizerConfig || "{}") as object);
-		slimTokenizer(tok);
+		// The tokenizer first: its peak passes before the model's memory is taken, and that memory is never given back.
+		const tok = makeTokenizer(f);
+		const { session, words } = await openModel(f);
 		const core = new PreciseCore(session, tok, words, 0);
 		const probe = await core.run("a");
 		return new PreciseCore(session, tok, words, probe.length);
@@ -90,6 +84,32 @@ export class PreciseCore {
 	}
 }
 
+/** Reads the tokenizer and lets go of its file; the merges are kept by word numbers (see installMerges). */
+function makeTokenizer(f: PreciseFiles): Tokenizer {
+	const src = f.tokenizer;
+	f.tokenizer = null;
+	const json = JSON.parse(typeof src === "string" ? src : new TextDecoder().decode(src ?? new Uint8Array(0))) as { model?: { type?: string; merges?: unknown } };
+	// Without its merges the tokenizer builds no text keys for them; they are put back by number right after.
+	const merges = json.model?.type === "BPE" && Array.isArray(json.model.merges) ? (json.model.merges as unknown[]) : null;
+	if (merges && json.model) json.model.merges = [];
+	const tok = new Tokenizer(json, JSON.parse(f.tokenizerConfig || "{}") as object);
+	if (merges) slimTokenizer(tok, merges);
+	return tok;
+}
+
+/** The model, without its word table when it is built for that (see precise-split.ts); the file's bytes are let go of first. */
+async function openModel(f: PreciseFiles): Promise<{ session: ort.InferenceSession; words: SplitModel | null }> {
+	let bytes: Uint8Array | null = f.model instanceof Uint8Array ? f.model : new Uint8Array(f.model ?? new ArrayBuffer(0));
+	f.model = null;
+	const words = splitModel(bytes);
+	let model: Uint8Array = words ? words.model : bytes;
+	bytes = null;
+	if (words) words.model = new Uint8Array(0);
+	const session = await ort.InferenceSession.create(model, { executionProviders: ["wasm"], graphOptimizationLevel: "all" });
+	model = new Uint8Array(0);
+	return { session, words };
+}
+
 interface BpeNode {
 	token: string;
 	bias: number;
@@ -111,17 +131,20 @@ interface BpeModel {
  * a merge is found by the two words' numbers instead of by their text. Tokens come out exactly the same.
  * If the tokenizer is not built the way this expects, it is left as it is.
  */
-export function slimTokenizer(tok: Tokenizer): void {
+export function slimTokenizer(tok: Tokenizer, given?: unknown[]): void {
 	const t = tok as unknown as { tokenizer?: Record<string, unknown>; model?: BpeModel };
 	const model = t.model;
 	if (!model || !(model.tokens_to_ids instanceof Map) || !(model.bpe_ranks instanceof Map) || !Array.isArray(model.merges)) return;
+	const merges = given ?? (model.merges as unknown[]);
+	// The text keys go first, so they and the numbers are not held at once.
+	model.bpe_ranks = new Map();
+	model.merges = [];
 	const ids = model.tokens_to_ids as Map<string, number>;
 	let size = 0;
 	for (const id of ids.values()) if (id >= size) size = id + 1;
 	const ranks = new Map<number, number>();
 	/** Merges of pieces that are not words of their own (none in a well-made tokenizer), by text as before. */
 	const odd = new Map<string, number>();
-	const merges = model.merges as unknown[];
 	for (let i = 0; i < merges.length; i++) {
 		const m = merges[i];
 		const [a, b] = Array.isArray(m) ? (m as string[]) : String(m).split(" ", 2);
@@ -143,8 +166,7 @@ export function slimTokenizer(tok: Tokenizer): void {
 			queue.push(node);
 		}
 	};
-	model.bpe_ranks = new Map();
-	model.merges = [];
+	merges.length = 0;
 	if (model.config) model.config = { ...model.config, vocab: undefined, merges: undefined };
 	if (t.tokenizer) t.tokenizer = { ...t.tokenizer, model: undefined };
 }

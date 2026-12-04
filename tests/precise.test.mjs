@@ -62,8 +62,16 @@ const plain = new Tokenizer(json(), {});
 const slim = new Tokenizer(json(), {});
 slimTokenizer(slim);
 assert.equal(slim.tokenizer.model, undefined, "the source is let go of");
+// As the plugin loads it: built without its merges, which are then put back by number.
+const bare = json();
+const kept = bare.model.merges;
+bare.model.merges = [];
+const early = new Tokenizer(bare, {});
+slimTokenizer(early, kept);
+assert.equal(kept.length, 0, "the merges' text is let go of");
 for (const text of ["сон и свет", "the dog", "Сон и свет, the dog dog", "сосна сон", "Ωω ж 😀 ёж", ""]) {
 	assert.deepEqual(slim.encode(text).ids, plain.encode(text).ids, text);
+	assert.deepEqual(early.encode(text).ids, plain.encode(text).ids, text);
 	if (text === "сон и свет") assert.ok(plain.encode(text).tokens.includes("▁сон"), "the merges are used");
 }
 console.log("precise split: ok");
