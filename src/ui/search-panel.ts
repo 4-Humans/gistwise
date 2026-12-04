@@ -344,6 +344,11 @@ export class SearchPanel {
 				window.setTimeout(() => (this.justMoved = false), 300);
 				return;
 			}
+			// Cut off by the system (a call, a system gesture): it goes back where it was.
+			if (ev.type === "pointercancel") {
+				this.place();
+				return;
+			}
 			this.justMoved = true;
 			// The click, if any, comes right after pointerup.
 			window.setTimeout(() => (this.justMoved = false), 300);

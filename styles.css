@@ -118,6 +118,10 @@
 	color: var(--interactive-accent);
 	cursor: pointer;
 	touch-action: none;
+	/* A long press lifts the magnifier: no text selection or system menu on phones. */
+	user-select: none;
+	-webkit-user-select: none;
+	-webkit-touch-callout: none;
 }
 .gistwise-fab-icon {
 	display: inline-flex;
@@ -195,6 +199,10 @@
 	.gistwise-panel.is-phone .gistwise-fab.is-holding::after {
 		animation: none;
 		--gistwise-hold: 360deg;
+	}
+	.gistwise-panel.is-phone.is-collapsed .gistwise-fab.is-lifted {
+		transform: none;
+		transition: none;
 	}
 	.gistwise-panel.is-collapsed .gistwise-fab:hover,
 	.gistwise-panel.is-collapsed .gistwise-fab.is-pulsing {
