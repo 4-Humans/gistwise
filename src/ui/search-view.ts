@@ -740,7 +740,9 @@ export class SearchView implements HoverParent {
 
 	/** While the model reads notes: the share read so far, in the status line, without searching again. */
 	meaningProgress(): void {
-		if (this.meaningSpan) this.meaningSpan.setText(" · " + this.meaningText());
+		if (!this.meaningSpan) return;
+		const text = this.meaningText();
+		this.meaningSpan.setText(text ? " · " + text : "");
 	}
 
 	/** Opens a result at its first match, with the words marked in the note. */

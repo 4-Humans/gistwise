@@ -159,7 +159,7 @@ interface Variant {
 }
 
 const BLOCK_KINDS: Block["kind"][] = ["meta", "heading", "text", "code"];
-const STATE_VERSION = 2;
+const STATE_VERSION = 3;
 
 type StateBlock = [id: number, section: number, kind: number, startLine: number, endLine: number, text: string, len: number];
 
@@ -264,7 +264,9 @@ export function mergeRepeats(results: Result[], g: Granularity): Result[] {
 	const seen = new Map<string, Result>();
 	const out: Result[] = [];
 	for (const r of results) {
-		const k = `${noteFamily(r.title)}\u0000${fold(r.heading)}`;
+		// Only continuations in the same folder: "Work/Plan" and "Home/Plan" are different notes.
+		const folder = r.path.slice(0, Math.max(0, r.path.lastIndexOf("/")));
+		const k = `${folder}\u0000${noteFamily(r.title)}\u0000${fold(r.heading)}`;
 		const first = seen.get(k);
 		if (first && first.path !== r.path) {
 			(first.alsoIn ??= []).push(r.path);

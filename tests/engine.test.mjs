@@ -244,3 +244,13 @@ console.log("properties skipped: ok");
 	assert.deepEqual(paths("path:Проекты -ошейник"), ["Проекты/WellBe.md"]);
 	console.log("engine 1.1.0: OR ok");
 }
+
+// The same section of an index note and its continuation is shown once, but only in the same folder.
+{
+	const { mergeRepeats } = await import("./engine.bundle.mjs");
+	const r = (path, heading) => ({ path, title: path.split("/").pop().replace(/\.md$/, ""), heading });
+	const out = mergeRepeats([r("Инструменты/Указатель.md", "3D"), r("Инструменты/Указатель 2.md", "3D"), r("Работа/План.md", "Итоги"), r("Дом/План.md", "Итоги")], "section");
+	assert.deepEqual(out.map((x) => x.path), ["Инструменты/Указатель.md", "Работа/План.md", "Дом/План.md"]);
+	assert.deepEqual(out[0].alsoIn, ["Инструменты/Указатель 2.md"]);
+	console.log("engine 1.3.0: repeats ok");
+}

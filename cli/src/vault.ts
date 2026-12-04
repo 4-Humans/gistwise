@@ -32,7 +32,9 @@ export function configDir(root: string): string {
 			return false;
 		}
 	};
-	return names.find((n) => has(n, nodePath.join("plugins", "gistwise", "data.json"))) ?? "";
+	// The plugin's folder holds manifest.json from the start; data.json only once a setting was changed.
+	const plugin = (file: string): string | undefined => names.find((n) => has(n, nodePath.join("plugins", "gistwise", file)));
+	return plugin("data.json") ?? plugin("manifest.json") ?? "";
 }
 
 /** The folder for the tool's own settings: the list of vaults by name and a model shared by all of them. */

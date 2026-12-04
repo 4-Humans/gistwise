@@ -171,7 +171,7 @@ export const de: Strings = {
 	meaningReadingStart: (min: number) =>
 		`GistWise liest die Notizen für die Suche nach Bedeutung, das dauert etwa ${min} Min. Die Suche nach Wörtern funktioniert schon; eine Meldung erscheint, wenn das Lesen fertig ist. Beim nächsten Mal werden nur neue und geänderte Notizen gelesen.`,
 	meaningReadingDone: (min: number) => `Die Suche nach Bedeutung ist bereit: alle Notizen gelesen (${min} Min.).`,
-	meaningSorted: "nach Bedeutung, nächste zuerst",
+	meaningSorted: "nach Bedeutung, ähnlichste zuerst",
 	meaningWithWords: "nach Bedeutung und Wörtern, beste zuerst",
 	meaningMatch: (pct: number) => `Nähe der Bedeutung: ${pct} %`,
 	alsoIn: (n: number) => (n === 1 ? "dasselbe in 1 weiteren Notiz" : `dasselbe in ${n} weiteren Notizen`),

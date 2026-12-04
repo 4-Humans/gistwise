@@ -98,6 +98,10 @@ export class MeaningLink {
 	/** The fast model on disk is from an earlier version: a newer one comes with this version of the plugin. */
 	outdated = false;
 	private downloadingKind: MeaningKind | null = null;
+	/** Counts model loads: a load that finishes after another began, or after search by meaning went off, is dropped. */
+	private loads = 0;
+	/** The plugin is unloaded: nothing is loaded or started any more. */
+	private unloaded = false;
 	private pumping = false;
 	private precise: PreciseModel | null = null;
 	private cache: VectorCache | null = null;
@@ -146,9 +150,10 @@ export class MeaningLink {
 			this.sizes.set("fast", size);
 			this.outdated = size !== FAST_RESULT_SIZE;
 		}
-		const model = PRECISE.files["model.onnx"];
-		const st = await a.stat(this.preciseFile("model.onnx"));
-		if (st && model && st.size === model.size) this.sizes.set("precise", Object.values(PRECISE.files).reduce((s, f) => s + f.size, 0));
+		// The precise model is here when every one of its files is, each of the right size.
+		let whole = true;
+		for (const [name, f] of Object.entries(PRECISE.files)) if ((await a.stat(this.preciseFile(name)))?.size !== f.size) whole = false;
+		if (whole) this.sizes.set("precise", Object.values(PRECISE.files).reduce((s, f) => s + f.size, 0));
 		const saved = this.plugin.loadLocal(KEY_KIND);
 		this.kind = saved === "precise" || saved === "fast" ? saved : this.has("precise") && !this.has("fast") ? "precise" : "fast";
 		this.state = this.installed ? "installed" : "none";
@@ -159,7 +164,7 @@ export class MeaningLink {
 
 	/** Chooses the model; with search by meaning on, the notes are read again by the new one. */
 	async choose(kind: MeaningKind): Promise<void> {
-		if (kind === this.kind) return;
+		if (kind === this.kind || this.downloading) return;
 		// Search by meaning that was on stays wanted across a model not yet downloaded, and comes back with the next one that is here.
 		const wasOn = this.on || this.onWhenHere;
 		await this.setOn(false);
@@ -178,8 +183,8 @@ export class MeaningLink {
 	async install(): Promise<void> {
 		const kind = this.kind;
 		if (this.downloading || (this.installed && !(kind === "fast" && this.outdated))) return;
-		await this.setOn(false);
 		this.downloadingKind = kind;
+		await this.setOn(false);
 		this.state = "downloading";
 		this.changed();
 		try {
@@ -245,6 +250,7 @@ export class MeaningLink {
 
 	/** Removes the chosen model from this device; the search by meaning goes off. */
 	async remove(): Promise<void> {
+		if (this.downloading) return;
 		await this.setOn(false);
 		const a = this.plugin.app.vault.adapter;
 		if (this.kind === "fast") {
@@ -260,8 +266,9 @@ export class MeaningLink {
 	}
 
 	async setOn(on: boolean): Promise<void> {
-		if (on && !this.installed) return;
+		if (this.unloaded || (on && !this.installed)) return;
 		if (on) this.onWhenHere = false;
+		const load = ++this.loads;
 		this.on = on;
 		this.plugin.saveLocal(KEY_ON, on ? true : null);
 		const engine = this.plugin.engine;
@@ -277,15 +284,16 @@ export class MeaningLink {
 			this.changed();
 			try {
 				const model = this.kind === "fast" ? await this.loadFast() : await this.loadPrecise();
-				if (!this.on || this.state !== "loading") {
+				if (load !== this.loads || this.unloaded || !this.on || this.state !== "loading") {
 					if (model instanceof PreciseModel) model.close();
-					if (this.state === "loading") this.state = "installed";
+					if (load === this.loads && this.state === "loading") this.state = "installed";
 					return;
 				}
 				engine.setMeaning(model);
 				if (model instanceof PreciseModel) this.precise = model;
 				this.state = "ready";
 			} catch (e) {
+				if (load !== this.loads || this.unloaded) return;
 				console.warn("GistWise: could not load the model", e);
 				this.state = "installed";
 				this.on = false;
@@ -314,6 +322,14 @@ export class MeaningLink {
 			this.cache = VectorCache.fromBytes(PRECISE.name, m.dims, data);
 		}
 		return m;
+	}
+
+	/** The plugin is unloaded: a model still loading is dropped when it arrives, the worker stops, the choice on this device is kept. */
+	async unload(): Promise<void> {
+		this.unloaded = true;
+		this.loads++;
+		this.on = false;
+		await this.closePrecise();
 	}
 
 	/** Stops the precise model's worker and keeps the vectors it read. */
@@ -366,6 +382,7 @@ export class MeaningLink {
 				.catch((e) => {
 					for (const q of ask) this.asking.delete(q);
 					console.warn("GistWise: could not read the query", e);
+					if (this.precise === m) for (const v of this.plugin.views) v.refresh();
 				});
 		}
 		return null;

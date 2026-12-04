@@ -87,7 +87,7 @@ export default class GistWisePlugin extends Plugin {
 		this.panel?.destroy();
 		this.panel = null;
 		this.engine.setMeaning(null);
-		void this.meaning.closePrecise();
+		void this.meaning.unload();
 		this.engine.clear();
 	}
 
