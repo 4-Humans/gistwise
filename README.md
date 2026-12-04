@@ -38,6 +38,8 @@ The search panel is always at hand: a small field at the top center of the windo
 
 Use ↑ and ↓ to move, Enter to open, Ctrl/Cmd+Enter to open in a new tab, Alt+← and Alt+→ for earlier searches, Esc to fold the results. The command **GistWise: Open search** (set any hotkey for it) and the ribbon icon put the cursor in the field. On a phone the panel stands across the screen under Obsidian's top bar and folds into a magnifier in the top left corner; hold the magnifier for a moment to drag it anywhere. With the panel switched off in the settings, the search opens in a window.
 
+![On a phone: the panel across the screen with results, and folded into a magnifier](images/phone.png)
+
 For a longer look, the button with a panel icon next to the field (or the command **GistWise: Open search in the side panel**) moves the search to the right side panel. There a click chooses a result and shows it below the list; a second click or Enter opens the note.
 
 Profiles are made in the settings under **Search profiles**. Once there is one, a chip with the profile's name shows at the start of the field: click it to pick another, or press Alt+1…9 (Alt+1 is **All**, the whole vault). Each profile also has a command, so it can get its own hotkey. When a profile hides results the whole vault would give, the count line says how many more there are, and one click searches everywhere. The chosen profile is remembered on each device; the profiles themselves are kept in the plugin's settings in the vault.
@@ -76,6 +78,8 @@ Words side by side must all be there, and they bind before `OR`, as in Obsidian'
 ## Search by meaning
 
 Search by words finds the words you typed, in any form. Search by meaning also finds notes that say the same thing in other words: "my dog is sad" finds a note about a pet that misses its owner, and a query in English finds a note in Russian.
+
+![Search by meaning: how costly finds the notes about prices, each with how close it is](images/meaning.png)
 
 It needs a small language model, which is not part of the plugin. Press **By meaning** next to the result views: a window says what the model is and how big, with a **Download** button (the same is in **Settings → GistWise → Search by meaning**). The plugin downloads it once from Hugging Face (111 MB), checks it byte for byte, and keeps a file of about 28 MB, `meaning.bin`, in its own folder. From then on **By meaning** switches the search: on, results are ranked by meaning, and each shows how close it is in percent. With the fast model a result that has every word of the query stays near the top; the precise model ranks by meaning alone, closest first. Conditions such as `path:`, `tag:` and `-word` work as usual. **Remove the model** in the same place deletes the file.
 
