@@ -484,7 +484,11 @@ export class SearchView implements HoverParent {
 		// What is on screen is kept first, so stepping back and forward again finds it.
 		if (dir < 0 && !h.canForward) this.keep();
 		let q = dir < 0 ? h.back(current) : h.forward();
-		if (dir < 0 && q !== null && q === current.trim()) q = h.back(current);
+		if (dir < 0 && q !== null && q === current.trim()) {
+			q = h.back(current);
+			// Nothing older than what is on screen: the cursor goes back to where it was.
+			if (q === null) h.forward();
+		}
 		if (q === null) return;
 		this.input.value = q;
 		this.updateClear();
@@ -601,6 +605,8 @@ export class SearchView implements HoverParent {
 		const p = this.plugin;
 		const query = this.input.value;
 		this.stopKeep();
+		// Until this query's results are on screen, there is nothing of it to keep.
+		this.hasResults = false;
 		const meaning = p.meaning.on && p.meaning.state === "ready";
 		// The precise model reads the query in its worker: the results on screen stay until its vectors are here, then the search runs again.
 		const queryVectors = meaning && query.trim() && p.progress.ready ? p.meaning.queryVectors(p.engine.meaningQueries(query)) : undefined;

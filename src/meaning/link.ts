@@ -73,18 +73,18 @@ const PIECE = 8 * 1024 * 1024;
 
 async function fetchChecked(page: string, revision: string, src: Source): Promise<ArrayBuffer> {
 	const url = `${page}/resolve/${revision}/${src.path}`;
-	const out = new Uint8Array(src.size);
+	let out: Uint8Array<ArrayBuffer> | null = null;
 	let at = 0;
 	while (at < src.size) {
 		const end = Math.min(src.size, at + PIECE) - 1;
 		const r = await requestUrl({ url, headers: { Range: `bytes=${at}-${end}` }, throw: false });
-		// A server that gives the whole file instead of the piece: take it as it is.
+		// A server that gives the whole file instead of the piece: take it as it is, without a second copy.
 		if (r.status === 200 && at === 0) {
 			const whole = r.arrayBuffer;
-			if (whole.byteLength !== src.size) throw new Error("checksum");
-			out.set(new Uint8Array(whole));
-			break;
+			if (whole.byteLength !== src.size || (await sha256(whole)) !== src.sha256) throw new Error("checksum");
+			return whole;
 		}
+		out ??= new Uint8Array(src.size);
 		if (r.status !== 206) throw new Error(`HTTP ${r.status}`);
 		const piece = new Uint8Array(r.arrayBuffer);
 		if (piece.length !== end - at + 1) throw new Error("checksum");
@@ -93,7 +93,7 @@ async function fetchChecked(page: string, revision: string, src: Source): Promis
 		// Let the app draw and answer between pieces.
 		await new Promise((done) => window.setTimeout(done, 0));
 	}
-	if ((await sha256(out.buffer)) !== src.sha256) throw new Error("checksum");
+	if (!out || (await sha256(out.buffer)) !== src.sha256) throw new Error("checksum");
 	return out.buffer;
 }
 

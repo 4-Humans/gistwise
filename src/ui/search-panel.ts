@@ -129,6 +129,8 @@ export class SearchPanel {
 		}
 		this.activate();
 		this.render();
+		// At once too, inside the tap itself: iPhones open the keyboard only then.
+		this.view.focus();
 		window.setTimeout(() => {
 			this.view.focus();
 			this.view.input.select();

@@ -67,15 +67,22 @@ export class PreciseCore {
 			else if (name === "attention_mask") feeds[name] = ints(() => 1);
 			else if (name === "token_type_ids") feeds[name] = ints(() => 0);
 		}
-		const res = await this.session.run(feeds);
-		const h = res.last_hidden_state ?? res[this.session.outputNames[0] ?? ""];
-		if (!h) throw new Error("the model gave no output");
-		const dim = h.dims[2] ?? 0;
-		const data = h.data as Float32Array;
-		for (const k of Object.keys(feeds)) feeds[k]?.dispose();
-		const v = new Float32Array(dim);
-		for (let t = 0; t < n; t++) for (let i = 0; i < dim; i++) v[i] = (v[i] ?? 0) + (data[t * dim + i] ?? 0);
-		for (const k of Object.keys(res)) res[k]?.dispose();
+		// The tensors live in WebAssembly's memory: they are freed also when the model fails.
+		let res: ort.InferenceSession.OnnxValueMapType | null = null;
+		let v: Float32Array;
+		try {
+			res = await this.session.run(feeds);
+			const h = res.last_hidden_state ?? res[this.session.outputNames[0] ?? ""];
+			if (!h) throw new Error("the model gave no output");
+			const dim = h.dims[2] ?? 0;
+			const data = h.data as Float32Array;
+			v = new Float32Array(dim);
+			for (let t = 0; t < n; t++) for (let i = 0; i < dim; i++) v[i] = (v[i] ?? 0) + (data[t * dim + i] ?? 0);
+		} finally {
+			for (const k of Object.keys(feeds)) feeds[k]?.dispose();
+			if (res) for (const k of Object.keys(res)) res[k]?.dispose();
+		}
+		const dim = v.length;
 		let s = 0;
 		for (let i = 0; i < dim; i++) s += (v[i] ?? 0) * (v[i] ?? 0);
 		s = 1 / Math.sqrt(s || 1);
@@ -84,7 +91,7 @@ export class PreciseCore {
 	}
 }
 
-/** Reads the tokenizer and lets go of its file; the merges are kept by word numbers (see installMerges). */
+/** Reads the tokenizer and lets go of its file; the merges are kept by word numbers (see slimTokenizer). */
 function makeTokenizer(f: PreciseFiles): Tokenizer {
 	const src = f.tokenizer;
 	f.tokenizer = null;

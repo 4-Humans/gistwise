@@ -29,7 +29,7 @@ if (manifest.version !== v && (releasing || !older(manifest.version, v))) {
 }
 if (!versions[manifest.version]) errors.push(`versions.json: no "${manifest.version}"`);
 if (lock.version !== v || lock.packages?.[""]?.version !== v) errors.push(`package-lock.json: version differs from ${v}`);
-if (cliPkg.version !== v) errors.push(`cli/package.json: version ${cliPkg.version}, manifest.json has ${v}`);
+if (cliPkg.version !== v) errors.push(`cli/package.json: version ${cliPkg.version}, package.json has ${v}`);
 if (cliLock.version !== v || cliLock.packages?.[""]?.version !== v) errors.push(`cli/package-lock.json: version differs from ${v}`);
 if (versions[v] !== manifest.minAppVersion) errors.push(`versions.json: "${v}" must be "${manifest.minAppVersion}"`);
 if (!new RegExp(`^## ${v.replaceAll(".", "\\.")} \\(\\d{4}-\\d{2}-\\d{2}\\)$`, "m").test(read("CHANGELOG.md"))) {
