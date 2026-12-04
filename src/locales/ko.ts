@@ -178,6 +178,7 @@ export const ko: Strings = {
 	meaningAbout:
 		"단어 검색은 입력한 단어를 어떤 형태로든 찾습니다. 의미 검색은 같은 내용을 다른 말로 쓴 노트도 찾습니다. “강아지가 시무룩해”로 주인을 그리워하는 반려동물 노트를 찾고, 한국어 질문으로 영어 노트도 찾습니다. 각 결과에는 얼마나 가까운지 퍼센트로 표시됩니다.",
 	meaningNeeds: "이를 위해 모델이 필요합니다. 모델은 플러그인에 들어 있지 않으며 따로 한 번만 내려받습니다. 모델은 두 가지이며 설정에서 바꿀 수 있습니다.",
+	meaningNeedsOne: "이를 위해서는 모델이 필요합니다. 플러그인에 포함되어 있지 않으며 한 번만 따로 내려받습니다.",
 	meaningFacts: (kind: "fast" | "precise", mb: number, disk: number) =>
 		kind === "fast"
 			? [
@@ -190,6 +191,7 @@ export const ko: Strings = {
 					"노트를 처음 읽는 데 몇 분이 걸립니다. 노트북에서 문단 12,000개짜리 보관소라면 약 3분입니다. 그다음에는 새 노트와 바뀐 노트만 읽습니다.",
 				],
 	meaningPrivate: "두 모델 모두 이 기기에서 동작하며 노트를 어디에도 보내지 않습니다. 모델은 GistWise 설정에서 지울 수 있습니다.",
+	meaningPrivateOne: "모델은 이 기기에서 실행되며 노트는 어디로도 전송되지 않습니다. GistWise 설정에서 삭제할 수 있습니다.",
 	meaningKindName: (kind: "fast" | "precise"): string => (kind === "fast" ? "빠른 모델" : "정밀 모델"),
 	meaningKind: (kind: "fast" | "precise", mb: number, here: boolean) => `${kind === "fast" ? "빠름" : "정밀"}, ${mb}MB${here ? " (이 기기에 있음)" : ""}`,
 	meaningModel: "모델",
@@ -204,6 +206,7 @@ export const ko: Strings = {
 			: `정밀 모델은 Hugging Face에서 한 번 내려받으며(${mb}MB) 플러그인 폴더에 남습니다. 노트를 처음 읽는 데 몇 분이 걸립니다(노트북에서 문단 12,000개에 약 3분). 그다음에는 새 노트와 바뀐 노트만 읽습니다. 이 기기에서 동작하며 노트를 어디에도 보내지 않습니다.`,
 	meaningDownloading: "모델을 내려받고 확인하는 중입니다. 1~2분 걸립니다…",
 	meaningReady: "모델이 준비되었고 의미 검색이 켜졌습니다. “의미로” 버튼은 결과 보기 옆에 있습니다.",
+	meaningDidNotStart: "GistWise: 지난번에 정밀 모델을 다 불러오기 전에 Obsidian이 종료되었습니다. 기기의 메모리가 부족했을 가능성이 큽니다. 의미 검색은 일단 꺼 두었습니다. 빠른 모델은 메모리를 훨씬 적게 씁니다.",
 	meaningFailed: (why: string) => `모델을 내려받지 못했습니다 (${why}). 연결을 확인하고 다시 시도하세요.`,
 	meaningUpdate: "모델 업데이트",
 	meaningUpdateDesc: (mb: number) => `이 버전의 플러그인에는 의미 검색을 위한 더 나은 모델이 있습니다. Hugging Face에서 ${mb}MB를 내려받아 이전 모델을 바꿉니다.`,

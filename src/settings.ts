@@ -1,6 +1,6 @@
-import { App, Notice, PluginSettingTab, Setting, SettingDefinitionItem, SettingPage } from "obsidian";
+import { App, Notice, Platform, PluginSettingTab, Setting, SettingDefinitionItem, SettingPage } from "obsidian";
 import type { AgentFile } from "./agent";
-import { DISK_MB, DOWNLOAD_MB, MEANING_KINDS } from "./meaning/link";
+import { DISK_MB, DOWNLOAD_MB, meaningKinds } from "./meaning/link";
 import { DEFAULT_WEIGHTS, Field, FIELDS, Granularity, Weights } from "./engine/engine";
 import { Strings, t } from "./i18n";
 import type GistWisePlugin from "./main";
@@ -98,18 +98,23 @@ export class GistWiseSettingTab extends PluginSettingTab {
 					page: () => this.profilePage(p),
 				})),
 			},
-			{
-				type: "group",
-				heading: s.settingsPanel,
-				items: [
-					{ name: s.showPanel, desc: s.showPanelDesc, control: { type: "toggle", key: "showPanel", defaultValue: true } },
-					{
-						name: s.resetPanel,
-						desc: s.resetPanelDesc,
-						action: () => this.plugin.panel?.resetPlace(),
-					},
-				],
-			},
+			// On phones the search opens in a window: the panel and its settings are not there.
+			...(Platform.isMobile
+				? []
+				: [
+						{
+							type: "group" as const,
+							heading: s.settingsPanel,
+							items: [
+								{ name: s.showPanel, desc: s.showPanelDesc, control: { type: "toggle" as const, key: "showPanel", defaultValue: true } },
+								{
+									name: s.resetPanel,
+									desc: s.resetPanelDesc,
+									action: () => this.plugin.panel?.resetPlace(),
+								},
+							],
+						},
+					]),
 			{
 				type: "group",
 				heading: s.history,
@@ -183,8 +188,10 @@ export class GistWiseSettingTab extends PluginSettingTab {
 					control: {
 						type: "dropdown",
 						key: KEY_MODEL,
-						options: Object.fromEntries(MEANING_KINDS.map((k) => [k, s.meaningKind(k, DISK_MB[k], m.has(k))])),
+						options: Object.fromEntries(meaningKinds().map((k) => [k, s.meaningKind(k, DISK_MB[k], m.has(k))])),
 					},
+					// One model to choose from (on a phone): no choice to show.
+					visible: () => meaningKinds().length > 1,
 				},
 				{
 					name: m.outdated && kind === "fast" ? s.meaningUpdate : s.meaningGet,

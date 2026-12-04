@@ -178,6 +178,7 @@ export const tr: Strings = {
 	meaningAbout:
 		"Kelimeyle arama, yazdığınızı her biçimde bulur. Anlama göre arama, aynı şeyi başka kelimelerle söyleyen notları da bulur: “köpeğim üzgün”, sahibini özleyen bir evcil hayvan hakkındaki notu bulur; Türkçe bir sorgu İngilizce bir notu bulur. Her sonuç ne kadar yakın olduğunu yüzde olarak gösterir.",
 	meaningNeeds: "Bunun için eklentinin parçası olmayan ve bir kez ayrıca indirilen bir model gerekir. İki model var; ayarlardan aralarında geçiş yapabilirsiniz.",
+	meaningNeedsOne: "Bunun için bir model gerekir. Eklentinin parçası değildir, ayrıca bir kez indirilir.",
 	meaningFacts: (kind: "fast" | "precise", mb: number, disk: number) =>
 		kind === "fast"
 			? [
@@ -190,6 +191,7 @@ export const tr: Strings = {
 					"Notların ilk okunması birkaç dakika sürer: bir dizüstü bilgisayarda 12.000 paragraflık bir kasa için yaklaşık 3 dakika. Sonra yalnızca yeni ve değişen notlar okunur.",
 				],
 	meaningPrivate: "İki model de bu cihazda çalışır, notlar hiçbir yere gönderilmez. Bir model GistWise ayarlarından kaldırılabilir.",
+	meaningPrivateOne: "Model bu cihazda çalışır, notlar hiçbir yere gönderilmez. GistWise ayarlarından kaldırabilirsiniz.",
 	meaningKindName: (kind: "fast" | "precise"): string => (kind === "fast" ? "Hızlı model" : "Hassas model"),
 	meaningKind: (kind: "fast" | "precise", mb: number, here: boolean) => `${kind === "fast" ? "Hızlı" : "Hassas"}, ${mb} MB${here ? " (bu cihazda)" : ""}`,
 	meaningModel: "Model",
@@ -204,6 +206,7 @@ export const tr: Strings = {
 			: `Hassas model Hugging Face'ten bir kez indirilir (${mb} MB) ve eklenti klasöründe kalır. Notların ilk okunması birkaç dakika sürer (dizüstü bilgisayarda 12.000 paragraf için yaklaşık 3); sonra yalnızca yeni ve değişen notlar okunur. Bu cihazda çalışır, notlar hiçbir yere gönderilmez.`,
 	meaningDownloading: "Model indiriliyor ve doğrulanıyor, bir iki dakika sürer…",
 	meaningReady: "Model yerinde, anlama göre arama açık. “Anlama göre” düğmesi sonuç görünümlerinin yanında.",
+	meaningDidNotStart: "GistWise: geçen sefer hassas model yüklenmeyi bitiremeden Obsidian kapandı. Büyük olasılıkla cihazın belleği yetmedi. Anlama göre arama şimdilik kapalı; hızlı model çok daha az bellek kullanır.",
 	meaningFailed: (why: string) => `Model indirilemedi (${why}). Bağlantıyı kontrol edip yeniden deneyin.`,
 	meaningUpdate: "Modeli güncelle",
 	meaningUpdateDesc: (mb: number) => `Eklentinin bu sürümü anlama göre arama için daha iyi bir model getiriyor. Hugging Face'ten ${mb} MB indirir ve eskisinin yerine koyar.`,

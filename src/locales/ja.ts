@@ -178,6 +178,7 @@ export const ja: Strings = {
 	meaningAbout:
 		"単語での検索は、入力した語を語形を問わず見つけます。意味での検索は、同じことを別の言葉で書いたノートも見つけます。「犬が元気ない」で飼い主を恋しがるペットのノートが見つかり、日本語の質問で英語のノートも見つかります。各結果には近さがパーセントで表示されます。",
 	meaningNeeds: "これにはモデルが必要です。モデルはプラグインに含まれず、別途一度だけダウンロードします。モデルは 2 種類あり、設定で切り替えられます。",
+	meaningNeedsOne: "これにはモデルが必要です。プラグインには含まれておらず、別途一度だけダウンロードします。",
 	meaningFacts: (kind: "fast" | "precise", mb: number, disk: number) =>
 		kind === "fast"
 			? [
@@ -190,6 +191,7 @@ export const ja: Strings = {
 					"ノートの初回読み込みには数分かかります。ノートパソコンで 12,000 段落の保管庫なら約 3 分です。その後は新しいノートと変更されたノートだけを読み込みます。",
 				],
 	meaningPrivate: "どちらのモデルもこのデバイス上で動作し、ノートがどこかへ送られることはありません。モデルは GistWise の設定で削除できます。",
+	meaningPrivateOne: "モデルはこのデバイス上で動き、ノートはどこにも送信されません。GistWise の設定で削除できます。",
 	meaningKindName: (kind: "fast" | "precise"): string => (kind === "fast" ? "高速モデル" : "高精度モデル"),
 	meaningKind: (kind: "fast" | "precise", mb: number, here: boolean) => `${kind === "fast" ? "高速" : "高精度"}、${mb} MB${here ? " (このデバイスにあり)" : ""}`,
 	meaningModel: "モデル",
@@ -204,6 +206,7 @@ export const ja: Strings = {
 			: `高精度モデルは Hugging Face から一度だけダウンロードされ (${mb} MB)、プラグインのフォルダに残ります。ノートの初回読み込みには数分かかります (ノートパソコンで 12,000 段落あたり約 3 分)。その後は新しいノートと変更されたノートだけを読み込みます。このデバイス上で動作し、ノートがどこかへ送られることはありません。`,
 	meaningDownloading: "モデルをダウンロードして検証しています。1〜2 分かかります…",
 	meaningReady: "モデルの準備ができ、意味検索がオンになりました。「意味で」ボタンは結果の表示切り替えの隣にあります。",
+	meaningDidNotStart: "GistWise: 前回、高精度モデルの読み込みが終わる前に Obsidian が終了しました。デバイスのメモリが足りなかった可能性があります。意味での検索はいったんオフにしました。高速モデルはずっと少ないメモリで動きます。",
 	meaningFailed: (why: string) => `モデルをダウンロードできませんでした (${why})。接続を確認して、もう一度お試しください。`,
 	meaningUpdate: "モデルを更新",
 	meaningUpdateDesc: (mb: number) => `このバージョンのプラグインには、意味検索のためのよりよいモデルがあります。Hugging Face から ${mb} MB をダウンロードし、古いものと置き換えます。`,

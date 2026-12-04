@@ -13,10 +13,20 @@ export const MEANING_FILE = "meaning.bin";
 export const PRECISE_DIR = "meaning-precise";
 const KEY_ON = "gistwise-meaning";
 const KEY_KIND = "gistwise-meaning-model";
+/** Set while the precise model loads: still set at the next start means Obsidian closed during the load, likely out of memory. */
+const KEY_LOADING = "gistwise-meaning-loading";
 
 /** Fast: a table of word vectors, small and instant. Precise: a small transformer, it understands phrases better. */
 export type MeaningKind = "fast" | "precise";
 export const MEANING_KINDS: MeaningKind[] = ["fast", "precise"];
+
+/**
+ * The models offered on this device. The precise model needs about 650 MB of memory while it runs, more than a phone
+ * gives an app: Obsidian on Android closed while loading it. Phones get the fast one.
+ */
+export function meaningKinds(): MeaningKind[] {
+	return Platform.isMobile ? ["fast"] : MEANING_KINDS;
+}
 
 interface Source {
 	path: string;
@@ -66,12 +76,33 @@ async function sha256(data: ArrayBuffer): Promise<string> {
 	return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
+/** A file is fetched in pieces of this size: on a phone a whole file of 100 MB passed in one go made Obsidian stop responding. */
+const PIECE = 8 * 1024 * 1024;
+
 async function fetchChecked(page: string, revision: string, src: Source): Promise<ArrayBuffer> {
-	const r = await requestUrl({ url: `${page}/resolve/${revision}/${src.path}`, throw: false });
-	if (r.status !== 200) throw new Error(`HTTP ${r.status}`);
-	const data = r.arrayBuffer;
-	if (data.byteLength !== src.size || (await sha256(data)) !== src.sha256) throw new Error("checksum");
-	return data;
+	const url = `${page}/resolve/${revision}/${src.path}`;
+	const out = new Uint8Array(src.size);
+	let at = 0;
+	while (at < src.size) {
+		const end = Math.min(src.size, at + PIECE) - 1;
+		const r = await requestUrl({ url, headers: { Range: `bytes=${at}-${end}` }, throw: false });
+		// A server that gives the whole file instead of the piece: take it as it is.
+		if (r.status === 200 && at === 0) {
+			const whole = r.arrayBuffer;
+			if (whole.byteLength !== src.size) throw new Error("checksum");
+			out.set(new Uint8Array(whole));
+			break;
+		}
+		if (r.status !== 206) throw new Error(`HTTP ${r.status}`);
+		const piece = new Uint8Array(r.arrayBuffer);
+		if (piece.length !== end - at + 1) throw new Error("checksum");
+		out.set(piece, at);
+		at += piece.length;
+		// Let the app draw and answer between pieces.
+		await new Promise((done) => window.setTimeout(done, 0));
+	}
+	if ((await sha256(out.buffer)) !== src.sha256) throw new Error("checksum");
+	return out.buffer;
 }
 
 /** From this many parts to read, a message says how long it takes and another says when it is done. */
@@ -156,15 +187,22 @@ export class MeaningLink {
 		if (whole) this.sizes.set("precise", Object.values(PRECISE.files).reduce((s, f) => s + f.size, 0));
 		const saved = this.plugin.loadLocal(KEY_KIND);
 		this.kind = saved === "precise" || saved === "fast" ? saved : this.has("precise") && !this.has("fast") ? "precise" : "fast";
+		if (!meaningKinds().includes(this.kind)) this.kind = "fast";
 		this.state = this.installed ? "installed" : "none";
 		if (this.has("precise")) await this.writeWasm();
+		// The precise model was loading when Obsidian closed (a phone out of memory): it is not loaded again by itself.
+		if (this.plugin.loadLocal(KEY_LOADING) === true) {
+			this.plugin.saveLocal(KEY_LOADING, null);
+			this.plugin.saveLocal(KEY_ON, null);
+			new Notice(t().meaningDidNotStart, 20000);
+		}
 		if (this.installed && this.plugin.loadLocal(KEY_ON) === true) await this.setOn(true);
 		else this.changed();
 	}
 
 	/** Chooses the model; with search by meaning on, the notes are read again by the new one. */
 	async choose(kind: MeaningKind): Promise<void> {
-		if (kind === this.kind || this.downloading) return;
+		if (kind === this.kind || this.downloading || !meaningKinds().includes(kind)) return;
 		// Search by meaning that was on stays wanted across a model not yet downloaded, and comes back with the next one that is here.
 		const wasOn = this.on || this.onWhenHere;
 		await this.setOn(false);
@@ -282,8 +320,12 @@ export class MeaningLink {
 		if (this.state === "installed") {
 			this.state = "loading";
 			this.changed();
+			// Watched on phones only, where memory runs out; on a computer closing Obsidian during the load is just closing it.
+			const precise = this.kind === "precise" && Platform.isMobile;
+			if (precise) this.plugin.saveLocal(KEY_LOADING, true);
 			try {
 				const model = this.kind === "fast" ? await this.loadFast() : await this.loadPrecise();
+				if (precise) this.plugin.saveLocal(KEY_LOADING, null);
 				if (load !== this.loads || this.unloaded || !this.on || this.state !== "loading") {
 					if (model instanceof PreciseModel) model.close();
 					if (load === this.loads && this.state === "loading") this.state = "installed";
@@ -293,6 +335,7 @@ export class MeaningLink {
 				if (model instanceof PreciseModel) this.precise = model;
 				this.state = "ready";
 			} catch (e) {
+				if (precise) this.plugin.saveLocal(KEY_LOADING, null);
 				if (load !== this.loads || this.unloaded) return;
 				console.warn("GistWise: could not load the model", e);
 				this.state = "installed";

@@ -13,6 +13,7 @@ All notable changes to GistWise. Versions follow [Semantic Versioning](https://s
 - Tool for agents: `vaults add NAME FOLDER` remembers vaults by name, so `--vault work` is enough; `--model fast|precise|<file>` chooses the model for `--meaning`, by default the precise one when it is downloaded; the first line of an answer says whether the index is up to date; on Windows a `gistwise.cmd` starter sits next to `gistwise.mjs`.
 - The instructions for agents say when to search with GistWise and when to open the vault's own map or index note first.
 - The plugin speaks 12 more languages, following the language of Obsidian: Chinese (Simplified and Traditional), French, German, Italian, Japanese, Korean, Polish, Portuguese, Spanish, Turkish and Ukrainian, besides English and Russian. The instructions it writes for AI agents stay in English for these languages.
+- Search by meaning on phones: the model is downloaded in pieces of 8 MB. Before, downloading it in one piece could make Obsidian on a phone stop responding or close. The precise model is offered on computers only.
 
 ## 1.2.0 (2026-11-28)
 

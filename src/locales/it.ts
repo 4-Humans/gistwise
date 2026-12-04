@@ -178,6 +178,7 @@ export const it: Strings = {
 	meaningAbout:
 		"La ricerca per parole trova ciò che hai scritto, in qualsiasi forma. La ricerca per significato trova anche le note che dicono la stessa cosa con altre parole: «il mio cane è triste» trova una nota su un animale a cui manca il padrone, e una query in italiano trova una nota in inglese. Ogni risultato mostra in percentuale quanto è vicino.",
 	meaningNeeds: "Serve un modello, che non fa parte del plugin e si scarica a parte, una sola volta. Ce ne sono due; puoi passare dall'uno all'altro nelle impostazioni.",
+	meaningNeedsOne: "Serve un modello, che non fa parte del plugin e si scarica a parte, una sola volta.",
 	meaningFacts: (kind: "fast" | "precise", mb: number, disk: number) =>
 		kind === "fast"
 			? [
@@ -190,6 +191,7 @@ export const it: Strings = {
 					"La prima lettura delle note richiede qualche minuto: su un portatile circa 3 minuti per un vault di 12.000 paragrafi. Dopo si leggono solo le note nuove e modificate.",
 				],
 	meaningPrivate: "Entrambi i modelli funzionano su questo dispositivo, le note non vengono mai inviate da nessuna parte. Un modello si può togliere nelle impostazioni di GistWise.",
+	meaningPrivateOne: "Il modello funziona su questo dispositivo, le note non vengono inviate da nessuna parte. Puoi rimuoverlo nelle impostazioni di GistWise.",
 	meaningKindName: (kind: "fast" | "precise"): string => (kind === "fast" ? "Modello veloce" : "Modello preciso"),
 	meaningKind: (kind: "fast" | "precise", mb: number, here: boolean) => `${kind === "fast" ? "Veloce" : "Preciso"}, ${mb} MB${here ? " (su questo dispositivo)" : ""}`,
 	meaningModel: "Modello",
@@ -204,6 +206,7 @@ export const it: Strings = {
 			: `Il modello preciso si scarica una volta da Hugging Face (${mb} MB) e resta nella cartella del plugin. La prima lettura delle note richiede qualche minuto (circa 3 per 12.000 paragrafi su un portatile); dopo si leggono solo le note nuove e modificate. Funziona su questo dispositivo, le note non vengono mai inviate da nessuna parte.`,
 	meaningDownloading: "Download e verifica del modello, ci vuole un minuto o due…",
 	meaningReady: "Il modello è pronto e la ricerca per significato è attiva. Il pulsante «Per significato» è accanto alle viste dei risultati.",
+	meaningDidNotStart: "GistWise: l'ultima volta il modello preciso non ha finito di caricarsi e Obsidian si è chiuso. Probabilmente il dispositivo ha esaurito la memoria. La ricerca per significato è disattivata per ora; il modello veloce richiede molta meno memoria.",
 	meaningFailed: (why: string) => `Impossibile scaricare il modello (${why}). Controlla la connessione e riprova.`,
 	meaningUpdate: "Aggiorna il modello",
 	meaningUpdateDesc: (mb: number) => `Questa versione del plugin porta un modello migliore per la ricerca per significato. Scarica ${mb} MB da Hugging Face e sostituisce quello vecchio.`,
