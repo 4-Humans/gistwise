@@ -186,7 +186,7 @@ export const pl: Strings = {
 			: [
 					"Model: bekko-embedding-v1-a8m od hotchpotch, licencja MIT. Lepiej rozumie pytania i całe zdania; to mały transformer.",
 					`Pobieranie: ${mb} MB z Hugging Face, sprawdzone sumą kontrolną. Na dysku: tyle samo w folderze wtyczki, plus wektory przeczytanych notatek.`,
-					"Pierwsze czytanie notatek trwa kilka minut: na laptopie około 7 minut dla sejfu z 12 000 akapitów. Potem czytane są tylko nowe i zmienione notatki.",
+					"Pierwsze czytanie notatek trwa kilka minut: na laptopie około 3 minut dla sejfu z 12 000 akapitów. Potem czytane są tylko nowe i zmienione notatki.",
 				],
 	meaningPrivate: "Oba modele działają na tym urządzeniu, notatki nigdzie nie są wysyłane. Model można usunąć w ustawieniach GistWise.",
 	meaningKindName: (kind: "fast" | "precise"): string => (kind === "fast" ? "Szybki model" : "Dokładny model"),
@@ -200,7 +200,7 @@ export const pl: Strings = {
 	meaningGetDesc: (kind: "fast" | "precise", mb: number, disk: number) =>
 		kind === "fast"
 			? `Aby szukać po znaczeniu, nie tylko po słowach: „mój pies jest smutny” znajdzie też notatkę o zwierzaku, który tęskni za właścicielem, w wielu językach. Model pobiera się raz z Hugging Face (${mb} MB); plik około ${disk} MB zostaje w folderze wtyczki. Działa na tym urządzeniu, notatki nigdzie nie są wysyłane.`
-			: `Dokładny model pobiera się raz z Hugging Face (${mb} MB) i zostaje w folderze wtyczki. Pierwsze czytanie notatek trwa kilka minut (około 7 dla 12 000 akapitów na laptopie); potem czytane są tylko nowe i zmienione notatki. Działa na tym urządzeniu, notatki nigdzie nie są wysyłane.`,
+			: `Dokładny model pobiera się raz z Hugging Face (${mb} MB) i zostaje w folderze wtyczki. Pierwsze czytanie notatek trwa kilka minut (około 3 dla 12 000 akapitów na laptopie); potem czytane są tylko nowe i zmienione notatki. Działa na tym urządzeniu, notatki nigdzie nie są wysyłane.`,
 	meaningDownloading: "Pobieranie i sprawdzanie modelu, potrwa to minutę lub dwie…",
 	meaningReady: "Model jest na miejscu, wyszukiwanie po znaczeniu jest włączone. Przycisk „Po znaczeniu” jest obok widoków wyników.",
 	meaningFailed: (why: string) => `Nie udało się pobrać modelu (${why}). Sprawdź połączenie i spróbuj ponownie.`,

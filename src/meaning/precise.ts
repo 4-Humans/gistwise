@@ -1,5 +1,5 @@
 import type { Embedder } from "./model";
-import { PRECISE_BY_SECTION, PRECISE_SCALE, preciseText } from "./precise-info";
+import { PRECISE_BY_SECTION, PRECISE_SCALE, PRECISE_WORDS_WEIGHT, preciseText } from "./precise-info";
 
 /** The worker that runs the precise model, built with the plugin and carried inside it as text (see esbuild.config.mjs). */
 declare const GISTWISE_PRECISE_WORKER: string;
@@ -26,6 +26,7 @@ type Reply = { id: number; error?: string; dims?: number; vecs?: Float32Array[] 
 export class PreciseModel implements Embedder {
 	readonly scale = PRECISE_SCALE;
 	readonly bySection = PRECISE_BY_SECTION;
+	readonly wordsWeight = PRECISE_WORDS_WEIGHT;
 	private nextId = 1;
 	private waiting = new Map<number, { ok: (r: Reply) => void; fail: (e: Error) => void }>();
 

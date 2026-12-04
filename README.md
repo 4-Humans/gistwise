@@ -82,7 +82,11 @@ It needs a small language model, which is not part of the plugin. Press **By mea
 There are two models; **Settings → GistWise → Search by meaning → Model** chooses one on each device:
 
 - **Fast**: [static-similarity-mrl-multilingual-v1](https://huggingface.co/sentence-transformers/static-similarity-mrl-multilingual-v1) by Sentence Transformers (Apache-2.0). A table of word vectors: instant, also on phones. Downloaded once (111 MB), about 28 MB stay as `meaning.bin`.
-- **Precise**: [bekko-embedding-v1-a8m](https://huggingface.co/hotchpotch/bekko-embedding-v1-a8m) by hotchpotch (MIT). A small transformer that understands questions and whole phrases better. Downloaded once (165 MB) into the folder `meaning-precise`. It runs in a worker of its own with [ONNX Runtime for the web](https://github.com/microsoft/onnxruntime) (MIT), which the plugin carries, so Obsidian stays responsive. Its first reading of the notes takes a few minutes, about 7 on a laptop for a vault of 12,000 paragraphs; a message says how long and another says when it is done. What it has read is kept in `meaning-precise/vectors.bin`, so later only new and changed notes are read.
+- **Precise**: [bekko-embedding-v1-a8m](https://huggingface.co/hotchpotch/bekko-embedding-v1-a8m) by hotchpotch (MIT). A small transformer that understands questions and whole phrases better; it reads each section whole, with its headings. Downloaded once (165 MB) into the folder `meaning-precise`. It runs in a worker of its own with [ONNX Runtime for the web](https://github.com/microsoft/onnxruntime) (MIT), which the plugin carries, so Obsidian stays responsive. Its first reading of the notes takes a few minutes, about 3 on a laptop for a vault of 12,000 paragraphs; a message says how long and another says when it is done. What it has read is kept in `meaning-precise/vectors.bin`, so later only new and changed notes are read.
+
+Both models are multilingual: the fast one was trained on 51 languages, the precise one is built on a model trained on more than 100. We have measured them on English and Russian notes, including questions in one language about notes in the other.
+
+On 19 real questions about two of our own vaults, the right note came first 14 times with the precise model, 5 times with the fast one and 6 times by words alone; it was among the first five 17, 13 and 9 times.
 
 Both models are pinned to one version, run on your device, and your notes are never sent anywhere. A newer plugin version may come with a better fast model; the settings then offer **Update the model**.
 

@@ -186,7 +186,7 @@ export const it: Strings = {
 			: [
 					"Modello: bekko-embedding-v1-a8m di hotchpotch, licenza MIT. Capisce meglio le domande e le frasi intere; è un piccolo transformer.",
 					`Download: ${mb} MB da Hugging Face, verificato con il suo checksum. Su disco: altrettanto nella cartella del plugin, più i vettori delle note che ha letto.`,
-					"La prima lettura delle note richiede qualche minuto: su un portatile circa 7 minuti per un vault di 12.000 paragrafi. Dopo si leggono solo le note nuove e modificate.",
+					"La prima lettura delle note richiede qualche minuto: su un portatile circa 3 minuti per un vault di 12.000 paragrafi. Dopo si leggono solo le note nuove e modificate.",
 				],
 	meaningPrivate: "Entrambi i modelli funzionano su questo dispositivo, le note non vengono mai inviate da nessuna parte. Un modello si può togliere nelle impostazioni di GistWise.",
 	meaningKindName: (kind: "fast" | "precise"): string => (kind === "fast" ? "Modello veloce" : "Modello preciso"),
@@ -200,7 +200,7 @@ export const it: Strings = {
 	meaningGetDesc: (kind: "fast" | "precise", mb: number, disk: number) =>
 		kind === "fast"
 			? `Per cercare per significato, non solo per parole: «il mio cane è triste» trova anche una nota su un animale a cui manca il padrone, in molte lingue. Il modello si scarica una volta da Hugging Face (${mb} MB); un file di circa ${disk} MB resta nella cartella del plugin. Funziona su questo dispositivo, le note non vengono mai inviate da nessuna parte.`
-			: `Il modello preciso si scarica una volta da Hugging Face (${mb} MB) e resta nella cartella del plugin. La prima lettura delle note richiede qualche minuto (circa 7 per 12.000 paragrafi su un portatile); dopo si leggono solo le note nuove e modificate. Funziona su questo dispositivo, le note non vengono mai inviate da nessuna parte.`,
+			: `Il modello preciso si scarica una volta da Hugging Face (${mb} MB) e resta nella cartella del plugin. La prima lettura delle note richiede qualche minuto (circa 3 per 12.000 paragrafi su un portatile); dopo si leggono solo le note nuove e modificate. Funziona su questo dispositivo, le note non vengono mai inviate da nessuna parte.`,
 	meaningDownloading: "Download e verifica del modello, ci vuole un minuto o due…",
 	meaningReady: "Il modello è pronto e la ricerca per significato è attiva. Il pulsante «Per significato» è accanto alle viste dei risultati.",
 	meaningFailed: (why: string) => `Impossibile scaricare il modello (${why}). Controlla la connessione e riprova.`,

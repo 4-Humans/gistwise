@@ -76,8 +76,8 @@ async function fetchChecked(page: string, revision: string, src: Source): Promis
 
 /** From this many parts to read, a message says how long it takes and another says when it is done. */
 const LOUD_PARTS = 300;
-/** Time the precise model takes for a part, measured on a laptop on two real vaults (17 and 37 ms), rounded up. */
-const MS_PER_PART = 40;
+/** Time the precise model takes for a section, measured on a laptop on two real vaults (59 and 82 ms), rounded. */
+const MS_PER_PART = 80;
 
 export type MeaningState = "none" | "downloading" | "installed" | "loading" | "ready";
 

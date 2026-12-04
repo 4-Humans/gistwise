@@ -186,7 +186,7 @@ export const zh: Strings = {
 			: [
 					"模型：hotchpotch 的 bekko-embedding-v1-a8m，MIT 许可证。更能理解问题和完整的句子；它是一个小型 transformer。",
 					`下载：从 Hugging Face 下载 ${mb} MB，并用校验和核对。磁盘占用：插件文件夹中大小相同，另加已读取笔记的向量。`,
-					"第一次读取笔记需要几分钟：在笔记本电脑上，一个 12,000 段的库大约需要 7 分钟。之后只读取新增和修改过的笔记。",
+					"第一次读取笔记需要几分钟：在笔记本电脑上，一个 12,000 段的库大约需要 3 分钟。之后只读取新增和修改过的笔记。",
 				],
 	meaningPrivate: "两个模型都在本设备上运行，笔记不会被发送到任何地方。可以在 GistWise 设置中删除模型。",
 	meaningKindName: (kind: "fast" | "precise"): string => (kind === "fast" ? "快速模型" : "精确模型"),
@@ -200,7 +200,7 @@ export const zh: Strings = {
 	meaningGetDesc: (kind: "fast" | "precise", mb: number, disk: number) =>
 		kind === "fast"
 			? `不仅按词，还能按含义搜索：“我的狗很难过”也能找到一篇关于宠物想念主人的笔记，支持多种语言。模型从 Hugging Face 下载一次（${mb} MB），插件文件夹中会保留一个约 ${disk} MB 的文件。它在本设备上运行，笔记不会被发送到任何地方。`
-			: `精确模型从 Hugging Face 下载一次（${mb} MB），保存在插件文件夹中。第一次读取笔记需要几分钟（在笔记本电脑上 12,000 段约 7 分钟）；之后只读取新增和修改过的笔记。它在本设备上运行，笔记不会被发送到任何地方。`,
+			: `精确模型从 Hugging Face 下载一次（${mb} MB），保存在插件文件夹中。第一次读取笔记需要几分钟（在笔记本电脑上 12,000 段约 3 分钟）；之后只读取新增和修改过的笔记。它在本设备上运行，笔记不会被发送到任何地方。`,
 	meaningDownloading: "正在下载并核对模型，需要一两分钟…",
 	meaningReady: "模型已就绪，按含义搜索已开启。“按含义”按钮在结果视图旁边。",
 	meaningFailed: (why: string) => `无法下载模型（${why}）。请检查网络连接后重试。`,

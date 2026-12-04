@@ -186,7 +186,7 @@ export const fr: Strings = {
 			: [
 					"Modèle : bekko-embedding-v1-a8m de hotchpotch, licence MIT. Comprend mieux les questions et les phrases entières ; c'est un petit transformer.",
 					`Téléchargement : ${mb} Mo depuis Hugging Face, vérifié par sa somme de contrôle. Sur le disque : autant dans le dossier du plugin, plus les vecteurs des notes qu'il a lues.`,
-					"La première lecture des notes prend quelques minutes : sur un portable, environ 7 minutes pour un coffre de 12 000 paragraphes. Ensuite, seules les notes nouvelles et modifiées sont lues.",
+					"La première lecture des notes prend quelques minutes : sur un portable, environ 3 minutes pour un coffre de 12 000 paragraphes. Ensuite, seules les notes nouvelles et modifiées sont lues.",
 				],
 	meaningPrivate: "Les deux modèles tournent sur cet appareil, les notes ne sont jamais envoyées nulle part. Un modèle se retire dans les réglages de GistWise.",
 	meaningKindName: (kind: "fast" | "precise"): string => (kind === "fast" ? "Modèle rapide" : "Modèle précis"),
@@ -200,7 +200,7 @@ export const fr: Strings = {
 	meaningGetDesc: (kind: "fast" | "precise", mb: number, disk: number) =>
 		kind === "fast"
 			? `Pour chercher par le sens, pas seulement par les mots : « mon chien est triste » trouve aussi une note sur un animal à qui son maître manque, dans de nombreuses langues. Le modèle se télécharge une fois depuis Hugging Face (${mb} Mo) ; un fichier d'environ ${disk} Mo reste dans le dossier du plugin. Il tourne sur cet appareil, les notes ne sont jamais envoyées nulle part.`
-			: `Le modèle précis se télécharge une fois depuis Hugging Face (${mb} Mo) et reste dans le dossier du plugin. La première lecture des notes prend quelques minutes (environ 7 pour 12 000 paragraphes sur un portable) ; ensuite, seules les notes nouvelles et modifiées sont lues. Il tourne sur cet appareil, les notes ne sont jamais envoyées nulle part.`,
+			: `Le modèle précis se télécharge une fois depuis Hugging Face (${mb} Mo) et reste dans le dossier du plugin. La première lecture des notes prend quelques minutes (environ 3 pour 12 000 paragraphes sur un portable) ; ensuite, seules les notes nouvelles et modifiées sont lues. Il tourne sur cet appareil, les notes ne sont jamais envoyées nulle part.`,
 	meaningDownloading: "Téléchargement et vérification du modèle, une ou deux minutes…",
 	meaningReady: "Le modèle est en place et la recherche par le sens est activée. Le bouton « Par le sens » est à côté des vues de résultats.",
 	meaningFailed: (why: string) => `Impossible de télécharger le modèle (${why}). Vérifiez la connexion et réessayez.`,

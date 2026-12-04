@@ -186,7 +186,7 @@ export const de: Strings = {
 			: [
 					"Modell: bekko-embedding-v1-a8m von hotchpotch, Lizenz MIT. Versteht Fragen und ganze Sätze besser; es ist ein kleiner Transformer.",
 					`Download: ${mb} MB von Hugging Face, mit Prüfsumme geprüft. Auf der Festplatte: genauso viel im Ordner des Plugins, dazu die Vektoren der gelesenen Notizen.`,
-					"Das erste Lesen der Notizen dauert einige Minuten: auf einem Laptop etwa 7 Minuten für einen Vault mit 12.000 Absätzen. Danach werden nur neue und geänderte Notizen gelesen.",
+					"Das erste Lesen der Notizen dauert einige Minuten: auf einem Laptop etwa 3 Minuten für einen Vault mit 12.000 Absätzen. Danach werden nur neue und geänderte Notizen gelesen.",
 				],
 	meaningPrivate: "Beide Modelle laufen auf diesem Gerät, Notizen werden nirgendwohin gesendet. Ein Modell lässt sich in den GistWise-Einstellungen entfernen.",
 	meaningKindName: (kind: "fast" | "precise"): string => (kind === "fast" ? "Schnelles Modell" : "Genaues Modell"),
@@ -200,7 +200,7 @@ export const de: Strings = {
 	meaningGetDesc: (kind: "fast" | "precise", mb: number, disk: number) =>
 		kind === "fast"
 			? `Um nach Bedeutung zu suchen, nicht nur nach Wörtern: „mein Hund ist traurig“ findet auch eine Notiz über ein Haustier, das sein Herrchen vermisst, in vielen Sprachen. Das Modell wird einmalig von Hugging Face heruntergeladen (${mb} MB); eine Datei von etwa ${disk} MB bleibt im Ordner des Plugins. Es läuft auf diesem Gerät, Notizen werden nirgendwohin gesendet.`
-			: `Das genaue Modell wird einmalig von Hugging Face heruntergeladen (${mb} MB) und bleibt im Ordner des Plugins. Das erste Lesen der Notizen dauert einige Minuten (etwa 7 für 12.000 Absätze auf einem Laptop); danach werden nur neue und geänderte Notizen gelesen. Es läuft auf diesem Gerät, Notizen werden nirgendwohin gesendet.`,
+			: `Das genaue Modell wird einmalig von Hugging Face heruntergeladen (${mb} MB) und bleibt im Ordner des Plugins. Das erste Lesen der Notizen dauert einige Minuten (etwa 3 für 12.000 Absätze auf einem Laptop); danach werden nur neue und geänderte Notizen gelesen. Es läuft auf diesem Gerät, Notizen werden nirgendwohin gesendet.`,
 	meaningDownloading: "Modell wird heruntergeladen und geprüft, das dauert ein bis zwei Minuten…",
 	meaningReady: "Das Modell ist da, die Suche nach Bedeutung ist an. Der Knopf „Nach Bedeutung“ steht neben den Ergebnisansichten.",
 	meaningFailed: (why: string) => `Das Modell konnte nicht heruntergeladen werden (${why}). Verbindung prüfen und erneut versuchen.`,

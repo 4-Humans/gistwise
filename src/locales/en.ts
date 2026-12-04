@@ -184,7 +184,7 @@ export const en = {
 			: [
 					"Model: bekko-embedding-v1-a8m by hotchpotch, MIT license. Understands questions and whole phrases better; it is a small transformer.",
 					`Download: ${mb} MB from Hugging Face, checked against its checksum. On disk: as much in the plugin's folder, plus the vectors of the notes it has read.`,
-					"The first reading of the notes takes a few minutes: on a laptop about 7 minutes for a vault of 12,000 paragraphs. After that only new and changed notes are read.",
+					"The first reading of the notes takes a few minutes: on a laptop about 3 minutes for a vault of 12,000 paragraphs. After that only new and changed notes are read.",
 				],
 	meaningPrivate: "Either model runs on this device, notes are never sent anywhere. A model can be removed in the GistWise settings.",
 	meaningKindName: (kind: "fast" | "precise"): string => (kind === "fast" ? "Fast model" : "Precise model"),
@@ -198,7 +198,7 @@ export const en = {
 	meaningGetDesc: (kind: "fast" | "precise", mb: number, disk: number) =>
 		kind === "fast"
 			? `To search by meaning, not only by words: “my dog is sad” also finds a note about a pet that misses its owner, in English and Russian. The model is downloaded once from Hugging Face (${mb} MB); a file of about ${disk} MB stays in the plugin's folder. It runs on this device, notes are never sent anywhere.`
-			: `The precise model is downloaded once from Hugging Face (${mb} MB) and stays in the plugin's folder. The first reading of the notes takes a few minutes (about 7 for 12,000 paragraphs on a laptop); after that only new and changed notes are read. It runs on this device, notes are never sent anywhere.`,
+			: `The precise model is downloaded once from Hugging Face (${mb} MB) and stays in the plugin's folder. The first reading of the notes takes a few minutes (about 3 for 12,000 paragraphs on a laptop); after that only new and changed notes are read. It runs on this device, notes are never sent anywhere.`,
 	meaningDownloading: "Downloading and checking the model, this takes a minute or two…",
 	meaningReady: "The model is in place and search by meaning is on. The “By meaning” button is next to the result views.",
 	meaningFailed: (why: string) => `Could not download the model (${why}). Check the connection and try again.`,

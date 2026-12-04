@@ -186,7 +186,7 @@ export const tr: Strings = {
 			: [
 					"Model: hotchpotch'tan bekko-embedding-v1-a8m, MIT lisansı. Soruları ve bütün cümleleri daha iyi anlar; küçük bir transformer'dır.",
 					`İndirme: Hugging Face'ten ${mb} MB, sağlama toplamıyla doğrulanır. Diskte: eklenti klasöründe aynı kadar, artı okuduğu notların vektörleri.`,
-					"Notların ilk okunması birkaç dakika sürer: bir dizüstü bilgisayarda 12.000 paragraflık bir kasa için yaklaşık 7 dakika. Sonra yalnızca yeni ve değişen notlar okunur.",
+					"Notların ilk okunması birkaç dakika sürer: bir dizüstü bilgisayarda 12.000 paragraflık bir kasa için yaklaşık 3 dakika. Sonra yalnızca yeni ve değişen notlar okunur.",
 				],
 	meaningPrivate: "İki model de bu cihazda çalışır, notlar hiçbir yere gönderilmez. Bir model GistWise ayarlarından kaldırılabilir.",
 	meaningKindName: (kind: "fast" | "precise"): string => (kind === "fast" ? "Hızlı model" : "Hassas model"),
@@ -200,7 +200,7 @@ export const tr: Strings = {
 	meaningGetDesc: (kind: "fast" | "precise", mb: number, disk: number) =>
 		kind === "fast"
 			? `Yalnızca kelimeyle değil, anlama göre aramak için: “köpeğim üzgün”, sahibini özleyen bir evcil hayvan hakkındaki notu da bulur, birçok dilde. Model Hugging Face'ten bir kez indirilir (${mb} MB); eklenti klasöründe yaklaşık ${disk} MB'lık bir dosya kalır. Bu cihazda çalışır, notlar hiçbir yere gönderilmez.`
-			: `Hassas model Hugging Face'ten bir kez indirilir (${mb} MB) ve eklenti klasöründe kalır. Notların ilk okunması birkaç dakika sürer (dizüstü bilgisayarda 12.000 paragraf için yaklaşık 7); sonra yalnızca yeni ve değişen notlar okunur. Bu cihazda çalışır, notlar hiçbir yere gönderilmez.`,
+			: `Hassas model Hugging Face'ten bir kez indirilir (${mb} MB) ve eklenti klasöründe kalır. Notların ilk okunması birkaç dakika sürer (dizüstü bilgisayarda 12.000 paragraf için yaklaşık 3); sonra yalnızca yeni ve değişen notlar okunur. Bu cihazda çalışır, notlar hiçbir yere gönderilmez.`,
 	meaningDownloading: "Model indiriliyor ve doğrulanıyor, bir iki dakika sürer…",
 	meaningReady: "Model yerinde, anlama göre arama açık. “Anlama göre” düğmesi sonuç görünümlerinin yanında.",
 	meaningFailed: (why: string) => `Model indirilemedi (${why}). Bağlantıyı kontrol edip yeniden deneyin.`,

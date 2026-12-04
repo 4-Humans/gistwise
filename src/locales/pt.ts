@@ -186,7 +186,7 @@ export const pt: Strings = {
 			: [
 					"Modelo: bekko-embedding-v1-a8m de hotchpotch, licença MIT. Entende melhor perguntas e frases inteiras; é um transformer pequeno.",
 					`Download: ${mb} MB do Hugging Face, conferido pela soma de verificação. No disco: o mesmo na pasta do plugin, mais os vetores das notas que ele leu.`,
-					"A primeira leitura das notas leva alguns minutos: em um notebook, cerca de 7 minutos para um cofre de 12.000 parágrafos. Depois só as notas novas e alteradas são lidas.",
+					"A primeira leitura das notas leva alguns minutos: em um notebook, cerca de 3 minutos para um cofre de 12.000 parágrafos. Depois só as notas novas e alteradas são lidas.",
 				],
 	meaningPrivate: "Os dois modelos rodam neste dispositivo, as notas nunca são enviadas para lugar nenhum. Um modelo pode ser removido nas configurações do GistWise.",
 	meaningKindName: (kind: "fast" | "precise"): string => (kind === "fast" ? "Modelo rápido" : "Modelo preciso"),
@@ -200,7 +200,7 @@ export const pt: Strings = {
 	meaningGetDesc: (kind: "fast" | "precise", mb: number, disk: number) =>
 		kind === "fast"
 			? `Para pesquisar por significado, não só por palavras: “meu cachorro está triste” também encontra uma nota sobre um bicho com saudade do dono, em muitos idiomas. O modelo é baixado uma vez do Hugging Face (${mb} MB); um arquivo de cerca de ${disk} MB fica na pasta do plugin. Ele roda neste dispositivo, as notas nunca são enviadas para lugar nenhum.`
-			: `O modelo preciso é baixado uma vez do Hugging Face (${mb} MB) e fica na pasta do plugin. A primeira leitura das notas leva alguns minutos (cerca de 7 para 12.000 parágrafos em um notebook); depois só as notas novas e alteradas são lidas. Ele roda neste dispositivo, as notas nunca são enviadas para lugar nenhum.`,
+			: `O modelo preciso é baixado uma vez do Hugging Face (${mb} MB) e fica na pasta do plugin. A primeira leitura das notas leva alguns minutos (cerca de 3 para 12.000 parágrafos em um notebook); depois só as notas novas e alteradas são lidas. Ele roda neste dispositivo, as notas nunca são enviadas para lugar nenhum.`,
 	meaningDownloading: "Baixando e conferindo o modelo, leva um ou dois minutos…",
 	meaningReady: "O modelo está pronto e a pesquisa por significado está ligada. O botão “Por significado” fica ao lado das visualizações de resultados.",
 	meaningFailed: (why: string) => `Não foi possível baixar o modelo (${why}). Verifique a conexão e tente de novo.`,

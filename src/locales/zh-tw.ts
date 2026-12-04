@@ -186,7 +186,7 @@ export const zhTW: Strings = {
 			: [
 					"模型：hotchpotch 的 bekko-embedding-v1-a8m，MIT 授權。更能理解問題和完整的句子；它是一個小型 transformer。",
 					`下載：從 Hugging Face 下載 ${mb} MB，並以檢查碼核對。磁碟占用：外掛資料夾中大小相同，另加已讀取筆記的向量。`,
-					"第一次讀取筆記需要幾分鐘：在筆記型電腦上，一個 12,000 段的儲存庫大約需要 7 分鐘。之後只讀取新增和修改過的筆記。",
+					"第一次讀取筆記需要幾分鐘：在筆記型電腦上，一個 12,000 段的儲存庫大約需要 3 分鐘。之後只讀取新增和修改過的筆記。",
 				],
 	meaningPrivate: "兩個模型都在本裝置上執行，筆記不會被傳送到任何地方。可以在 GistWise 設定中移除模型。",
 	meaningKindName: (kind: "fast" | "precise"): string => (kind === "fast" ? "快速模型" : "精確模型"),
@@ -200,7 +200,7 @@ export const zhTW: Strings = {
 	meaningGetDesc: (kind: "fast" | "precise", mb: number, disk: number) =>
 		kind === "fast"
 			? `不只依詞，也能依意思搜尋：「我的狗很難過」也能找到一篇關於寵物想念主人的筆記，支援多種語言。模型從 Hugging Face 下載一次（${mb} MB），外掛資料夾中會保留一個約 ${disk} MB 的檔案。它在本裝置上執行，筆記不會被傳送到任何地方。`
-			: `精確模型從 Hugging Face 下載一次（${mb} MB），保存在外掛資料夾中。第一次讀取筆記需要幾分鐘（在筆記型電腦上 12,000 段約 7 分鐘）；之後只讀取新增和修改過的筆記。它在本裝置上執行，筆記不會被傳送到任何地方。`,
+			: `精確模型從 Hugging Face 下載一次（${mb} MB），保存在外掛資料夾中。第一次讀取筆記需要幾分鐘（在筆記型電腦上 12,000 段約 3 分鐘）；之後只讀取新增和修改過的筆記。它在本裝置上執行，筆記不會被傳送到任何地方。`,
 	meaningDownloading: "正在下載並核對模型，需要一兩分鐘…",
 	meaningReady: "模型已就緒，依意思搜尋已開啟。「依意思」按鈕在結果檢視旁邊。",
 	meaningFailed: (why: string) => `無法下載模型（${why}）。請檢查網路連線後再試一次。`,
