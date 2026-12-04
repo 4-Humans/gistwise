@@ -1,7 +1,7 @@
 import esbuild from "esbuild";
 import { readFileSync } from "fs";
 import process from "process";
-import { deflateRawSync } from "zlib";
+import { brotliCompressSync, constants } from "zlib";
 
 const prod = process.argv[2] === "production";
 const { version } = JSON.parse(readFileSync("manifest.json", "utf8"));
@@ -50,7 +50,12 @@ const context = await esbuild.context({
 	define: {
 		GISTWISE_CLI: JSON.stringify(cli.outputFiles[0].text),
 		GISTWISE_PRECISE_WORKER: JSON.stringify(worker.outputFiles[0].text),
-		GISTWISE_ORT_WASM: JSON.stringify(deflateRawSync(ortWasm, { level: 9 }).toString("base64")),
+		// Brotli at its best, with a window as large as it goes: a third smaller than deflate, so main.js stays under 5 MB.
+		GISTWISE_ORT_WASM: JSON.stringify(
+			brotliCompressSync(ortWasm, {
+				params: { [constants.BROTLI_PARAM_QUALITY]: 11, [constants.BROTLI_PARAM_LGWIN]: 24, [constants.BROTLI_PARAM_SIZE_HINT]: ortWasm.length },
+			}).toString("base64"),
+		),
 		GISTWISE_ORT_WASM_SIZE: String(ortWasm.length),
 	},
 	outfile: "main.js",

@@ -1,11 +1,12 @@
 import type { Embedder } from "./model";
+import { unpack } from "./unpack";
 import { PRECISE_BY_SECTION, PRECISE_SCALE, PRECISE_WORDS_WEIGHT, preciseText } from "./precise-info";
 
 /** The worker that runs the precise model, built with the plugin and carried inside it as text (see esbuild.config.mjs). */
 declare const GISTWISE_PRECISE_WORKER: string;
 /**
  * ONNX Runtime's WebAssembly (onnxruntime-web, MIT), taken from the package at build time,
- * compressed (deflate) and written as base64. Its readable source is github.com/microsoft/onnxruntime.
+ * compressed (Brotli) and written as base64. Its readable source is github.com/microsoft/onnxruntime.
  */
 declare const GISTWISE_ORT_WASM: string;
 /** Size of that WebAssembly once unpacked, to tell whether a copy on disk is this one. */
@@ -15,9 +16,8 @@ export const ORT_WASM_SIZE: number = GISTWISE_ORT_WASM_SIZE;
 
 /** Unpacks the WebAssembly the plugin carries. */
 export async function ortWasm(): Promise<ArrayBuffer> {
-	const bin = Uint8Array.from(atob(GISTWISE_ORT_WASM), (c) => c.charCodeAt(0));
-	const stream = new Blob([bin]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
-	return await new Response(stream).arrayBuffer();
+	const out = unpack(GISTWISE_ORT_WASM, GISTWISE_ORT_WASM_SIZE);
+	return out.buffer.slice(out.byteOffset, out.byteOffset + out.byteLength) as ArrayBuffer;
 }
 
 type Reply = { id: number; error?: string; dims?: number; vecs?: Float32Array[] };
