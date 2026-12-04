@@ -4,9 +4,8 @@ All notable changes to GistWise. Versions follow [Semantic Versioning](https://s
 
 ## 1.3.1 (2026-12-05)
 
-- `main.js` is under 5 MB again (about 4.2 MB instead of 6), so Obsidian Sync Standard syncs it too. ONNX Runtime's WebAssembly inside it is packed with Brotli instead of deflate and unpacked by the [brotli](https://github.com/devongovett/brotli.js) decoder (MIT, plain JavaScript); the same file comes out, byte for byte.
+- `main.js` is under 5 MB again (about 4.2 MB instead of 6), so Obsidian Sync Standard syncs it too. ONNX Runtime's WebAssembly inside it is packed with Brotli instead of deflate and unpacked by the [brotli](https://github.com/devongovett/brotli.js) decoder (MIT, plain JavaScript).
 - The precise model starts sooner, and Obsidian does not stop while it does: the WebAssembly is unpacked in the model's own worker, without a second copy in memory.
-- Search, results, models and settings are the same as in 1.3.0.
 
 ## 1.3.0 (2026-12-05)
 
