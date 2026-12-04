@@ -242,6 +242,8 @@ const RRF_K = 60;
 const PARTIAL_WORDS = 10;
 /** How much the place by words counts next to the place by meaning. */
 const WORDS_WEIGHT = { all: 1, some: 1 };
+/** A section read whole is cut to this many letters: its meaning is in its beginning. */
+const SECTION_CHARS = 1200;
 
 /** "Plan 2", "Plan — index" and "Plan" are one note in parts: an index and its continuations. */
 function noteFamily(title: string): string {
@@ -394,6 +396,7 @@ export class Engine {
 			const field: Field = b.kind === "heading" ? "heading" : "body";
 			this.addBlock(note, b.kind, b.section, b.startLine, b.endLine, b.text, [[field, b.text]]);
 		}
+		this.queueMeaning(note);
 	}
 
 	private addBlock(note: NoteRec, kind: Block["kind"], section: number, startLine: number, endLine: number, text: string, parts: [Field, string][], about?: string): void {
@@ -414,7 +417,6 @@ export class Engine {
 		}
 		const block: Block = { id, note, section, kind, startLine, endLine, text, len, keys: [...tf.keys()] };
 		if (about !== undefined) block.about = about;
-		if (this.model && kind !== "code") this.pending.add(id);
 		for (const [k, arr] of tf) {
 			let p = this.postings.get(k);
 			if (!p) {
@@ -510,11 +512,11 @@ export class Engine {
 			for (const [id, section, kind, startLine, endLine, text, len] of n.blocks) {
 				const block: Block = { id, note, section, kind: BLOCK_KINDS[kind] ?? "text", startLine, endLine, text, len, keys: [] };
 				if (block.kind === "meta") block.about = note.about;
-				if (this.model && block.kind !== "code") this.pending.add(id);
 				note.blocks.push(block);
 				this.blocks.set(id, block);
 				this.totalLen += len;
 			}
+			this.queueMeaning(note);
 		}
 		const width = FIELDS.length + 1;
 		for (const [k, flat] of Object.entries(state.postings)) {
@@ -561,7 +563,58 @@ export class Engine {
 		this.model = model;
 		this.vecs.clear();
 		this.pending.clear();
-		if (model) for (const b of this.blocks.values()) if (b.kind !== "code") this.pending.add(b.id);
+		for (const n of this.notes.values()) this.queueMeaning(n);
+	}
+
+	/** The blocks of a note the model reads: every paragraph, or for a model that reads sections whole, the first block of each section. */
+	private queueMeaning(note: NoteRec): void {
+		if (!this.model) return;
+		if (!this.model.bySection) {
+			for (const b of note.blocks) if (b.kind !== "code") this.pending.add(b.id);
+			return;
+		}
+		const seen = new Set<number>();
+		for (const b of note.blocks) {
+			if ((b.kind !== "text" && b.kind !== "heading") || seen.has(b.section)) continue;
+			seen.add(b.section);
+			this.pending.add(b.id);
+		}
+	}
+
+	/** A section as a model that reads sections whole sees it: what the note is about and the headings above, then its text. */
+	private sectionText(b: Block): { head: string; body: string } {
+		const n = b.note;
+		const heads: string[] = [];
+		let level = Infinity;
+		for (let i = b.section; i >= 0; i--) {
+			const s = n.sections[i];
+			if (!s?.heading || s.level === 0 || s.level >= level) continue;
+			heads.unshift(s.heading);
+			level = s.level;
+		}
+		const body = n.blocks
+			.filter((x) => x.section === b.section && x.kind === "text")
+			.map((x) => x.text)
+			.join("\n")
+			.slice(0, SECTION_CHARS);
+		return { head: heads.length ? `${n.about} — ${heads.join(" › ")}` : n.about, body };
+	}
+
+	/** The text a block is read as by the model. */
+	private meaningText(b: Block, model: Embedder): string {
+		if (b.about !== undefined) return b.about;
+		if (model.bySection) {
+			const t = this.sectionText(b);
+			return model.partText ? model.partText(t.head, t.body) : `${t.head}\n${t.body}`;
+		}
+		return model.partText ? model.partText(b.note.about, b.text) : b.text;
+	}
+
+	/** Words in a block's section. */
+	private sectionLen(b: Block): number {
+		let len = 0;
+		for (const x of b.note.blocks) if (x.section === b.section && x.kind !== "meta") len += x.len;
+		return len;
 	}
 
 	get hasMeaning(): boolean {
@@ -582,7 +635,7 @@ export class Engine {
 		for (const id of this.pending) {
 			this.pending.delete(id);
 			const b = this.blocks.get(id);
-			const v = !b ? null : b.about !== undefined ? model.embed(b.about) : model.embedPart ? model.embedPart(b.note.about, b.text) : model.embed(b.text);
+			const v = !b ? null : b.about !== undefined || model.bySection ? model.embed(this.meaningText(b, model)) : model.embedPart ? model.embedPart(b.note.about, b.text) : model.embed(b.text);
 			if (v) this.vecs.set(id, quantize(v));
 			if (++n % 16 === 0 && Date.now() >= until) break;
 		}
@@ -601,7 +654,7 @@ export class Engine {
 				this.pending.delete(id);
 				continue;
 			}
-			const text = b.about !== undefined ? b.about : model.partText ? model.partText(b.note.about, b.text) : b.text;
+			const text = this.meaningText(b, model);
 			if (!text.trim()) {
 				this.pending.delete(id);
 				continue;
@@ -655,7 +708,7 @@ export class Engine {
 			}
 			const lexical = this.collect(q, opts);
 			const byWords = lexical.partial ? lexical.entries.slice(0, PARTIAL_WORDS) : lexical.entries;
-			const ww = opts.wordsWeight ?? WORDS_WEIGHT;
+			const ww = opts.wordsWeight ?? model.wordsWeight ?? WORDS_WEIGHT;
 			const wordsWeight = lexical.partial ? ww.some : ww.all;
 			const out = this.excludedUnits(q, g);
 			const passes = new Map<NoteRec, boolean>();
@@ -668,24 +721,32 @@ export class Engine {
 				return p;
 			};
 			const local = new Map<string, { cos: number; blocks: Map<number, number> }>();
-			for (const [id, vec] of this.vecs) {
-				const b = this.blocks.get(id);
-				if (!b || !ok(b.note)) continue;
-				const u = b.kind === "meta" ? this.filterUnit(b.note, g) : this.unitOf(b, g);
-				if (out.units.has(u)) continue;
-				let s = 0;
-				for (let i = 0; i < vec.length; i++) s += (vec[i] ?? 0) * (qv[i] ?? 0);
-				s /= 127;
-				// In section and block view the title lends to the first part, but weighs less than the part's own text.
-				if (b.kind === "meta") {
-					if (g !== "note") s *= META_IN_PARTS * shortFactor(words(b.about ?? "").length);
-				} else s *= shortFactor(b.len);
+			const put = (u: string, id: number, s: number): void => {
+				if (out.units.has(u)) return;
 				const m = local.get(u);
 				if (!m) local.set(u, { cos: s, blocks: new Map([[id, s]]) });
 				else {
 					if (s > m.cos) m.cos = s;
 					m.blocks.set(id, s);
 				}
+			};
+			for (const [id, vec] of this.vecs) {
+				const b = this.blocks.get(id);
+				if (!b || !ok(b.note)) continue;
+				let s = 0;
+				for (let i = 0; i < vec.length; i++) s += (vec[i] ?? 0) * (qv[i] ?? 0);
+				s /= 127;
+				// In section and block view the title lends to the first part, but weighs less than the part's own text.
+				if (b.kind === "meta") {
+					if (g !== "note") s *= META_IN_PARTS * shortFactor(words(b.about ?? "").length);
+					put(this.filterUnit(b.note, g), id, s);
+				} else if (model.bySection) {
+					// A section read whole: in block view each of its blocks stands as close as the section.
+					s *= shortFactor(this.sectionLen(b));
+					if (g === "block") {
+						for (const x of b.note.blocks) if (x.section === b.section && x.kind !== "meta" && x.kind !== "code") put(this.unitOf(x, g), x.id, s);
+					} else put(this.unitOf(b, g), id, s);
+				} else put(this.unitOf(b, g), id, s * shortFactor(b.len));
 			}
 			if (wordsWeight > 0) for (const e of byWords) if (!local.has(e.u)) local.set(e.u, { cos: 0, blocks: new Map() });
 			// Places in the two lists, by meaning and by words; a result takes both into account.

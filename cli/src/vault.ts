@@ -3,7 +3,7 @@ import { DEFAULT_OPTIONS, DEFAULT_WEIGHTS, Engine, EngineState, NoteInput, quant
 import { frontmatterLines } from "../../src/engine/markdown";
 import { StaticModel } from "../../src/meaning/model";
 import { PreciseCore } from "../../src/meaning/precise-core";
-import { PRECISE_NAME, PRECISE_SCALE, preciseText } from "../../src/meaning/precise-info";
+import { PRECISE_BY_SECTION, PRECISE_NAME, PRECISE_SCALE, preciseText } from "../../src/meaning/precise-info";
 import { VectorCache } from "../../src/meaning/vector-cache";
 import { BaseSearch, Profile, readProfiles } from "../../src/profiles";
 import { estimateTokens, fold } from "../../src/text/fold";
@@ -460,7 +460,7 @@ export class DiskVault {
 		};
 		this.pluginVectors = readCache(nodePath.join(dir, "vectors.bin"));
 		this.ownVectors = readCache(this.vectorsFile);
-		this.engine.setMeaning({ dims: core.dims, scale: PRECISE_SCALE, partText: preciseText });
+		this.engine.setMeaning({ dims: core.dims, scale: PRECISE_SCALE, partText: preciseText, bySection: PRECISE_BY_SECTION });
 		this.precise = core;
 		return core;
 	}

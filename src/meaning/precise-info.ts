@@ -15,6 +15,9 @@ export const PRECISE_SCALE: [number, number][] = [
 	[0.7, 100],
 ];
 
+/** The precise model reads each section whole, with its headings: it understands a part better with what is around it, and there are far fewer sections than paragraphs. */
+export const PRECISE_BY_SECTION = true;
+
 /** A part of a note is read with what the note is about first (title, aliases, tags, description), the way the model was measured. */
 export function preciseText(about: string, text: string): string {
 	return about ? `${about}\n${text}` : text;

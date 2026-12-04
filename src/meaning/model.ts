@@ -12,6 +12,10 @@ export interface Embedder {
 	embedPart?(about: string, text: string): Float32Array | null;
 	/** A query, when the model reads queries differently from notes. */
 	embedQuery?(text: string): Float32Array | null;
+	/** Reads a section whole (its headings, then its text) instead of each paragraph: a transformer understands a part better with what is around it. */
+	readonly bySection?: boolean;
+	/** How much the place by words counts next to the place by meaning, when every word is found and when only some are. */
+	readonly wordsWeight?: { all: number; some: number };
 	/** How cosines of this model turn into percentages: points [cosine, percent], rising. */
 	readonly scale?: [number, number][];
 }

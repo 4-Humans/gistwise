@@ -163,6 +163,31 @@ console.log("meaning 1.2.0: ok");
 	assert.equal(fed.meaningProgress.done, todo.length);
 }
 
+// A model that reads sections whole: one text per section, with the note's title and the headings above it.
+{
+	const e = new Engine();
+	const content = "Вступление про двор.\n\n# Оплата\n\n## Карты\n\nПервый абзац про ЮKassa.\n\nВторой абзац про чеки.\n\n```\nкод\n```\n\n# Прочее\n\nКот спит.";
+	e.addNote({ path: "Сайт.md", title: "Сайт", aliases: [], tags: [], props: {}, content });
+	e.setMeaning({ dims: 2, bySection: true, partText: (about, text) => `${about}\n${text}` });
+	const todo = e.pendingTexts(100);
+	const texts = todo.map((x) => x.text);
+	assert.ok(texts.includes("Сайт\nВступление про двор."), texts.join(" | "));
+	assert.ok(texts.includes("Сайт — Оплата › Карты\nПервый абзац про ЮKassa.\nВторой абзац про чеки."), texts.join(" | "));
+	assert.ok(texts.some((t) => t.startsWith("Сайт — Прочее\nКот спит")), texts.join(" | "));
+	assert.ok(!texts.some((t) => t.includes("код")), "code is not read");
+	assert.equal(new Set(texts).size, texts.length, "one text per section");
+	const pay = (t) => (/ЮKassa/.test(t) ? new Float32Array([1, 0]) : new Float32Array([0, 1]));
+	e.putVectors(todo.map((x) => [x.id, quantize(pay(x.text))]));
+	assert.deepEqual(e.meaningProgress, { done: todo.length, all: todo.length });
+	const queryVectors = new Map([["оплата картой", new Float32Array([1, 0])]]);
+	const sec = e.search("оплата картой", { meaning: true, granularity: "section", queryVectors, wordsWeight: { all: 0, some: 0 } }).results;
+	assert.equal(sec[0]?.heading, "Карты", JSON.stringify(sec.map((r) => r.heading)));
+	// In block view both paragraphs of the section stand as close as the section.
+	const blocks = e.search("оплата картой", { meaning: true, granularity: "block", queryVectors, wordsWeight: { all: 0, some: 0 } }).results;
+	const close = blocks.filter((r) => r.meaning !== undefined && r.meaning >= 90).map((r) => r.snippet ?? r.heading);
+	assert.ok(close.length >= 2, JSON.stringify(blocks.map((r) => [r.heading, r.meaning])));
+}
+
 // Vectors kept on disk by the hash of the text; a cache of another model or size is not taken.
 {
 	assert.equal(textKey("собака"), textKey("собака"));
