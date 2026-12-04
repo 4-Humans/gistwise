@@ -1,12 +1,15 @@
 import { App, Notice, PluginSettingTab, Setting, SettingDefinitionItem, SettingPage } from "obsidian";
 import type { AgentFile } from "./agent";
-import { DOWNLOAD_MB } from "./meaning/link";
+import { DISK_MB, DOWNLOAD_MB, MEANING_KINDS } from "./meaning/link";
 import { DEFAULT_WEIGHTS, Field, FIELDS, Granularity, Weights } from "./engine/engine";
 import { Strings, t } from "./i18n";
 import type GistWisePlugin from "./main";
 import { allProfile, Emphasis, makeProfile, parseFolders, parseTags, Profile, Scope } from "./profiles";
 import { AgentTextModal } from "./ui/agent-modal";
 import { makeProfilePage } from "./ui/profile-page";
+
+/** The control that chooses the model for search by meaning. */
+const KEY_MODEL = "meaningModel";
 
 export interface GistWiseSettings {
 	granularity: Granularity;
@@ -163,20 +166,30 @@ export class GistWiseSettingTab extends PluginSettingTab {
 		];
 	}
 
-	/** Search by meaning: the model is downloaded on request and can be removed. */
+	/** Search by meaning: one of two models, downloaded on request and removable. */
 	private meaningGroup(): SettingDefinitionItem {
 		const s = t();
 		const m = this.plugin.meaning;
 		const mb = Math.round(m.size / 1e6);
+		const kind = m.kind;
 		return {
 			type: "group",
 			heading: s.meaning,
 			items: [
 				{
-					name: m.outdated ? s.meaningUpdate : s.meaningGet,
-					desc: m.downloading ? s.meaningDownloading : m.outdated ? s.meaningUpdateDesc(DOWNLOAD_MB) : s.meaningGetDesc(DOWNLOAD_MB),
-					aliases: ["semantic", "embeddings", "смысл"],
-					visible: () => !m.installed || m.outdated,
+					name: s.meaningModel,
+					desc: s.meaningModelDesc,
+					aliases: ["semantic", "embeddings", "смысл", "model", "модель"],
+					control: {
+						type: "dropdown",
+						key: KEY_MODEL,
+						options: Object.fromEntries(MEANING_KINDS.map((k) => [k, s.meaningKind(k, DISK_MB[k], m.has(k))])),
+					},
+				},
+				{
+					name: m.outdated && kind === "fast" ? s.meaningUpdate : s.meaningGet,
+					desc: m.downloading ? s.meaningDownloading : m.outdated && kind === "fast" ? s.meaningUpdateDesc(DOWNLOAD_MB.fast) : s.meaningGetDesc(kind, DOWNLOAD_MB[kind], DISK_MB[kind]),
+					visible: () => !m.installed || (m.kind === "fast" && m.outdated),
 					action: () => {
 						const done = m.download();
 						this.update();
@@ -378,6 +391,7 @@ export class GistWiseSettingTab extends PluginSettingTab {
 
 	getControlValue(key: string): unknown {
 		const st = this.plugin.settings;
+		if (key === KEY_MODEL) return this.plugin.meaning.kind;
 		if (key.startsWith("weights.")) return st.weights[key.slice(8) as keyof Weights];
 		if (key === "exclude") return st.exclude.join("\n");
 		return st[key as keyof GistWiseSettings];
@@ -385,6 +399,12 @@ export class GistWiseSettingTab extends PluginSettingTab {
 
 	async setControlValue(key: string, value: unknown): Promise<void> {
 		const st = this.plugin.settings;
+		// The model is chosen for this device, not kept with the settings that sync between devices.
+		if (key === KEY_MODEL) {
+			await this.plugin.meaning.choose(value === "precise" ? "precise" : "fast");
+			this.update();
+			return;
+		}
 		if (key.startsWith("weights.")) st.weights[key.slice(8) as keyof Weights] = Number(value);
 		else if (key === "exclude") st.exclude = parseFolders(String(value));
 		else if (key === "granularity") st.granularity = value as Granularity;

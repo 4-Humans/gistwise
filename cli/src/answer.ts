@@ -84,6 +84,15 @@ export interface SearchArgs {
 	profile?: string;
 	/** Search by meaning, with the model downloaded in the plugin's settings. */
 	meaning?: boolean;
+	/** The query's vectors from the precise model (see searchAnswerAsync). */
+	queryVectors?: Map<string, Float32Array>;
+}
+
+/** Search; with the precise model and meaning on, the notes not read yet and the query are read by it first, so the answer comes later. */
+export function searchWithModel(vault: DiskVault, a: SearchArgs, progress?: (done: number, all: number) => void): string | Promise<string> {
+	if (a.meaning !== true || vault.model?.kind !== "precise") return searchAnswer(vault, a);
+	vault.refresh();
+	return vault.prepareMeaning(a.query, progress).then((queryVectors) => searchAnswer(vault, { ...a, queryVectors }));
 }
 
 export const NO_MODEL = "Search by meaning needs its model: the person downloads it once in Obsidian, GistWise settings → Search by meaning. Searched by words instead.";
@@ -100,7 +109,7 @@ export function searchAnswer(vault: DiskVault, a: SearchArgs): string {
 		opts = searchOptions(p, vault.base);
 	}
 	const meaning = a.meaning === true && vault.meaning();
-	const res = vault.engine.search(a.query, { ...opts, granularity: g, limit: offset + limit, meaning });
+	const res = vault.engine.search(a.query, { ...opts, granularity: g, limit: offset + limit, meaning, queryVectors: a.queryVectors });
 	const w = new Writer(Math.max(200, a.budget ?? DEFAULT_BUDGET));
 	const page = res.results.slice(offset);
 	const noModel = a.meaning === true && !meaning;
@@ -110,12 +119,15 @@ export function searchAnswer(vault: DiskVault, a: SearchArgs): string {
 	if (noModel) head.push(NO_MODEL);
 	if (res.layoutQuery) head.push(`Read as other keyboard layout: ${res.layoutQuery}.`);
 	if (res.partial) head.push("No result has every word; closest shown.");
+	// The index is checked against the disk before each search: say so, and how much was read again just now.
+	head.push(`Index: ${vault.notes.size} notes, up to date${vault.lastChanged ? ` (${vault.lastChanged} re-read now)` : ""}.`);
 	w.add(head.join(" "));
 
 	let shown = 0;
 	for (const r of page) {
 		const n = offset + shown + 1;
-		const line = `${n}. ${where(r)} ${span(r.startLine, r.endLine)} ~${r.tokens}t${r.meaning !== undefined ? ` ${r.meaning}%` : ""}${r.missing.length ? ` (no: ${r.missing.join(", ")})` : ""}`;
+		const also = r.alsoIn?.length ? ` (same in: ${r.alsoIn.join(", ")})` : "";
+		const line = `${n}. ${where(r)} ${span(r.startLine, r.endLine)} ~${r.tokens}t${r.meaning !== undefined ? ` ${r.meaning}%` : ""}${r.missing.length ? ` (no: ${r.missing.join(", ")})` : ""}${also}`;
 		if (a.text) {
 			const body = noteLines(vault, r.path).slice(r.startLine, r.endLine + 1).join("\n").trim();
 			if (!w.add(line)) break;

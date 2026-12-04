@@ -13,13 +13,14 @@ GistWise is a search plugin for Obsidian with ranked results and deep settings.
 - Understands word forms in English and Russian, and treats ё and е as the same letter.
 - Forgives typos and fixes text typed in the wrong keyboard layout.
 - Explains why each result was found and estimates its size in tokens.
-- Optional search by meaning: finds notes that say the same in other words, with how close each one is in percent. The model runs on your device.
+- Optional search by meaning: finds notes that say the same in other words, with how close each one is in percent. Two models to choose from, fast or precise; both run on your device.
 - Supports "phrases", -exclusions, `path:`, `file:`, `tag:`, `link:` (notes that link to a note), `[property]` and `[property:value]`; a minus turns a condition around (`-path:Archive`, `-tag:#old`), quotes allow spaces (`path:"My projects"`); `OR` and brackets join alternatives (`(collar OR tracker) -path:Archive`).
 - Query builder: buttons add a folder, tag, property, note name, a note they link to, a phrase or a word to leave out, picked from lists of what the vault holds; the conditions show as chips, one click turns one around, the cross takes it out.
 - Remembers recent searches on this device only, with back and forward like in a browser.
 - Keeps the found words marked in the opened note, in any form, until Esc or a new search; F3 and Shift+F3 step through them.
 - A side panel for going through results: the list stays while notes open, and the chosen result is shown below it as in reading view, with the words marked. Ctrl+hover over a result shows Obsidian's page preview.
 - Search profiles: saved ways of searching under a name, each with its own folders, tags, view, typo setting, weights and number of results.
+- Speaks the language of your Obsidian: English, Chinese (Simplified and Traditional), French, German, Italian, Japanese, Korean, Polish, Portuguese, Russian, Spanish, Turkish and Ukrainian.
 
 ![Ranked results with the reason for every match and its size in tokens](images/search.png)
 
@@ -76,9 +77,16 @@ Words side by side must all be there, and they bind before `OR`, as in Obsidian'
 
 Search by words finds the words you typed, in any form. Search by meaning also finds notes that say the same thing in other words: "my dog is sad" finds a note about a pet that misses its owner, and a query in English finds a note in Russian.
 
-It needs a small language model, which is not part of the plugin. Press **By meaning** next to the result views: a window says what the model is and how big, with a **Download** button (the same is in **Settings → GistWise → Search by meaning**). The plugin downloads it once from Hugging Face (111 MB), checks it byte for byte, and keeps a file of about 28 MB, `meaning.bin`, in its own folder. From then on **By meaning** switches the search: on, results are ranked by meaning, and each shows how close it is in percent. A result that has every word of the query stays near the top. Conditions such as `path:`, `tag:` and `-word` work as usual. **Remove the model** in the same place deletes the file.
+It needs a small language model, which is not part of the plugin. Press **By meaning** next to the result views: a window says what the model is and how big, with a **Download** button (the same is in **Settings → GistWise → Search by meaning**). The plugin downloads it once from Hugging Face (111 MB), checks it byte for byte, and keeps a file of about 28 MB, `meaning.bin`, in its own folder. From then on **By meaning** switches the search: on, results are ranked by meaning, and each shows how close it is in percent. With the fast model a result that has every word of the query stays near the top; the precise model ranks by meaning alone, closest first. Conditions such as `path:`, `tag:` and `-word` work as usual. **Remove the model** in the same place deletes the file.
 
-The model is [static-similarity-mrl-multilingual-v1](https://huggingface.co/sentence-transformers/static-similarity-mrl-multilingual-v1) by Sentence Transformers (Apache-2.0), pinned to one version. It runs on your device, on computers and phones, and your notes are never sent anywhere. A newer plugin version may come with a better model; the settings then offer **Update the model**.
+There are two models; **Settings → GistWise → Search by meaning → Model** chooses one on each device:
+
+- **Fast**: [static-similarity-mrl-multilingual-v1](https://huggingface.co/sentence-transformers/static-similarity-mrl-multilingual-v1) by Sentence Transformers (Apache-2.0). A table of word vectors: instant, also on phones. Downloaded once (111 MB), about 28 MB stay as `meaning.bin`.
+- **Precise**: [bekko-embedding-v1-a8m](https://huggingface.co/hotchpotch/bekko-embedding-v1-a8m) by hotchpotch (MIT). A small transformer that understands questions and whole phrases better; it reads each section whole, with its headings. Downloaded once (165 MB) into the folder `meaning-precise`. It runs in a worker of its own with [ONNX Runtime for the web](https://github.com/microsoft/onnxruntime) (MIT), which the plugin carries, so Obsidian stays responsive. Its first reading of the notes takes a few minutes, about 3 on a laptop for a vault of 12,000 paragraphs; a message says how long and another says when it is done. What it has read is kept in `meaning-precise/vectors.bin`, so later only new and changed notes are read.
+
+Both models are multilingual: the fast one knows 51 languages, the precise one more than 100. A question in one language finds notes written in another.
+
+Both models are pinned to one version, run on your device, and your notes are never sent anywhere. A newer plugin version may come with a better fast model; the settings then offer **Update the model**.
 
 ## For AI agents
 
@@ -88,15 +96,15 @@ GistWise also lets AI agents search your vault the way you do, reading only the 
 2. Choose **Add to CLAUDE.md** (Claude Code) or **Add to AGENTS.md** (Codex, Cursor and other agents). The plugin writes a short GistWise section at the top of the vault telling the agent how to search; the rest of the file stays as it is, and choosing it again updates the section.
 3. For other agents and for apps that connect tools over MCP (Claude Desktop, Cursor), **Show the instructions and the MCP connection** opens both texts in a window, ready to copy into the app's settings.
 
-These rows show only in the desktop app, where agents run. The tool reads your notes and never changes them. Once the model for search by meaning is downloaded, agents can search by meaning too (`--meaning`). Details are in [`cli`](cli/README.md).
+These rows show only in the desktop app, where agents run. The tool reads your notes and never changes them. Once a model for search by meaning is downloaded, agents can search by meaning too (`--meaning`), with the precise model when it is there. Details are in [`cli`](cli/README.md).
 
 ## Data and privacy
 
 - No accounts, no telemetry, no access to the clipboard. The code is open, so anyone can check this.
-- One network connection, and only when you ask for it: **Download the model** (or **Update the model**) for search by meaning fetches two files of the model from huggingface.co. Nothing about you or your notes is sent. Without it, the plugin makes no network connections.
+- One network connection, and only when you ask for it: **Download the model** (or **Update the model**) for search by meaning fetches the model's files from huggingface.co. Nothing about you or your notes is sent. Without it, the plugin makes no network connections.
 - The search index is kept in memory while Obsidian runs and is built again at start.
 - Settings and search profiles are saved in the plugin's `data.json` in the vault. Recent searches, the chosen profile and the panel's place are kept on this device only, inside Obsidian, never in the vault's files.
-- The plugin writes files only when you ask: in **AI agents**, `gistwise.mjs` in its own folder and the GistWise section in `CLAUDE.md` or `AGENTS.md` at the top of the vault; in **Search by meaning**, `meaning.bin` in its own folder. The model's reading of your notes is kept in memory only.
+- The plugin writes files only when you ask: in **AI agents**, `gistwise.mjs` in its own folder and the GistWise section in `CLAUDE.md` or `AGENTS.md` at the top of the vault; in **Search by meaning**, `meaning.bin` (fast model) or the folder `meaning-precise` (precise model, with the vectors of what it has read and, on computers, `ort.wasm` for the tool for agents) in its own folder. The fast model's reading of your notes is kept in memory only.
 - The tool for agents runs outside Obsidian, only when an agent starts it. It reads the notes of the vault and keeps its index outside the vault, in the computer's cache folder (`%LOCALAPPDATA%\gistwise` on Windows, `~/.cache/gistwise` elsewhere).
 
 ## License

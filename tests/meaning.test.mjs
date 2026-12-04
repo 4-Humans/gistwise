@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { Engine, StaticModel, WordPiece, buildMeaningFile, readMeaningFile, meaningPercent, MEANING_MIN } from "./engine.bundle.mjs";
+import { Engine, StaticModel, WordPiece, buildMeaningFile, readMeaningFile, meaningPercent, MEANING_MIN, VectorCache, textKey, quantize } from "./engine.bundle.mjs";
 
 // Word pieces: lower case, accents off, punctuation apart, ## for the rest of a word, unknown words left out.
 const vocab = ["[PAD]", "[UNK]", "[CLS]", "собака", "лает", "##ет", "ла", ",", "!", "cafe", "dog", "##s", "e"];
@@ -134,3 +134,94 @@ assert.deepEqual(e.search("пёс", opts).results, []);
 assert.deepEqual(e.meaningProgress, { done: 0, all: 0 });
 
 console.log("meaning 1.2.0: ok");
+
+// 1.3.0: a model that runs elsewhere (the precise one, in a worker) is fed with the texts' vectors.
+{
+	const fed = new Engine();
+	fed.addNote({ path: "Собака.md", title: "Собака", aliases: [], tags: [], props: {}, content: "Собака лает во дворе." });
+	fed.addNote({ path: "Кот.md", title: "Кот", aliases: [], tags: [], props: {}, content: "Кот спит на диване." });
+	// Two directions: "dog" things and "cat" things.
+	const dir = (t) => (/собак|пес|пёс|лает/i.test(t) ? new Float32Array([1, 0]) : new Float32Array([0, 1]));
+	fed.setMeaning({ dims: 2, partText: (about, text) => `${about}\n${text}` });
+	assert.equal(fed.embedPending(), false, "nothing is read here");
+	const todo = fed.pendingTexts(100);
+	assert.ok(todo.length >= 2);
+	assert.ok(todo.some((x) => x.text.startsWith("Собака") && x.text.includes("лает")), "a part is read with what the note is about");
+	fed.putVectors(todo.map((x) => [x.id, quantize(dir(x.text))]));
+	assert.deepEqual(fed.meaningProgress, { done: todo.length, all: todo.length });
+	assert.deepEqual(fed.meaningQueries("пёс OR кошка"), ["пес", "кошка"]);
+	const queryVectors = new Map([["пес", new Float32Array([1, 0])]]);
+	const r = fed.search("пёс", { meaning: true, granularity: "section", queryVectors });
+	assert.equal(r.results[0]?.path, "Собака.md");
+	assert.equal(r.results.some((x) => x.path === "Кот.md"), false);
+	// Without the query's vector the search by words answers.
+	assert.deepEqual(fed.search("пёс", { meaning: true }).results, []);
+	// A block changed meanwhile is left as it is.
+	const more = fed.pendingTexts(10);
+	assert.deepEqual(more, []);
+	fed.putVectors([[999, quantize(new Float32Array([1, 0]))]]);
+	assert.equal(fed.meaningProgress.done, todo.length);
+}
+
+// A model that reads sections whole: one text per section, with the note's title and the headings above it.
+{
+	const e = new Engine();
+	const content = "Вступление про двор.\n\n# Оплата\n\n## Карты\n\nПервый абзац про ЮKassa.\n\nВторой абзац про чеки.\n\n```\nкод\n```\n\n# Прочее\n\nКот спит.";
+	e.addNote({ path: "Сайт.md", title: "Сайт", aliases: [], tags: [], props: {}, content });
+	e.setMeaning({ dims: 2, bySection: true, partText: (about, text) => `${about}\n${text}` });
+	const todo = e.pendingTexts(100);
+	const texts = todo.map((x) => x.text);
+	assert.ok(texts.includes("Сайт\nВступление про двор."), texts.join(" | "));
+	assert.ok(texts.includes("Сайт — Оплата › Карты\nПервый абзац про ЮKassa.\nВторой абзац про чеки."), texts.join(" | "));
+	assert.ok(texts.some((t) => t.startsWith("Сайт — Прочее\nКот спит")), texts.join(" | "));
+	assert.ok(!texts.some((t) => t.includes("код")), "code is not read");
+	assert.equal(new Set(texts).size, texts.length, "one text per section");
+	const pay = (t) => (/ЮKassa/.test(t) ? new Float32Array([1, 0]) : new Float32Array([0, 1]));
+	e.putVectors(todo.map((x) => [x.id, quantize(pay(x.text))]));
+	assert.deepEqual(e.meaningProgress, { done: todo.length, all: todo.length });
+	const queryVectors = new Map([["оплата картой", new Float32Array([1, 0])]]);
+	const sec = e.search("оплата картой", { meaning: true, granularity: "section", queryVectors, wordsWeight: { all: 0, some: 0 } }).results;
+	assert.equal(sec[0]?.heading, "Карты", JSON.stringify(sec.map((r) => r.heading)));
+	// In block view both paragraphs of the section stand as close as the section.
+	const blocks = e.search("оплата картой", { meaning: true, granularity: "block", queryVectors, wordsWeight: { all: 0, some: 0 } }).results;
+	const close = blocks.filter((r) => r.meaning !== undefined && r.meaning >= 90).map((r) => r.snippet ?? r.heading);
+	assert.ok(close.length >= 2, JSON.stringify(blocks.map((r) => [r.heading, r.meaning])));
+	// By meaning alone the results stand in the order of their percent, and the response says words were not counted.
+	const alone = e.search("оплата картой", { meaning: true, granularity: "section", queryVectors, wordsWeight: { all: 0, some: 0 } });
+	assert.equal(alone.withWords, false);
+	const pcts = alone.results.map((r) => r.meaning ?? 0);
+	assert.deepEqual(pcts, [...pcts].sort((a, b) => b - a), JSON.stringify(pcts));
+	assert.equal(e.search("оплата картой", { meaning: true, granularity: "section", queryVectors, wordsWeight: { all: 1, some: 1 } }).withWords, true);
+}
+
+// Vectors kept on disk by the hash of the text; a cache of another model or size is not taken.
+{
+	assert.equal(textKey("собака"), textKey("собака"));
+	assert.notEqual(textKey("собака"), textKey("собаки"));
+	assert.ok(Number.isSafeInteger(textKey("x".repeat(5000))));
+	const c = new VectorCache("m", 3);
+	c.set("a", new Int8Array([1, 2, 3]));
+	c.set("b", new Int8Array([-1, -2, -3]));
+	const bytes = c.toBytes();
+	assert.equal(c.dirty, false);
+	// Inside a larger buffer, as Node reads small files.
+	const big = new Uint8Array(bytes.length + 10);
+	big.set(bytes, 7);
+	const back = VectorCache.fromBytes("m", 3, big.subarray(7, 7 + bytes.length));
+	assert.deepEqual([...back.get("a")], [1, 2, 3]);
+	assert.deepEqual([...back.get("b")], [-1, -2, -3]);
+	assert.equal(back.get("c"), undefined);
+	assert.equal(VectorCache.fromBytes("other", 3, bytes).size, 0);
+	assert.equal(VectorCache.fromBytes("m", 4, bytes).size, 0);
+	assert.equal(VectorCache.fromBytes("m", 3, new Uint8Array([1, 2, 3])).size, 0);
+	// Texts not asked for since reading are forgotten when pruned.
+	back.prune();
+	assert.equal(back.size, 2);
+	const again = VectorCache.fromBytes("m", 3, bytes);
+	again.get("a");
+	again.prune();
+	assert.equal(again.size, 1);
+	assert.equal(again.dirty, true);
+}
+
+console.log("meaning 1.3.0: ok");

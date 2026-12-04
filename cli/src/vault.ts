@@ -1,7 +1,10 @@
 import { parse as parseYaml } from "yaml";
-import { DEFAULT_OPTIONS, DEFAULT_WEIGHTS, Engine, EngineState, NoteInput, SearchOptions } from "../../src/engine/engine";
+import { DEFAULT_OPTIONS, DEFAULT_WEIGHTS, Engine, EngineState, NoteInput, quantize, SearchOptions } from "../../src/engine/engine";
 import { frontmatterLines } from "../../src/engine/markdown";
 import { StaticModel } from "../../src/meaning/model";
+import { PreciseCore } from "../../src/meaning/precise-core";
+import { PRECISE_BY_SECTION, PRECISE_NAME, PRECISE_SCALE, PRECISE_WORDS_WEIGHT, preciseText } from "../../src/meaning/precise-info";
+import { VectorCache } from "../../src/meaning/vector-cache";
 import { BaseSearch, Profile, readProfiles } from "../../src/profiles";
 import { estimateTokens, fold } from "../../src/text/fold";
 import { crypto, fs, os, path as nodePath, timers } from "./node";
@@ -29,12 +32,108 @@ export function configDir(root: string): string {
 			return false;
 		}
 	};
-	return names.find((n) => has(n, nodePath.join("plugins", "gistwise", "data.json"))) ?? "";
+	// The plugin's folder holds manifest.json from the start; data.json only once a setting was changed.
+	const plugin = (file: string): string | undefined => names.find((n) => has(n, nodePath.join("plugins", "gistwise", file)));
+	return plugin("data.json") ?? plugin("manifest.json") ?? "";
 }
 
-/** The model for search by meaning, downloaded in the plugin's settings. */
-export function meaningFile(root: string): string {
-	return nodePath.join(root, configDir(root), "plugins", "gistwise", "meaning.bin");
+/** The folder for the tool's own settings: the list of vaults by name and a model shared by all of them. */
+export function settingsDir(): string {
+	if (process.env.GISTWISE_HOME) return process.env.GISTWISE_HOME;
+	return process.platform === "win32" ? nodePath.join(process.env.APPDATA ?? nodePath.join(os.homedir(), "AppData", "Roaming"), "gistwise") : nodePath.join(process.env.XDG_CONFIG_HOME ?? nodePath.join(os.homedir(), ".config"), "gistwise");
+}
+
+/** The precise model's folder, as the plugin keeps it (see src/meaning/link.ts). */
+const PRECISE_DIR = "meaning-precise";
+const PRECISE_FILES = ["model.onnx", "tokenizer.json", "tokenizer_config.json", "ort.wasm"];
+
+export type ModelPick = { kind: "fast"; file: string } | { kind: "precise"; dir: string } | null;
+
+function isFile(p: string): boolean {
+	try {
+		return fs.statSync(p).isFile();
+	} catch {
+		return false;
+	}
+}
+
+function isPreciseDir(d: string): boolean {
+	return PRECISE_FILES.every((f) => isFile(nodePath.join(d, f)));
+}
+
+/**
+ * The model for search by meaning: the one named by --model or GISTWISE_MODEL ("fast", "precise", a meaning.bin file
+ * or a folder of the precise model), else the one the plugin downloaded into this vault, else one put in the tool's
+ * settings folder for every vault. The precise model goes first when both are there. Null when there is none.
+ */
+export function pickModel(root: string, named?: string): ModelPick {
+	const plugin = nodePath.join(root, configDir(root), "plugins", "gistwise");
+	const preciseDirs = [nodePath.join(plugin, PRECISE_DIR), nodePath.join(settingsDir(), PRECISE_DIR)];
+	const fastFiles = [nodePath.join(plugin, "meaning.bin"), nodePath.join(settingsDir(), "meaning.bin")];
+	const precise = (): ModelPick => {
+		const d = preciseDirs.find(isPreciseDir);
+		return d ? { kind: "precise", dir: d } : null;
+	};
+	const fast = (): ModelPick => {
+		const f = fastFiles.find(isFile);
+		return f ? { kind: "fast", file: f } : null;
+	};
+	const want = named ?? process.env.GISTWISE_MODEL;
+	if (want === "precise") return precise();
+	if (want === "fast") return fast();
+	if (want) return isPreciseDir(want) ? { kind: "precise", dir: want } : isFile(want) ? { kind: "fast", file: want } : null;
+	return precise() ?? fast();
+}
+
+/** Vaults known by name, from vaults.json in the settings folder: { "work": "D:/Notes/Work", ... }. */
+export function readVaultList(): Record<string, string> {
+	try {
+		const raw = JSON.parse(fs.readFileSync(nodePath.join(settingsDir(), "vaults.json"), "utf8")) as unknown;
+		if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
+		return Object.fromEntries(Object.entries(raw as Record<string, unknown>).filter((e): e is [string, string] => typeof e[1] === "string"));
+	} catch {
+		return {};
+	}
+}
+
+export function writeVaultList(list: Record<string, string>): string {
+	const file = nodePath.join(settingsDir(), "vaults.json");
+	fs.mkdirSync(settingsDir(), { recursive: true });
+	fs.writeFileSync(file, JSON.stringify(list, null, 2) + "\n");
+	return file;
+}
+
+/** The vault a name stands for (any letter case), or the name itself when it is not in the list. */
+export function vaultByName(name: string): string {
+	const list = readVaultList();
+	const hit = Object.entries(list).find(([k]) => k.toLowerCase() === name.toLowerCase());
+	return hit ? hit[1] : name;
+}
+
+/**
+ * Obsidian's "Excluded files" (Settings → Files and links): folders and files the person hid from search.
+ * Plain paths only; patterns written as /regex/ are left to Obsidian.
+ */
+export function obsidianExcluded(root: string): string[] {
+	let dir = configDir(root);
+	if (!dir) {
+		try {
+			dir = fs.readdirSync(root).find((n) => n.startsWith(".") && fs.existsSync(nodePath.join(root, n, "app.json"))) ?? "";
+		} catch {
+			return [];
+		}
+	}
+	if (!dir) return [];
+	try {
+		const raw = JSON.parse(fs.readFileSync(nodePath.join(root, dir, "app.json"), "utf8")) as { userIgnoreFilters?: unknown };
+		if (!Array.isArray(raw.userIgnoreFilters)) return [];
+		return raw.userIgnoreFilters
+			.filter((x): x is string => typeof x === "string" && !(x.startsWith("/") && x.endsWith("/") && x.length > 1))
+			.map((x) => fold(x.replace(/\/+$/, "")))
+			.filter(Boolean);
+	} catch {
+		return [];
+	}
 }
 
 /** The plugin's settings file, if the plugin is installed in this vault. */
@@ -171,12 +270,21 @@ export class DiskVault {
 		readonly root: string,
 		private freshMs = 2000,
 		readonly cacheFile: string | null = cachePath(root),
+		/** The model file for search by meaning, when named outright (--model). */
+		readonly modelFile?: string,
 	) {
 		this.options = { ...DEFAULT_OPTIONS, ...readPluginSettings(root) };
 		const pp = readPluginProfiles(root);
 		this.profiles = pp.profiles;
 		this.base = pp.base;
+		const hidden = obsidianExcluded(root);
+		this.options.exclude = [...new Set([...this.options.exclude, ...hidden])];
+		this.base.exclude = [...new Set([...this.base.exclude, ...hidden])];
 	}
+
+	/** How many notes the last look at the disk read again, and when it was. */
+	lastChanged = 0;
+	lastChecked = 0;
 
 	/** Loads the saved index, if there is one for this vault and this version. */
 	load(): boolean {
@@ -266,21 +374,117 @@ export class DiskVault {
 			}
 		}
 		if (changed > 0) this.dirty = true;
+		this.lastChanged = changed;
+		this.lastChecked = now;
 		return changed;
 	}
 
+	private pick: ModelPick = null;
+	private precise: PreciseCore | null = null;
+	/** Vectors the plugin read (left as they are) and those this tool read itself (kept in its cache folder). */
+	private pluginVectors: VectorCache | null = null;
+	private ownVectors: VectorCache | null = null;
+
+	/** The model search by meaning uses here: looked for until there is one (the person may download it meanwhile), then kept. */
+	get model(): ModelPick {
+		this.pick ??= pickModel(this.root, this.modelFile);
+		return this.pick;
+	}
+
 	/**
-	 * Search by meaning: loads the model the plugin downloaded, the first time, then reads every new or changed note with it.
-	 * Returns false when the model is not in this vault.
+	 * Search by meaning with the fast model: loads it the first time, then reads every new or changed note with it.
+	 * With the precise model, see prepareMeaning. Returns false when there is no model.
 	 */
 	meaning(): boolean {
-		if (!this.engine.hasMeaning) {
-			const file = meaningFile(this.root);
-			if (!fs.existsSync(file)) return false;
-			this.engine.setMeaning(StaticModel.fromFile(fs.readFileSync(file)));
-		}
+		const pick = this.model;
+		if (!pick) return false;
+		if (pick.kind === "precise") return this.precise !== null;
+		if (!this.engine.hasMeaning) this.engine.setMeaning(StaticModel.fromFile(fs.readFileSync(pick.file)));
 		this.engine.embedPending();
 		return true;
+	}
+
+	/**
+	 * Search by meaning with the precise model: loads it, takes the vectors already read (by the plugin or by this tool),
+	 * reads the rest, and reads the query. Returns the query's vectors; undefined with the fast model or none.
+	 */
+	async prepareMeaning(query: string, progress?: (done: number, all: number) => void): Promise<Map<string, Float32Array> | undefined> {
+		const pick = this.model;
+		if (pick?.kind !== "precise") return undefined;
+		const core = this.precise ?? (await this.loadPrecise(pick.dir));
+		const engine = this.engine;
+		const plugin = this.pluginVectors;
+		const own = this.ownVectors;
+		let read = 0;
+		for (;;) {
+			const items = engine.pendingTexts(256);
+			if (items.length === 0) break;
+			const known: [number, Int8Array | null][] = [];
+			const todo: { id: number; text: string }[] = [];
+			for (const it of items) {
+				const v = own?.get(it.text) ?? plugin?.get(it.text);
+				if (v) known.push([it.id, v]);
+				else todo.push(it);
+			}
+			engine.putVectors(known);
+			if (todo.length) {
+				const vecs = await core.embed(todo.map((x) => x.text));
+				engine.putVectors(
+					todo.map((x, i) => {
+						const v = vecs[i];
+						const q = v ? quantize(v) : null;
+						if (q) own?.set(x.text, q);
+						return [x.id, q];
+					}),
+				);
+				read += todo.length;
+				const p = engine.meaningProgress;
+				progress?.(p.done, p.all);
+			}
+		}
+		if (read > 0) this.saveVectors();
+		const texts = engine.meaningQueries(query);
+		const vecs = await core.embed(texts);
+		return new Map(texts.map((t, i) => [t, vecs[i] ?? new Float32Array(core.dims)] as [string, Float32Array]));
+	}
+
+	private async loadPrecise(dir: string): Promise<PreciseCore> {
+		const read = (f: string): Buffer => fs.readFileSync(nodePath.join(dir, f));
+		const core = await PreciseCore.load({ wasm: read("ort.wasm"), model: read("model.onnx"), tokenizer: read("tokenizer.json").toString("utf8"), tokenizerConfig: read("tokenizer_config.json").toString("utf8") });
+		const readCache = (f: string | null): VectorCache => {
+			let data: Buffer | null = null;
+			try {
+				if (f) data = fs.readFileSync(f);
+			} catch {
+				data = null;
+			}
+			return VectorCache.fromBytes(PRECISE_NAME, core.dims, data);
+		};
+		this.pluginVectors = readCache(nodePath.join(dir, "vectors.bin"));
+		this.ownVectors = readCache(this.vectorsFile);
+		this.engine.setMeaning({ dims: core.dims, scale: PRECISE_SCALE, partText: preciseText, bySection: PRECISE_BY_SECTION, wordsWeight: PRECISE_WORDS_WEIGHT });
+		this.precise = core;
+		return core;
+	}
+
+	/** Where this tool keeps the vectors it read itself: next to its index. */
+	private get vectorsFile(): string | null {
+		return this.cacheFile ? this.cacheFile.replace(/\.json$/, "") + ".vectors" : null;
+	}
+
+	private saveVectors(): void {
+		const f = this.vectorsFile;
+		const c = this.ownVectors;
+		if (!f || !c) return;
+		c.prune();
+		if (!c.dirty) return;
+		try {
+			fs.mkdirSync(nodePath.join(f, ".."), { recursive: true });
+			fs.writeFileSync(f + ".tmp", c.toBytes());
+			fs.renameSync(f + ".tmp", f);
+		} catch {
+			// No cache folder: the notes are read again next time.
+		}
 	}
 
 	/** The note's text as it is on disk now. */

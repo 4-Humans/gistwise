@@ -590,6 +590,10 @@ export class SearchView implements HoverParent {
 		const s = this.s;
 		const p = this.plugin;
 		const query = this.input.value;
+		const meaning = p.meaning.on && p.meaning.state === "ready";
+		// The precise model reads the query in its worker: the results on screen stay until its vectors are here, then the search runs again.
+		const queryVectors = meaning && query.trim() && p.progress.ready ? p.meaning.queryVectors(p.engine.meaningQueries(query)) : undefined;
+		if (queryVectors === null) return;
 		this.listEl.empty();
 		this.rows = [];
 		this.selected = 0;
@@ -612,12 +616,11 @@ export class SearchView implements HoverParent {
 		}
 		const st = p.settings;
 		const profile = p.profile;
-		const meaning = p.meaning.on && p.meaning.state === "ready";
-		const res = p.engine.search(query, { ...searchOptions(profile, st), granularity: this.granularity, meaning });
+		const res = p.engine.search(query, { ...searchOptions(profile, st), granularity: this.granularity, meaning, queryVectors });
 		// In a profile: how many more the whole vault would give, so nothing is hidden by surprise.
 		let more = 0;
 		if (profile.id !== ALL) {
-			const all = p.engine.search(query, { ...searchOptions(allProfile(st, ""), st), granularity: this.granularity, limit: 1, meaning });
+			const all = p.engine.search(query, { ...searchOptions(allProfile(st, ""), st), granularity: this.granularity, limit: 1, meaning, queryVectors });
 			more = Math.max(0, all.total - res.total);
 		}
 		this.render(res, more);
@@ -683,6 +686,10 @@ export class SearchView implements HoverParent {
 				const badge = head.createSpan({ cls: "gistwise-match", text: `${r.meaning}%` });
 				setTooltip(badge, s.meaningMatch(r.meaning), { delay: 400 });
 			}
+			if (r.alsoIn?.length) {
+				const also = head.createSpan({ cls: "gistwise-also", text: s.alsoIn(r.alsoIn.length) });
+				setTooltip(also, r.alsoIn.map((p) => p.replace(/\.md$/, "")).join("\n"), { delay: 400 });
+			}
 
 			for (const sn of r.snippets) {
 				const line = item.createDiv({ cls: "gistwise-snippet" });
@@ -712,13 +719,30 @@ export class SearchView implements HoverParent {
 
 	/** With search by meaning on: whether the model is still loading or reading notes, or that results stand closest first. */
 	private meaningNote(res: SearchResponse): void {
+		this.meaningSpan = null;
+		if (!this.plugin.meaning.on) return;
+		this.sorted = res.results.some((r) => r.meaning !== undefined);
+		this.withWords = res.withWords === true;
+		const text = this.meaningText();
+		if (text) this.meaningSpan = this.statusEl.createSpan({ cls: "gistwise-note", text: " · " + text });
+	}
+
+	private meaningSpan: HTMLElement | null = null;
+	private sorted = false;
+	private withWords = false;
+
+	private meaningText(): string {
 		const s = this.s;
 		const m = this.plugin.meaning;
-		if (!m.on) return;
 		const { done, all } = this.plugin.engine.meaningProgress;
-		const text =
-			m.state === "loading" ? s.meaningLoading : done < all ? s.meaningReading(Math.floor((done / Math.max(1, all)) * 100)) : res.results.some((r) => r.meaning !== undefined) ? s.meaningSorted : "";
-		if (text) this.statusEl.createSpan({ cls: "gistwise-note", text: " · " + text });
+		return m.state === "loading" ? s.meaningLoading : done < all ? s.meaningReading(Math.floor((done / Math.max(1, all)) * 100), done, all) : !this.sorted ? "" : this.withWords ? s.meaningWithWords : s.meaningSorted;
+	}
+
+	/** While the model reads notes: the share read so far, in the status line, without searching again. */
+	meaningProgress(): void {
+		if (!this.meaningSpan) return;
+		const text = this.meaningText();
+		this.meaningSpan.setText(text ? " · " + text : "");
 	}
 
 	/** Opens a result at its first match, with the words marked in the note. */

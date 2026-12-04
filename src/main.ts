@@ -87,6 +87,7 @@ export default class GistWisePlugin extends Plugin {
 		this.panel?.destroy();
 		this.panel = null;
 		this.engine.setMeaning(null);
+		void this.meaning.unload();
 		this.engine.clear();
 	}
 
@@ -229,16 +230,44 @@ export default class GistWisePlugin extends Plugin {
 		await this.saveData(this.settings);
 	}
 
+	/** Obsidian's "Excluded files" (Settings → Files and links): plain paths match from the start, /patterns/ as written. */
+	private ignoreFilters: (string | RegExp)[] = [];
+
+	private async readIgnoreFilters(): Promise<void> {
+		try {
+			const raw = JSON.parse(await this.app.vault.adapter.read(`${this.app.vault.configDir}/app.json`)) as { userIgnoreFilters?: unknown };
+			const list = Array.isArray(raw.userIgnoreFilters) ? raw.userIgnoreFilters.filter((x): x is string => typeof x === "string" && x.length > 0) : [];
+			this.ignoreFilters = list.flatMap((f): (string | RegExp)[] => {
+				if (f.length > 2 && f.startsWith("/") && f.endsWith("/")) {
+					try {
+						return [new RegExp(f.slice(1, -1))];
+					} catch {
+						return [];
+					}
+				}
+				return [f];
+			});
+		} catch {
+			this.ignoreFilters = [];
+		}
+	}
+
+	private ignored(path: string): boolean {
+		return this.ignoreFilters.some((f) => (typeof f === "string" ? path.startsWith(f) : f.test(path)));
+	}
+
 	/** Reads every note, a portion at a time so Obsidian stays responsive. */
 	buildIndex(force = false): Promise<void> {
 		if (this.building && !force) return this.building;
 		this.building = (async () => {
+			await this.readIgnoreFilters();
 			if (force) this.engine.clear();
 			const files = this.app.vault.getMarkdownFiles();
 			this.progress = { done: 0, all: files.length, ready: false };
 			for (let i = 0; i < files.length; i += 100) {
 				for (const file of files.slice(i, i + 100)) {
 					try {
+						if (this.ignored(file.path)) continue;
 						const content = await this.app.vault.cachedRead(file);
 						this.engine.addNote(this.toInput(file, content, this.app.metadataCache.getFileCache(file)));
 					} catch (e) {
@@ -256,10 +285,13 @@ export default class GistWisePlugin extends Plugin {
 
 	private indexFile(file: TFile, data: string, cache: CachedMetadata): void {
 		if (file.extension !== "md") return;
+		// Obsidian's "Excluded files" stay out of the search, as they do in Obsidian's own search.
+		if (this.ignored(file.path)) return this.engine.removeNote(file.path);
 		this.engine.addNote(this.toInput(file, data, cache));
 	}
 
 	private async readAndIndex(file: TFile): Promise<void> {
+		if (this.ignored(file.path)) return this.engine.removeNote(file.path);
 		const content = await this.app.vault.cachedRead(file);
 		this.engine.addNote(this.toInput(file, content, this.app.metadataCache.getFileCache(file)));
 	}

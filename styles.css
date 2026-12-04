@@ -978,6 +978,11 @@
 	font-variant-numeric: tabular-nums;
 	white-space: nowrap;
 }
+.gistwise-also {
+	color: var(--text-faint);
+	font-size: var(--font-ui-smaller);
+	white-space: nowrap;
+}
 .gistwise-meaning-modal .gistwise-meaning-facts {
 	padding-left: var(--size-4-6);
 	color: var(--text-muted);
@@ -991,4 +996,20 @@
 .gistwise-meaning-error {
 	margin-right: auto;
 	color: var(--text-error);
+}
+
+/* The two models in the window that offers search by meaning. */
+.gistwise-meaning-modal .gistwise-meaning-kind {
+	border-top: 1px solid var(--background-modifier-border);
+	padding-top: var(--size-4-2);
+	margin-top: var(--size-4-3);
+}
+
+.gistwise-meaning-modal .gistwise-meaning-kind h4 {
+	margin: 0 0 var(--size-4-1);
+}
+
+.gistwise-meaning-modal .gistwise-meaning-private {
+	color: var(--text-muted);
+	font-size: var(--font-ui-small);
 }
