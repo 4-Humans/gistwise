@@ -79,9 +79,10 @@ for (const text of ["сон и свет", "the dog", "Сон и свет, the do
 // ONNX Runtime's WebAssembly, packed as the build packs it and unpacked as the plugin does: byte for byte.
 {
 	const wasm = readFileSync("node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.wasm");
-	const packed = brotliCompressSync(wasm, { params: { [constants.BROTLI_PARAM_QUALITY]: 5, [constants.BROTLI_PARAM_LGWIN]: 24 } }).toString("base64");
+	const packed = brotliCompressSync(wasm, { params: { [constants.BROTLI_PARAM_QUALITY]: 11, [constants.BROTLI_PARAM_LGWIN]: 24, [constants.BROTLI_PARAM_SIZE_HINT]: wasm.length } }).toString("base64");
 	const out = unpack(packed, wasm.length);
 	assert.ok(Buffer.from(out.buffer, out.byteOffset, out.byteLength).equals(wasm), "the WebAssembly comes back whole");
+	assert.equal(out.buffer.byteLength, wasm.length, "its buffer is the file, with no second copy");
 	assert.throws(() => unpack(packed, wasm.length + 1), /damaged/, "a wrong size is caught");
 }
 console.log("precise split: ok");

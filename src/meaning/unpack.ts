@@ -1,3 +1,4 @@
+/*! brotli.js decoder, MIT License, (c) Devon Govett and contributors, https://github.com/devongovett/brotli.js */
 import decompress from "brotli/decompress";
 
 /**
@@ -8,6 +9,6 @@ import decompress from "brotli/decompress";
 export function unpack(base64: string, size: number): Uint8Array {
 	const bin = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
 	const out = decompress(bin, size);
-	if (out.length !== size) throw new Error("the packed WebAssembly is damaged");
+	if (out.length !== size || out.byteOffset !== 0 || out.buffer.byteLength !== size) throw new Error("the packed WebAssembly is damaged");
 	return out;
 }
