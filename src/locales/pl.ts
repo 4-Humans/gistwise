@@ -171,7 +171,7 @@ export const pl: Strings = {
 	meaningLoading: "wczytywanie modelu",
 	meaningReading: (pct: number, done: number, all: number) => `czytam notatki do wyszukiwania po znaczeniu: ${pct}% (${done.toLocaleString("pl")} z ${all.toLocaleString("pl")})`,
 	meaningFirstReading: (min: number) =>
-		`Dokładny model jest na miejscu. Teraz jeden raz czyta wszystkie notatki sejfu, zajmie to około ${min} min. Proszę poczekać: wyszukiwanie po słowach już działa, a gdy czytanie się skończy, pojawi się komunikat. Dzieje się to tylko raz: przy kolejnych uruchomieniach model czyta tylko nowe i zmienione notatki, w kilka sekund.`,
+		`Kontekstowy model jest na miejscu. Teraz jeden raz czyta wszystkie notatki sejfu, zajmie to około ${min} min. Proszę poczekać: wyszukiwanie po słowach już działa, a gdy czytanie się skończy, pojawi się komunikat. Dzieje się to tylko raz: przy kolejnych uruchomieniach model czyta tylko nowe i zmienione notatki, w kilka sekund.`,
 	meaningReadingStart: (min: number) =>
 		`GistWise czyta notatki do wyszukiwania po znaczeniu, zajmie to około ${min} min. Wyszukiwanie po słowach już działa; gdy czytanie się skończy, pojawi się komunikat. Następnym razem czytane są tylko nowe i zmienione notatki.`,
 	meaningReadingDone: (min: number) => `Wyszukiwanie po znaczeniu jest gotowe: wszystkie notatki przeczytane (${min} min).`,
@@ -185,30 +185,30 @@ export const pl: Strings = {
 	meaningFacts: (kind: "fast" | "precise", mb: number, disk: number) =>
 		kind === "fast"
 			? [
-					"Model: static-similarity-mrl-multilingual-v1 od Sentence Transformers, licencja Apache-2.0. Natychmiastowy, także na telefonach.",
+					"Model: static-similarity-mrl-multilingual-v1 od Sentence Transformers, licencja Apache-2.0. Znajduje notatki na ten sam temat, nawet ujęte innymi słowami: czyta każdy akapit razem z tytułem, aliasami i tagami notatki. Odpowiada natychmiast.",
 					`Pobieranie: ${mb} MB z Hugging Face, sprawdzone sumą kontrolną. Na dysku: około ${disk} MB w folderze wtyczki.`,
 				]
 			: [
-					"Model: bekko-embedding-v1-a8m od hotchpotch, licencja MIT. Lepiej rozumie pytania i całe zdania; to mały transformer.",
+					"Model: bekko-embedding-v1-a8m od hotchpotch, licencja MIT. Czyta każdą sekcję w całości, z jej nagłówkami, i rozumie pytania i całe zdania w ich kontekście.",
 					`Pobieranie: ${mb} MB z Hugging Face, sprawdzone sumą kontrolną. Na dysku: tyle samo w folderze wtyczki, plus wektory przeczytanych notatek.`,
 					"Pierwsze czytanie notatek trwa kilka minut: na laptopie około 3 minut dla sejfu z 12 000 akapitów. Potem czytane są tylko nowe i zmienione notatki.",
 				],
 	meaningPrivate: "Oba modele działają na tym urządzeniu, notatki nigdzie nie są wysyłane. Model można usunąć w ustawieniach GistWise.",
-	meaningKindName: (kind: "fast" | "precise"): string => (kind === "fast" ? "Szybki model" : "Dokładny model"),
-	meaningKind: (kind: "fast" | "precise", mb: number, here: boolean) => `${kind === "fast" ? "Szybki" : "Dokładny"}, ${mb} MB${here ? " (na tym urządzeniu)" : ""}`,
+	meaningKindName: (kind: "fast" | "precise"): string => (kind === "fast" ? "Tematyczny model" : "Kontekstowy model"),
+	meaningKind: (kind: "fast" | "precise", mb: number, here: boolean) => `${kind === "fast" ? "Tematyczny" : "Kontekstowy"}, ${mb} MB${here ? " (na tym urządzeniu)" : ""}`,
 	meaningModel: "Model",
 	meaningModelDesc:
-		"Szybki: tabela wektorów słów, natychmiastowa i mała. Dokładny: mały transformer, lepiej rozumie pytania i zdania, a za pierwszym razem czyta notatki wolniej. Wybór jest zapamiętywany na tym urządzeniu.",
+		"Tematyczny: znajduje notatki na ten sam temat, nawet ujęte innymi słowami; czyta każdy akapit razem z tytułem, aliasami i tagami notatki i odpowiada natychmiast. Kontekstowy: czyta każdą sekcję w całości, z jej nagłówkami, i rozumie pytania i całe zdania w ich kontekście; pierwsze czytanie sejfu trwa kilka minut. Wybór jest zapamiętywany na tym urządzeniu.",
 	meaningDownload: "Pobierz",
 	meaningUse: "Użyj",
 	meaningGet: "Pobierz model",
 	meaningGetDesc: (kind: "fast" | "precise", mb: number, disk: number) =>
 		kind === "fast"
 			? `Aby szukać po znaczeniu, nie tylko po słowach: „mój pies jest smutny” znajdzie też notatkę o zwierzaku, który tęskni za właścicielem, w wielu językach. Model pobiera się raz z Hugging Face (${mb} MB); plik około ${disk} MB zostaje w folderze wtyczki. Działa na tym urządzeniu, notatki nigdzie nie są wysyłane.`
-			: `Dokładny model pobiera się raz z Hugging Face (${mb} MB) i zostaje w folderze wtyczki. Pierwsze czytanie notatek trwa kilka minut (około 3 dla 12 000 akapitów na laptopie); potem czytane są tylko nowe i zmienione notatki. Działa na tym urządzeniu, notatki nigdzie nie są wysyłane.`,
+			: `Kontekstowy model pobiera się raz z Hugging Face (${mb} MB) i zostaje w folderze wtyczki. Pierwsze czytanie notatek trwa kilka minut (około 3 dla 12 000 akapitów na laptopie); potem czytane są tylko nowe i zmienione notatki. Działa na tym urządzeniu, notatki nigdzie nie są wysyłane.`,
 	meaningDownloading: "Pobieranie i sprawdzanie modelu, potrwa to minutę lub dwie…",
 	meaningReady: "Model jest na miejscu, wyszukiwanie po znaczeniu jest włączone. Przycisk „Po znaczeniu” jest obok widoków wyników.",
-	meaningDidNotStart: "GistWise: ostatnio dokładny model nie zdążył się wczytać i Obsidian się zamknął. Prawdopodobnie urządzeniu zabrakło pamięci. Wyszukiwanie po znaczeniu jest na razie wyłączone; szybki model potrzebuje znacznie mniej pamięci.",
+	meaningDidNotStart: "GistWise: ostatnio kontekstowy model nie zdążył się wczytać i Obsidian się zamknął. Prawdopodobnie urządzeniu zabrakło pamięci. Wyszukiwanie po znaczeniu jest na razie wyłączone; tematyczny model potrzebuje znacznie mniej pamięci.",
 	meaningFailed: (why: string) => `Nie udało się pobrać modelu (${why}). Sprawdź połączenie i spróbuj ponownie.`,
 	meaningUpdate: "Zaktualizuj model",
 	meaningUpdateDesc: (mb: number) => `Ta wersja wtyczki ma lepszy model do wyszukiwania po znaczeniu. Pobiera ${mb} MB z Hugging Face i zastępuje stary.`,

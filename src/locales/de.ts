@@ -171,7 +171,7 @@ export const de: Strings = {
 	meaningLoading: "Modell wird geladen",
 	meaningReading: (pct: number, done: number, all: number) => `Notizen werden für die Suche nach Bedeutung gelesen: ${pct} % (${done.toLocaleString("de")} von ${all.toLocaleString("de")})`,
 	meaningFirstReading: (min: number) =>
-		`Das genaue Modell ist da. Es liest jetzt einmalig alle Notizen des Vaults, das dauert etwa ${min} Min. Bitte warten: Die Suche nach Wörtern funktioniert schon, und eine Meldung erscheint, wenn das Lesen fertig ist. Das passiert nur einmal: Bei späteren Starts liest das Modell nur neue und geänderte Notizen, in Sekunden.`,
+		`Das kontextuelle Modell ist da. Es liest jetzt einmalig alle Notizen des Vaults, das dauert etwa ${min} Min. Bitte warten: Die Suche nach Wörtern funktioniert schon, und eine Meldung erscheint, wenn das Lesen fertig ist. Das passiert nur einmal: Bei späteren Starts liest das Modell nur neue und geänderte Notizen, in Sekunden.`,
 	meaningReadingStart: (min: number) =>
 		`GistWise liest die Notizen für die Suche nach Bedeutung, das dauert etwa ${min} Min. Die Suche nach Wörtern funktioniert schon; eine Meldung erscheint, wenn das Lesen fertig ist. Beim nächsten Mal werden nur neue und geänderte Notizen gelesen.`,
 	meaningReadingDone: (min: number) => `Die Suche nach Bedeutung ist bereit: alle Notizen gelesen (${min} Min.).`,
@@ -185,30 +185,30 @@ export const de: Strings = {
 	meaningFacts: (kind: "fast" | "precise", mb: number, disk: number) =>
 		kind === "fast"
 			? [
-					"Modell: static-similarity-mrl-multilingual-v1 von Sentence Transformers, Lizenz Apache-2.0. Sofort, auch auf Telefonen.",
+					"Modell: static-similarity-mrl-multilingual-v1 von Sentence Transformers, Lizenz Apache-2.0. Findet Notizen zum selben Thema, auch in anderen Worten: liest jeden Absatz zusammen mit Titel, Aliassen und Tags der Notiz. Antwortet sofort.",
 					`Download: ${mb} MB von Hugging Face, mit Prüfsumme geprüft. Auf der Festplatte: etwa ${disk} MB im Ordner des Plugins.`,
 				]
 			: [
-					"Modell: bekko-embedding-v1-a8m von hotchpotch, Lizenz MIT. Versteht Fragen und ganze Sätze besser; es ist ein kleiner Transformer.",
+					"Modell: bekko-embedding-v1-a8m von hotchpotch, Lizenz MIT. Liest jeden Abschnitt als Ganzes, mit seinen Überschriften, und versteht Fragen und ganze Sätze in ihrem Zusammenhang.",
 					`Download: ${mb} MB von Hugging Face, mit Prüfsumme geprüft. Auf der Festplatte: genauso viel im Ordner des Plugins, dazu die Vektoren der gelesenen Notizen.`,
 					"Das erste Lesen der Notizen dauert einige Minuten: auf einem Laptop etwa 3 Minuten für einen Vault mit 12.000 Absätzen. Danach werden nur neue und geänderte Notizen gelesen.",
 				],
 	meaningPrivate: "Beide Modelle laufen auf diesem Gerät, Notizen werden nirgendwohin gesendet. Ein Modell lässt sich in den GistWise-Einstellungen entfernen.",
-	meaningKindName: (kind: "fast" | "precise"): string => (kind === "fast" ? "Schnelles Modell" : "Genaues Modell"),
-	meaningKind: (kind: "fast" | "precise", mb: number, here: boolean) => `${kind === "fast" ? "Schnell" : "Genau"}, ${mb} MB${here ? " (auf diesem Gerät)" : ""}`,
+	meaningKindName: (kind: "fast" | "precise"): string => (kind === "fast" ? "Thematisches Modell" : "Kontextuelles Modell"),
+	meaningKind: (kind: "fast" | "precise", mb: number, here: boolean) => `${kind === "fast" ? "Thematisch" : "Kontextuell"}, ${mb} MB${here ? " (auf diesem Gerät)" : ""}`,
 	meaningModel: "Modell",
 	meaningModelDesc:
-		"Schnell: eine Tabelle mit Wortvektoren, sofort und klein. Genau: ein kleiner Transformer, versteht Fragen und Sätze besser und liest Notizen beim ersten Mal langsamer. Die Wahl wird auf diesem Gerät gespeichert.",
+		"Thematisch: findet Notizen zum selben Thema, auch in anderen Worten; liest jeden Absatz zusammen mit Titel, Aliassen und Tags der Notiz und antwortet sofort. Kontextuell: liest jeden Abschnitt als Ganzes, mit seinen Überschriften, und versteht Fragen und ganze Sätze in ihrem Zusammenhang; das erste Lesen des Vaults dauert einige Minuten. Die Wahl wird auf diesem Gerät gespeichert.",
 	meaningDownload: "Herunterladen",
 	meaningUse: "Verwenden",
 	meaningGet: "Modell herunterladen",
 	meaningGetDesc: (kind: "fast" | "precise", mb: number, disk: number) =>
 		kind === "fast"
 			? `Um nach Bedeutung zu suchen, nicht nur nach Wörtern: „mein Hund ist traurig“ findet auch eine Notiz über ein Haustier, das sein Herrchen vermisst, in vielen Sprachen. Das Modell wird einmalig von Hugging Face heruntergeladen (${mb} MB); eine Datei von etwa ${disk} MB bleibt im Ordner des Plugins. Es läuft auf diesem Gerät, Notizen werden nirgendwohin gesendet.`
-			: `Das genaue Modell wird einmalig von Hugging Face heruntergeladen (${mb} MB) und bleibt im Ordner des Plugins. Das erste Lesen der Notizen dauert einige Minuten (etwa 3 für 12.000 Absätze auf einem Laptop); danach werden nur neue und geänderte Notizen gelesen. Es läuft auf diesem Gerät, Notizen werden nirgendwohin gesendet.`,
+			: `Das kontextuelle Modell wird einmalig von Hugging Face heruntergeladen (${mb} MB) und bleibt im Ordner des Plugins. Das erste Lesen der Notizen dauert einige Minuten (etwa 3 für 12.000 Absätze auf einem Laptop); danach werden nur neue und geänderte Notizen gelesen. Es läuft auf diesem Gerät, Notizen werden nirgendwohin gesendet.`,
 	meaningDownloading: "Modell wird heruntergeladen und geprüft, das dauert ein bis zwei Minuten…",
 	meaningReady: "Das Modell ist da, die Suche nach Bedeutung ist an. Der Knopf „Nach Bedeutung“ steht neben den Ergebnisansichten.",
-	meaningDidNotStart: "GistWise: Beim letzten Mal wurde das genaue Modell nicht fertig geladen, und Obsidian hat sich geschlossen. Wahrscheinlich hat der Speicher des Geräts nicht gereicht. Die Suche nach Bedeutung ist vorerst aus; das schnelle Modell braucht viel weniger Speicher.",
+	meaningDidNotStart: "GistWise: Beim letzten Mal wurde das kontextuelle Modell nicht fertig geladen, und Obsidian hat sich geschlossen. Wahrscheinlich hat der Speicher des Geräts nicht gereicht. Die Suche nach Bedeutung ist vorerst aus; das thematische Modell braucht viel weniger Speicher.",
 	meaningFailed: (why: string) => `Das Modell konnte nicht heruntergeladen werden (${why}). Verbindung prüfen und erneut versuchen.`,
 	meaningUpdate: "Modell aktualisieren",
 	meaningUpdateDesc: (mb: number) => `Diese Version des Plugins bringt ein besseres Modell für die Suche nach Bedeutung. Lädt ${mb} MB von Hugging Face und ersetzt das alte.`,

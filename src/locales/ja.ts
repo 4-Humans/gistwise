@@ -171,7 +171,7 @@ export const ja: Strings = {
 	meaningLoading: "モデルを読み込み中",
 	meaningReading: (pct: number, done: number, all: number) => `意味検索のためにノートを読み込み中: ${pct}% (${all.toLocaleString("ja")} 件中 ${done.toLocaleString("ja")} 件)`,
 	meaningFirstReading: (min: number) =>
-		`高精度モデルの準備ができました。これから保管庫のすべてのノートを一度だけ読み込みます。約 ${min} 分かかります。しばらくお待ちください。単語での検索はすでに使えます。読み込みが終わるとメッセージでお知らせします。この読み込みは一度だけです。次回以降の起動では、新しいノートと変更されたノートだけを数秒で読み込みます。`,
+		`文脈モデルの準備ができました。これから保管庫のすべてのノートを一度だけ読み込みます。約 ${min} 分かかります。しばらくお待ちください。単語での検索はすでに使えます。読み込みが終わるとメッセージでお知らせします。この読み込みは一度だけです。次回以降の起動では、新しいノートと変更されたノートだけを数秒で読み込みます。`,
 	meaningReadingStart: (min: number) =>
 		`GistWise が意味検索のためにノートを読み込んでいます。約 ${min} 分かかります。単語での検索はすでに使えます。読み込みが終わるとメッセージでお知らせします。次回からは新しいノートと変更されたノートだけを読み込みます。`,
 	meaningReadingDone: (min: number) => `意味検索の準備ができました: すべてのノートを読み込みました (${min} 分)。`,
@@ -185,30 +185,30 @@ export const ja: Strings = {
 	meaningFacts: (kind: "fast" | "precise", mb: number, disk: number) =>
 		kind === "fast"
 			? [
-					"モデル: Sentence Transformers の static-similarity-mrl-multilingual-v1、Apache-2.0 ライセンス。即座に動作し、スマートフォンでも使えます。",
+					"モデル: Sentence Transformers の static-similarity-mrl-multilingual-v1、Apache-2.0 ライセンス。別の言葉で書かれていても、同じテーマのノートを見つけます。各段落をノートのタイトル、エイリアス、タグと一緒に読みます。即座に応答します。",
 					`ダウンロード: Hugging Face から ${mb} MB、チェックサムで検証。ディスク上: プラグインのフォルダに約 ${disk} MB。`,
 				]
 			: [
-					"モデル: hotchpotch の bekko-embedding-v1-a8m、MIT ライセンス。質問や文全体をよりよく理解します。小さなトランスフォーマーです。",
+					"モデル: hotchpotch の bekko-embedding-v1-a8m、MIT ライセンス。各セクションを見出しごと丸ごと読み、質問や文全体を文脈の中で理解します。",
 					`ダウンロード: Hugging Face から ${mb} MB、チェックサムで検証。ディスク上: プラグインのフォルダに同程度、加えて読み込んだノートのベクトル。`,
 					"ノートの初回読み込みには数分かかります。ノートパソコンで 12,000 段落の保管庫なら約 3 分です。その後は新しいノートと変更されたノートだけを読み込みます。",
 				],
 	meaningPrivate: "どちらのモデルもこのデバイス上で動作し、ノートがどこかへ送られることはありません。モデルは GistWise の設定で削除できます。",
-	meaningKindName: (kind: "fast" | "precise"): string => (kind === "fast" ? "高速モデル" : "高精度モデル"),
-	meaningKind: (kind: "fast" | "precise", mb: number, here: boolean) => `${kind === "fast" ? "高速" : "高精度"}、${mb} MB${here ? " (このデバイスにあり)" : ""}`,
+	meaningKindName: (kind: "fast" | "precise"): string => (kind === "fast" ? "テーマモデル" : "文脈モデル"),
+	meaningKind: (kind: "fast" | "precise", mb: number, here: boolean) => `${kind === "fast" ? "テーマ" : "文脈"}、${mb} MB${here ? " (このデバイスにあり)" : ""}`,
 	meaningModel: "モデル",
 	meaningModelDesc:
-		"高速: 単語ベクトルの表で、即座に動き、小さいです。高精度: 小さなトランスフォーマーで、質問や文をよりよく理解しますが、初回のノート読み込みに時間がかかります。選択はこのデバイスに保存されます。",
+		"テーマ: 別の言葉で書かれていても、同じテーマのノートを見つけます。各段落をノートのタイトル、エイリアス、タグと一緒に読み、即座に応答します。文脈: 各セクションを見出しごと丸ごと読み、質問や文全体を文脈の中で理解します。保管庫の最初の読み込みには数分かかります。選択はこのデバイスに保存されます。",
 	meaningDownload: "ダウンロード",
 	meaningUse: "使う",
 	meaningGet: "モデルをダウンロード",
 	meaningGetDesc: (kind: "fast" | "precise", mb: number, disk: number) =>
 		kind === "fast"
 			? `単語だけでなく意味でも検索するために: 「犬が元気ない」で飼い主を恋しがるペットのノートも見つかります。多くの言語に対応しています。モデルは Hugging Face から一度だけダウンロードされ (${mb} MB)、約 ${disk} MB のファイルがプラグインのフォルダに残ります。このデバイス上で動作し、ノートがどこかへ送られることはありません。`
-			: `高精度モデルは Hugging Face から一度だけダウンロードされ (${mb} MB)、プラグインのフォルダに残ります。ノートの初回読み込みには数分かかります (ノートパソコンで 12,000 段落あたり約 3 分)。その後は新しいノートと変更されたノートだけを読み込みます。このデバイス上で動作し、ノートがどこかへ送られることはありません。`,
+			: `文脈モデルは Hugging Face から一度だけダウンロードされ (${mb} MB)、プラグインのフォルダに残ります。ノートの初回読み込みには数分かかります (ノートパソコンで 12,000 段落あたり約 3 分)。その後は新しいノートと変更されたノートだけを読み込みます。このデバイス上で動作し、ノートがどこかへ送られることはありません。`,
 	meaningDownloading: "モデルをダウンロードして検証しています。1〜2 分かかります…",
 	meaningReady: "モデルの準備ができ、意味検索がオンになりました。「意味で」ボタンは結果の表示切り替えの隣にあります。",
-	meaningDidNotStart: "GistWise: 前回、高精度モデルの読み込みが終わる前に Obsidian が終了しました。デバイスのメモリが足りなかった可能性があります。意味での検索はいったんオフにしました。高速モデルはずっと少ないメモリで動きます。",
+	meaningDidNotStart: "GistWise: 前回、文脈モデルの読み込みが終わる前に Obsidian が終了しました。デバイスのメモリが足りなかった可能性があります。意味での検索はいったんオフにしました。テーマモデルはずっと少ないメモリで動きます。",
 	meaningFailed: (why: string) => `モデルをダウンロードできませんでした (${why})。接続を確認して、もう一度お試しください。`,
 	meaningUpdate: "モデルを更新",
 	meaningUpdateDesc: (mb: number) => `このバージョンのプラグインには、意味検索のためのよりよいモデルがあります。Hugging Face から ${mb} MB をダウンロードし、古いものと置き換えます。`,

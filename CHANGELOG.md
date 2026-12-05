@@ -2,6 +2,10 @@
 
 All notable changes to GistWise. Versions follow [Semantic Versioning](https://semver.org/).
 
+## 1.4.1 (2026-12-05)
+
+- The two models for search by meaning are now called by what they do: **Thematic** (before: Fast) finds notes on the same topic even when they use other words, reading each paragraph together with the note's title, aliases and tags; **Contextual** (before: Precise) reads each section whole, with its headings, and understands questions and whole phrases in their context. Only the names and descriptions change: the downloaded models and the chosen one stay as they are, and the tool for agents still takes `--model fast` and `--model precise`.
+
 ## 1.4.0 (2026-12-05)
 
 - Search by words understands word forms in 15 languages: Czech, Danish, Dutch, English, Finnish, French, German, Italian, Norwegian, Polish, Portuguese, Russian, Spanish, Swedish and Turkish ("Häuser" finds "Haus", "kitapları" finds "kitap"). Before, only English and Russian. GistWise tells the language of each paragraph by its most common words, and a query is understood by the rules of every language in the vault. Words typed without accents are found too: "gozler" finds "gözler". The rules are the [Snowball](https://snowballstem.org) stemmers (BSD-3-Clause).

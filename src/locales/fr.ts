@@ -171,7 +171,7 @@ export const fr: Strings = {
 	meaningLoading: "chargement du modèle",
 	meaningReading: (pct: number, done: number, all: number) => `lecture des notes pour la recherche par le sens : ${pct} % (${done.toLocaleString("fr")} sur ${all.toLocaleString("fr")})`,
 	meaningFirstReading: (min: number) =>
-		`Le modèle précis est en place. Il lit maintenant, une seule fois, toutes les notes du coffre ; cela prendra environ ${min} min. Merci de patienter : la recherche par mots fonctionne déjà, et un message indiquera la fin de la lecture. Cela n'arrive qu'une fois : aux démarrages suivants, le modèle ne lit que les notes nouvelles et modifiées, en quelques secondes.`,
+		`Le modèle contextuel est en place. Il lit maintenant, une seule fois, toutes les notes du coffre ; cela prendra environ ${min} min. Merci de patienter : la recherche par mots fonctionne déjà, et un message indiquera la fin de la lecture. Cela n'arrive qu'une fois : aux démarrages suivants, le modèle ne lit que les notes nouvelles et modifiées, en quelques secondes.`,
 	meaningReadingStart: (min: number) =>
 		`GistWise lit les notes pour la recherche par le sens ; cela prendra environ ${min} min. La recherche par mots fonctionne déjà ; un message indiquera la fin de la lecture. La prochaine fois, seules les notes nouvelles et modifiées seront lues.`,
 	meaningReadingDone: (min: number) => `La recherche par le sens est prête : toutes les notes sont lues (${min} min).`,
@@ -185,30 +185,30 @@ export const fr: Strings = {
 	meaningFacts: (kind: "fast" | "precise", mb: number, disk: number) =>
 		kind === "fast"
 			? [
-					"Modèle : static-similarity-mrl-multilingual-v1 de Sentence Transformers, licence Apache-2.0. Instantané, aussi sur téléphone.",
+					"Modèle : static-similarity-mrl-multilingual-v1 de Sentence Transformers, licence Apache-2.0. Trouve les notes sur le même sujet, même avec d'autres mots : il lit chaque paragraphe avec le titre, les alias et les tags de la note. Répond instantanément.",
 					`Téléchargement : ${mb} Mo depuis Hugging Face, vérifié par sa somme de contrôle. Sur le disque : environ ${disk} Mo dans le dossier du plugin.`,
 				]
 			: [
-					"Modèle : bekko-embedding-v1-a8m de hotchpotch, licence MIT. Comprend mieux les questions et les phrases entières ; c'est un petit transformer.",
+					"Modèle : bekko-embedding-v1-a8m de hotchpotch, licence MIT. Lit chaque section en entier, avec ses titres, et comprend les questions et les phrases entières dans leur contexte.",
 					`Téléchargement : ${mb} Mo depuis Hugging Face, vérifié par sa somme de contrôle. Sur le disque : autant dans le dossier du plugin, plus les vecteurs des notes qu'il a lues.`,
 					"La première lecture des notes prend quelques minutes : sur un portable, environ 3 minutes pour un coffre de 12 000 paragraphes. Ensuite, seules les notes nouvelles et modifiées sont lues.",
 				],
 	meaningPrivate: "Les deux modèles tournent sur cet appareil, les notes ne sont jamais envoyées nulle part. Un modèle se retire dans les réglages de GistWise.",
-	meaningKindName: (kind: "fast" | "precise"): string => (kind === "fast" ? "Modèle rapide" : "Modèle précis"),
-	meaningKind: (kind: "fast" | "precise", mb: number, here: boolean) => `${kind === "fast" ? "Rapide" : "Précis"}, ${mb} Mo${here ? " (sur cet appareil)" : ""}`,
+	meaningKindName: (kind: "fast" | "precise"): string => (kind === "fast" ? "Modèle thématique" : "Modèle contextuel"),
+	meaningKind: (kind: "fast" | "precise", mb: number, here: boolean) => `${kind === "fast" ? "Thématique" : "Contextuel"}, ${mb} Mo${here ? " (sur cet appareil)" : ""}`,
 	meaningModel: "Modèle",
 	meaningModelDesc:
-		"Rapide : une table de vecteurs de mots, instantanée et légère. Précis : un petit transformer, il comprend mieux les questions et les phrases et lit les notes plus lentement la première fois. Le choix est gardé sur cet appareil.",
+		"Thématique : trouve les notes sur le même sujet, même avec d'autres mots ; il lit chaque paragraphe avec le titre, les alias et les tags de la note, et répond instantanément. Contextuel : lit chaque section en entier, avec ses titres, et comprend les questions et les phrases entières dans leur contexte ; la première lecture du coffre prend quelques minutes. Le choix est gardé sur cet appareil.",
 	meaningDownload: "Télécharger",
 	meaningUse: "L'utiliser",
 	meaningGet: "Télécharger le modèle",
 	meaningGetDesc: (kind: "fast" | "precise", mb: number, disk: number) =>
 		kind === "fast"
 			? `Pour chercher par le sens, pas seulement par les mots : « mon chien est triste » trouve aussi une note sur un animal à qui son maître manque, dans de nombreuses langues. Le modèle se télécharge une fois depuis Hugging Face (${mb} Mo) ; un fichier d'environ ${disk} Mo reste dans le dossier du plugin. Il tourne sur cet appareil, les notes ne sont jamais envoyées nulle part.`
-			: `Le modèle précis se télécharge une fois depuis Hugging Face (${mb} Mo) et reste dans le dossier du plugin. La première lecture des notes prend quelques minutes (environ 3 pour 12 000 paragraphes sur un portable) ; ensuite, seules les notes nouvelles et modifiées sont lues. Il tourne sur cet appareil, les notes ne sont jamais envoyées nulle part.`,
+			: `Le modèle contextuel se télécharge une fois depuis Hugging Face (${mb} Mo) et reste dans le dossier du plugin. La première lecture des notes prend quelques minutes (environ 3 pour 12 000 paragraphes sur un portable) ; ensuite, seules les notes nouvelles et modifiées sont lues. Il tourne sur cet appareil, les notes ne sont jamais envoyées nulle part.`,
 	meaningDownloading: "Téléchargement et vérification du modèle, une ou deux minutes…",
 	meaningReady: "Le modèle est en place et la recherche par le sens est activée. Le bouton « Par le sens » est à côté des vues de résultats.",
-	meaningDidNotStart: "GistWise : la dernière fois, le modèle précis n'a pas fini de se charger et Obsidian s'est fermé. L'appareil a probablement manqué de mémoire. La recherche par le sens est désactivée pour l'instant ; le modèle rapide demande beaucoup moins de mémoire.",
+	meaningDidNotStart: "GistWise : la dernière fois, le modèle contextuel n'a pas fini de se charger et Obsidian s'est fermé. L'appareil a probablement manqué de mémoire. La recherche par le sens est désactivée pour l'instant ; le modèle thématique demande beaucoup moins de mémoire.",
 	meaningFailed: (why: string) => `Impossible de télécharger le modèle (${why}). Vérifiez la connexion et réessayez.`,
 	meaningUpdate: "Mettre à jour le modèle",
 	meaningUpdateDesc: (mb: number) => `Cette version du plugin apporte un meilleur modèle pour la recherche par le sens. Télécharge ${mb} Mo depuis Hugging Face et remplace l'ancien.`,

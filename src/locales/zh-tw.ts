@@ -171,7 +171,7 @@ export const zhTW: Strings = {
 	meaningLoading: "正在載入模型",
 	meaningReading: (pct: number, done: number, all: number) => `正在為依意思搜尋讀取筆記：${pct}%（${done.toLocaleString("zh-TW")} / ${all.toLocaleString("zh-TW")}）`,
 	meaningFirstReading: (min: number) =>
-		`精確模型已就緒。現在它會讀取儲存庫中的所有筆記，只讀一次，大約需要 ${min} 分鐘。請稍候：依詞搜尋現在就能用，讀取完成後會有訊息通知。這只會發生一次：之後每次啟動，模型只會在幾秒內讀取新增和修改過的筆記。`,
+		`語境模型已就緒。現在它會讀取儲存庫中的所有筆記，只讀一次，大約需要 ${min} 分鐘。請稍候：依詞搜尋現在就能用，讀取完成後會有訊息通知。這只會發生一次：之後每次啟動，模型只會在幾秒內讀取新增和修改過的筆記。`,
 	meaningReadingStart: (min: number) =>
 		`GistWise 正在為依意思搜尋讀取筆記，大約需要 ${min} 分鐘。依詞搜尋現在就能用；讀取完成後會有訊息通知。下次只會讀取新增和修改過的筆記。`,
 	meaningReadingDone: (min: number) => `依意思搜尋已就緒：所有筆記都已讀取（${min} 分鐘）。`,
@@ -185,30 +185,30 @@ export const zhTW: Strings = {
 	meaningFacts: (kind: "fast" | "precise", mb: number, disk: number) =>
 		kind === "fast"
 			? [
-					"模型：Sentence Transformers 的 static-similarity-mrl-multilingual-v1，Apache-2.0 授權。即時回應，手機上也能用。",
+					"模型：Sentence Transformers 的 static-similarity-mrl-multilingual-v1，Apache-2.0 授權。即使用詞不同，也能找到同一主題的筆記：每個段落都連同筆記的標題、別名和標籤一起讀取。即時回應。",
 					`下載：從 Hugging Face 下載 ${mb} MB，並以檢查碼核對。磁碟占用：外掛資料夾中約 ${disk} MB。`,
 				]
 			: [
-					"模型：hotchpotch 的 bekko-embedding-v1-a8m，MIT 授權。更能理解問題和完整的句子；它是一個小型 transformer。",
+					"模型：hotchpotch 的 bekko-embedding-v1-a8m，MIT 授權。整節讀取，連同小標題，在語境中理解問題和完整的句子。",
 					`下載：從 Hugging Face 下載 ${mb} MB，並以檢查碼核對。磁碟占用：外掛資料夾中大小相同，另加已讀取筆記的向量。`,
 					"第一次讀取筆記需要幾分鐘：在筆記型電腦上，一個 12,000 段的儲存庫大約需要 3 分鐘。之後只讀取新增和修改過的筆記。",
 				],
 	meaningPrivate: "兩個模型都在本裝置上執行，筆記不會被傳送到任何地方。可以在 GistWise 設定中移除模型。",
-	meaningKindName: (kind: "fast" | "precise"): string => (kind === "fast" ? "快速模型" : "精確模型"),
-	meaningKind: (kind: "fast" | "precise", mb: number, here: boolean) => `${kind === "fast" ? "快速" : "精確"}，${mb} MB${here ? "（已在本裝置）" : ""}`,
+	meaningKindName: (kind: "fast" | "precise"): string => (kind === "fast" ? "主題模型" : "語境模型"),
+	meaningKind: (kind: "fast" | "precise", mb: number, here: boolean) => `${kind === "fast" ? "主題" : "語境"}，${mb} MB${here ? "（已在本裝置）" : ""}`,
 	meaningModel: "模型",
 	meaningModelDesc:
-		"快速：一張詞向量表，即時回應，體積小。精確：一個小型 transformer，更能理解問題和句子，第一次讀取筆記較慢。選擇會儲存在本裝置上。",
+		"主題：即使用詞不同，也能找到同一主題的筆記；每個段落都連同筆記的標題、別名和標籤一起讀取，即時回應。語境：整節讀取，連同小標題，在語境中理解問題和完整的句子；第一次讀取整個儲存庫需要幾分鐘。選擇會儲存在本裝置上。",
 	meaningDownload: "下載",
 	meaningUse: "使用",
 	meaningGet: "下載模型",
 	meaningGetDesc: (kind: "fast" | "precise", mb: number, disk: number) =>
 		kind === "fast"
 			? `不只依詞，也能依意思搜尋：「我的狗很難過」也能找到一篇關於寵物想念主人的筆記，支援多種語言。模型從 Hugging Face 下載一次（${mb} MB），外掛資料夾中會保留一個約 ${disk} MB 的檔案。它在本裝置上執行，筆記不會被傳送到任何地方。`
-			: `精確模型從 Hugging Face 下載一次（${mb} MB），保存在外掛資料夾中。第一次讀取筆記需要幾分鐘（在筆記型電腦上 12,000 段約 3 分鐘）；之後只讀取新增和修改過的筆記。它在本裝置上執行，筆記不會被傳送到任何地方。`,
+			: `語境模型從 Hugging Face 下載一次（${mb} MB），保存在外掛資料夾中。第一次讀取筆記需要幾分鐘（在筆記型電腦上 12,000 段約 3 分鐘）；之後只讀取新增和修改過的筆記。它在本裝置上執行，筆記不會被傳送到任何地方。`,
 	meaningDownloading: "正在下載並核對模型，需要一兩分鐘…",
 	meaningReady: "模型已就緒，依意思搜尋已開啟。「依意思」按鈕在結果檢視旁邊。",
-	meaningDidNotStart: "GistWise：上次精確模型還沒載入完，Obsidian 就關閉了，很可能是裝置記憶體不足。依意思搜尋已暫時關閉；快速模型需要的記憶體少得多。",
+	meaningDidNotStart: "GistWise：上次語境模型還沒載入完，Obsidian 就關閉了，很可能是裝置記憶體不足。依意思搜尋已暫時關閉；主題模型需要的記憶體少得多。",
 	meaningFailed: (why: string) => `無法下載模型（${why}）。請檢查網路連線後再試一次。`,
 	meaningUpdate: "更新模型",
 	meaningUpdateDesc: (mb: number) => `此版本的外掛帶來了更好的依意思搜尋模型。將從 Hugging Face 下載 ${mb} MB 並取代舊模型。`,
