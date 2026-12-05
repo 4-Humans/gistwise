@@ -2,7 +2,7 @@
 
 All notable changes to GistWise. Versions follow [Semantic Versioning](https://semver.org/).
 
-## 1.4.1 (unreleased)
+## 1.4.1 (2026-12-05)
 
 - The two models for search by meaning are now called by what they do: **Thematic** (before: Fast) finds notes on the same topic even when they use other words, reading each paragraph together with the note's title, aliases and tags; **Contextual** (before: Precise) reads each section whole, with its headings, and understands questions and whole phrases in their context. Only the names and descriptions change: the downloaded models and the chosen one stay as they are, and the tool for agents still takes `--model fast` and `--model precise`.
 
