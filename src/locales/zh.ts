@@ -62,7 +62,7 @@ export const zh: Strings = {
 	showPanelDesc: "窗口顶部的小搜索框。关闭后，通过快捷键或功能区按钮在窗口中打开搜索。",
 	resetPanel: "将搜索栏放回原处",
 	resetPanelDesc: "回到窗口顶部中央。",
-	resetPanelDescPhone: "折叠的放大镜回到左上角。",
+	resetPanelDescPhone: "折叠的放大镜回到底部中间，Obsidian 底部栏的上方。",
 	dragHint: "长按放大镜即可移动。",
 	history: "搜索历史",
 	historyOn: "记住搜索",

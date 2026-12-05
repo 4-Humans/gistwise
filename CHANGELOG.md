@@ -2,6 +2,10 @@
 
 All notable changes to GistWise. Versions follow [Semantic Versioning](https://semver.org/).
 
+## 1.4.0 (unreleased)
+
+- On phones the folded search panel, the magnifier, now waits at the bottom center of the screen, just above Obsidian's bottom bar, where the thumb reaches it. A magnifier you have moved stays where you put it; **Put the search panel back** in the settings brings it to the new place.
+
 ## 1.3.2 (2026-12-05)
 
 - GistWise is now under the Apache License 2.0 (it was MIT up to 1.3.1). The `NOTICE` file names who made it and the software it includes.

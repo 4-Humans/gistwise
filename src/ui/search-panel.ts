@@ -25,13 +25,16 @@ const DRAG_THRESHOLD = 4;
 const HOLD_MS = 450;
 /** On phones: the gap between Obsidian's top bar and the panel, and around the panel. */
 const PHONE_GAP = 8;
+/** On phones: the gap between the folded magnifier and Obsidian's bottom bar. */
+const PHONE_FAB_GAP = 16;
 
 /**
  * The search panel: always on screen, at the top center by default.
  * Resting, it is a small field; typing opens the results below it; it can be dragged anywhere
  * and folded into a round button with a magnifier.
  * On phones it stands across the screen under Obsidian's top bar, and its results end above the
- * on-screen keyboard; folded, it is a magnifier in the top left corner that can be dragged anywhere.
+ * on-screen keyboard; folded, it is a magnifier at the bottom center, just above Obsidian's bottom bar,
+ * that can be dragged anywhere.
  */
 export class SearchPanel {
 	readonly el: HTMLElement;
@@ -227,6 +230,16 @@ export class SearchPanel {
 		return Math.round(root.getBoundingClientRect().top + PHONE_GAP);
 	}
 
+	/** Phones: the top of Obsidian's bottom bar (back, forward, new note, tabs, menu), or of the screen's bottom edge. */
+	private phoneBottom(viewH: number): number {
+		const bar = this.plugin.app.workspace.containerEl.doc.querySelector(".mobile-navbar");
+		if (bar) {
+			const r = bar.getBoundingClientRect();
+			if (r.height > 0 && r.top > 0 && r.top <= viewH) return Math.round(r.top);
+		}
+		return viewH;
+	}
+
 	/** Phones: the size of Obsidian's own buttons in the top bar (menu, sidebar), so the magnifier matches them. */
 	private measureFab(): void {
 		const ws = this.plugin.app.workspace.containerEl;
@@ -250,9 +263,16 @@ export class SearchPanel {
 			this.el.setCssProps({ "--gistwise-left": `${box.left}px`, "--gistwise-top": `${box.top}px`, "--gistwise-width": `${width}px`, "--gistwise-room": `${box.room}px` });
 			return;
 		}
+		if (this.phone && this.collapsed) {
+			// Folded and never moved: a magnifier at the bottom center, above Obsidian's bottom bar.
+			const left = Math.max(PHONE_GAP, Math.round((view.w - width) / 2));
+			const top = Math.max(PHONE_GAP, this.phoneBottom(view.h) - PHONE_FAB_GAP - width);
+			this.el.setCssProps({ "--gistwise-left": `${left}px`, "--gistwise-top": `${top}px`, "--gistwise-width": `${width}px`, "--gistwise-room": `${width}px` });
+			return;
+		}
 		if (this.phone) {
 			const top = this.phoneTop();
-			const left = this.collapsed ? PHONE_GAP : Math.round((view.w - width) / 2);
+			const left = Math.round((view.w - width) / 2);
 			this.el.setCssProps({
 				"--gistwise-left": `${Math.max(PHONE_GAP, left)}px`,
 				"--gistwise-top": `${top}px`,

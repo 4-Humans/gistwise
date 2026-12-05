@@ -20,7 +20,7 @@ GistWise is a search plugin for Obsidian with ranked results and deep settings.
 - Keeps the found words marked in the opened note, in any form, until Esc or a new search; F3 and Shift+F3 step through them.
 - A side panel for going through results: the list stays while notes open, and the chosen result is shown below it as in reading view, with the words marked. Ctrl+hover over a result shows Obsidian's page preview.
 - Search profiles: saved ways of searching under a name, each with its own folders, tags, view, typo setting, weights and number of results.
-- Speaks the language of your Obsidian: English, Chinese (Simplified and Traditional), French, German, Italian, Japanese, Korean, Polish, Portuguese, Russian, Spanish, Turkish and Ukrainian.
+- Speaks the language of your Obsidian: English, Chinese (Simplified and Traditional), French, German, Italian, Japanese, Korean, Polish, Portuguese, Russian, Spanish and Turkish.
 
 ![Ranked results with the reason for every match and its size in tokens](images/search.png)
 
@@ -36,7 +36,7 @@ To install by hand, download `main.js`, `manifest.json` and `styles.css` from th
 
 The search panel is always at hand: a small field at the top center of the window. Start typing and the results open below it. Drag the panel by the strip above the field to put it anywhere; double-click the strip to bring it back. The button on the right folds the panel into a small round button with a magnifier; click it to unfold.
 
-Use ↑ and ↓ to move, Enter to open, Ctrl/Cmd+Enter to open in a new tab, Alt+← and Alt+→ for earlier searches, Esc to fold the results. The command **GistWise: Open search** (set any hotkey for it) and the ribbon icon put the cursor in the field. On a phone the panel stands across the screen under Obsidian's top bar and folds into a magnifier in the top left corner; hold the magnifier for a moment to drag it anywhere. With the panel switched off in the settings, the search opens in a window.
+Use ↑ and ↓ to move, Enter to open, Ctrl/Cmd+Enter to open in a new tab, Alt+← and Alt+→ for earlier searches, Esc to fold the results. The command **GistWise: Open search** (set any hotkey for it) and the ribbon icon put the cursor in the field. On a phone the panel stands across the screen under Obsidian's top bar and folds into a magnifier at the bottom center, just above Obsidian's bottom bar; hold the magnifier for a moment to drag it anywhere. With the panel switched off in the settings, the search opens in a window.
 
 ![On a phone: the panel across the screen with results, and folded into a magnifier](images/phone.png)
 

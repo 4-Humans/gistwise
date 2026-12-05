@@ -10,7 +10,6 @@ import { pl } from "./locales/pl";
 import { pt } from "./locales/pt";
 import { ru } from "./locales/ru";
 import { tr } from "./locales/tr";
-import { uk } from "./locales/uk";
 import { zh } from "./locales/zh";
 import { zhTW } from "./locales/zh-tw";
 
@@ -29,7 +28,6 @@ const LOCALES: Record<string, Strings> = {
 	pt,
 	ru,
 	tr,
-	uk,
 	zh,
 	"pt-br": pt,
 	"zh-tw": zhTW,
