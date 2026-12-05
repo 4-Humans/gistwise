@@ -62,7 +62,7 @@ export const pt: Strings = {
 	showPanelDesc: "Um pequeno campo de pesquisa no topo da janela. Desativada: a pesquisa abre em uma janela pelo atalho ou pelo botão da faixa lateral.",
 	resetPanel: "Voltar a barra de pesquisa ao lugar",
 	resetPanelDesc: "De volta ao topo, no centro da janela.",
-	resetPanelDescPhone: "A lupa recolhida volta ao canto superior esquerdo.",
+	resetPanelDescPhone: "A lupa recolhida volta para baixo, ao centro, acima da barra inferior do Obsidian.",
 	dragHint: "Mantenha a lupa pressionada para movê-la.",
 	history: "Histórico de pesquisa",
 	historyOn: "Lembrar as pesquisas",

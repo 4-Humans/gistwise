@@ -62,7 +62,7 @@ export const ko: Strings = {
 	showPanelDesc: "창 위쪽의 작은 검색 칸. 끄면 단축키나 리본 버튼으로 검색 창이 열립니다.",
 	resetPanel: "검색 막대 제자리로",
 	resetPanelDesc: "창의 위쪽 가운데로 되돌립니다.",
-	resetPanelDescPhone: "접은 돋보기를 왼쪽 위 모서리로 되돌립니다.",
+	resetPanelDescPhone: "접은 돋보기를 아래 가운데, Obsidian 하단 바 위로 되돌립니다.",
 	dragHint: "돋보기를 길게 누르면 옮길 수 있습니다.",
 	history: "검색 기록",
 	historyOn: "검색 기억하기",

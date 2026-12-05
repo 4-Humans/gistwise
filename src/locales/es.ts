@@ -62,7 +62,7 @@ export const es: Strings = {
 	showPanelDesc: "Un pequeño campo de búsqueda arriba de la ventana. Desactivado: la búsqueda se abre en una ventana con el atajo o el botón de la cinta.",
 	resetPanel: "Devolver el panel de búsqueda",
 	resetPanelDesc: "Otra vez arriba al centro de la ventana.",
-	resetPanelDescPhone: "La lupa plegada vuelve a la esquina superior izquierda.",
+	resetPanelDescPhone: "La lupa plegada vuelve abajo al centro, sobre la barra inferior de Obsidian.",
 	dragHint: "Mantén pulsada la lupa para moverla.",
 	history: "Historial de búsqueda",
 	historyOn: "Recordar las búsquedas",

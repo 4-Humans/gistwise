@@ -9,6 +9,7 @@
 		"noUnusedLocals": true,
 		"noUnusedParameters": true,
 		"isolatedModules": true,
+		"allowJs": true,
 		"skipLibCheck": true,
 		"lib": [
 			"DOM",

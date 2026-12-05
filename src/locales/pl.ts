@@ -62,7 +62,7 @@ export const pl: Strings = {
 	showPanelDesc: "Małe pole wyszukiwania u góry okna. Wyłączone: wyszukiwanie otwiera się w oknie skrótem klawiszowym lub przyciskiem na wstążce.",
 	resetPanel: "Przywróć pasek wyszukiwania",
 	resetPanelDesc: "Z powrotem na górę, na środek okna.",
-	resetPanelDescPhone: "Zwinięta lupa wraca do lewego górnego rogu.",
+	resetPanelDescPhone: "Zwinięta lupa wraca na dół, na środek, nad dolny pasek Obsidiana.",
 	dragHint: "Przytrzymaj lupę, aby ją przesunąć.",
 	history: "Historia wyszukiwania",
 	historyOn: "Zapamiętuj wyszukiwania",

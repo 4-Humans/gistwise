@@ -62,7 +62,7 @@ export const de: Strings = {
 	showPanelDesc: "Ein kleines Suchfeld oben im Fenster. Aus: Die Suche öffnet sich in einem Fenster per Tastenkürzel oder Menübandknopf.",
 	resetPanel: "Suchleiste zurücksetzen",
 	resetPanelDesc: "Zurück oben in die Mitte des Fensters.",
-	resetPanelDescPhone: "Die eingeklappte Lupe kehrt in die obere linke Ecke zurück.",
+	resetPanelDescPhone: "Die eingeklappte Lupe kehrt unten in die Mitte zurück, über die untere Leiste von Obsidian.",
 	dragHint: "Lupe gedrückt halten, um sie zu verschieben.",
 	history: "Suchverlauf",
 	historyOn: "Suchen merken",

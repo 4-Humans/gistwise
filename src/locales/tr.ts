@@ -62,7 +62,7 @@ export const tr: Strings = {
 	showPanelDesc: "Pencerenin üstünde küçük bir arama alanı. Kapalıyken arama, kısayol tuşu veya şerit düğmesiyle bir pencerede açılır.",
 	resetPanel: "Arama çubuğunu yerine koy",
 	resetPanelDesc: "Pencerenin üst ortasına geri.",
-	resetPanelDescPhone: "Katlanmış büyüteç sol üst köşeye geri döner.",
+	resetPanelDescPhone: "Katlanmış büyüteç alt ortaya, Obsidian'ın alt çubuğunun üstüne geri döner.",
 	dragHint: "Taşımak için büyüteci basılı tutun.",
 	history: "Arama geçmişi",
 	historyOn: "Aramaları hatırla",

@@ -62,7 +62,7 @@ export const zhTW: Strings = {
 	showPanelDesc: "視窗頂端的小搜尋框。關閉後，透過快速鍵或功能區按鈕在視窗中開啟搜尋。",
 	resetPanel: "將搜尋列放回原處",
 	resetPanelDesc: "回到視窗頂端中央。",
-	resetPanelDescPhone: "收合的放大鏡回到左上角。",
+	resetPanelDescPhone: "收合的放大鏡回到底部中間，Obsidian 底部列的上方。",
 	dragHint: "長按放大鏡即可移動。",
 	history: "搜尋紀錄",
 	historyOn: "記住搜尋",
