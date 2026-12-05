@@ -10,6 +10,22 @@ import { makeProfilePage } from "./ui/profile-page";
 
 /** The site of 4 Humans, who make GistWise. */
 const SITE = "https://4humans.io";
+const MAKER = "4 Humans";
+
+/** "Made by 4 Humans." with the name as a link to the site. */
+function madeBy(text: string): DocumentFragment {
+	const at = text.indexOf(MAKER);
+	return createFragment((f) => {
+		if (at < 0) {
+			f.appendText(`${text} `);
+			f.createEl("a", { text: SITE.replace("https://", ""), href: SITE });
+			return;
+		}
+		f.appendText(text.slice(0, at));
+		f.createEl("a", { text: MAKER, href: SITE });
+		f.appendText(text.slice(at + MAKER.length));
+	});
+}
 
 /** The control that chooses the model for search by meaning. */
 const KEY_MODEL = "meaningModel";
@@ -172,10 +188,7 @@ export class GistWiseSettingTab extends PluginSettingTab {
 				items: [
 					{
 						name: `GistWise ${this.plugin.manifest.version}`,
-						desc: createFragment((f) => {
-							f.appendText(`${s.madeBy} `);
-							f.createEl("a", { text: "4humans.io", href: SITE });
-						}),
+						desc: madeBy(s.madeBy),
 						aliases: ["4 Humans"],
 					},
 				],

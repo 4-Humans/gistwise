@@ -42,7 +42,7 @@ export const ja: Strings = {
 	indexStats: (notes: number, blocks: number, words: number) => `ノート ${notes} 件、ブロック ${blocks} 件、語形 ${words} 件。`,
 	rebuild: "再作成",
 	about: "このプラグインについて",
-	madeBy: "制作：4 Humans",
+	madeBy: "制作：4 Humans。",
 	rebuilt: "索引を再作成しました。",
 	panelCollapse: "検索バーを折りたたむ",
 	panelExpand: "検索",
