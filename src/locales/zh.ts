@@ -171,7 +171,7 @@ export const zh: Strings = {
 	meaningLoading: "正在加载模型",
 	meaningReading: (pct: number, done: number, all: number) => `正在为按含义搜索读取笔记：${pct}%（${done.toLocaleString("zh")} / ${all.toLocaleString("zh")}）`,
 	meaningFirstReading: (min: number) =>
-		`精确模型已就绪。现在它会读取库中的全部笔记，只读一次，大约需要 ${min} 分钟。请稍候：按词搜索现在就能用，读取完成后会有消息提示。这只会发生一次：之后每次启动，模型只会在几秒内读取新增和修改过的笔记。`,
+		`语境模型已就绪。现在它会读取库中的全部笔记，只读一次，大约需要 ${min} 分钟。请稍候：按词搜索现在就能用，读取完成后会有消息提示。这只会发生一次：之后每次启动，模型只会在几秒内读取新增和修改过的笔记。`,
 	meaningReadingStart: (min: number) =>
 		`GistWise 正在为按含义搜索读取笔记，大约需要 ${min} 分钟。按词搜索现在就能用；读取完成后会有消息提示。下次只会读取新增和修改过的笔记。`,
 	meaningReadingDone: (min: number) => `按含义搜索已就绪：所有笔记都已读取（${min} 分钟）。`,
@@ -185,30 +185,30 @@ export const zh: Strings = {
 	meaningFacts: (kind: "fast" | "precise", mb: number, disk: number) =>
 		kind === "fast"
 			? [
-					"模型：Sentence Transformers 的 static-similarity-mrl-multilingual-v1，Apache-2.0 许可证。即时响应，手机上也能用。",
+					"模型：Sentence Transformers 的 static-similarity-mrl-multilingual-v1，Apache-2.0 许可证。即使用词不同，也能找到同一主题的笔记：每个段落都连同笔记的标题、别名和标签一起读取。即时响应。",
 					`下载：从 Hugging Face 下载 ${mb} MB，并用校验和核对。磁盘占用：插件文件夹中约 ${disk} MB。`,
 				]
 			: [
-					"模型：hotchpotch 的 bekko-embedding-v1-a8m，MIT 许可证。更能理解问题和完整的句子；它是一个小型 transformer。",
+					"模型：hotchpotch 的 bekko-embedding-v1-a8m，MIT 许可证。整节读取，连同小标题，在语境中理解问题和完整的句子。",
 					`下载：从 Hugging Face 下载 ${mb} MB，并用校验和核对。磁盘占用：插件文件夹中大小相同，另加已读取笔记的向量。`,
 					"第一次读取笔记需要几分钟：在笔记本电脑上，一个 12,000 段的库大约需要 3 分钟。之后只读取新增和修改过的笔记。",
 				],
 	meaningPrivate: "两个模型都在本设备上运行，笔记不会被发送到任何地方。可以在 GistWise 设置中删除模型。",
-	meaningKindName: (kind: "fast" | "precise"): string => (kind === "fast" ? "快速模型" : "精确模型"),
-	meaningKind: (kind: "fast" | "precise", mb: number, here: boolean) => `${kind === "fast" ? "快速" : "精确"}，${mb} MB${here ? "（已在本设备）" : ""}`,
+	meaningKindName: (kind: "fast" | "precise"): string => (kind === "fast" ? "主题模型" : "语境模型"),
+	meaningKind: (kind: "fast" | "precise", mb: number, here: boolean) => `${kind === "fast" ? "主题" : "语境"}，${mb} MB${here ? "（已在本设备）" : ""}`,
 	meaningModel: "模型",
 	meaningModelDesc:
-		"快速：一张词向量表，即时响应，体积小。精确：一个小型 transformer，更能理解问题和句子，第一次读取笔记较慢。选择保存在本设备上。",
+		"主题：即使用词不同，也能找到同一主题的笔记；每个段落都连同笔记的标题、别名和标签一起读取，即时响应。语境：整节读取，连同小标题，在语境中理解问题和完整的句子；第一次读取整个库需要几分钟。选择保存在本设备上。",
 	meaningDownload: "下载",
 	meaningUse: "使用",
 	meaningGet: "下载模型",
 	meaningGetDesc: (kind: "fast" | "precise", mb: number, disk: number) =>
 		kind === "fast"
 			? `不仅按词，还能按含义搜索：“我的狗很难过”也能找到一篇关于宠物想念主人的笔记，支持多种语言。模型从 Hugging Face 下载一次（${mb} MB），插件文件夹中会保留一个约 ${disk} MB 的文件。它在本设备上运行，笔记不会被发送到任何地方。`
-			: `精确模型从 Hugging Face 下载一次（${mb} MB），保存在插件文件夹中。第一次读取笔记需要几分钟（在笔记本电脑上 12,000 段约 3 分钟）；之后只读取新增和修改过的笔记。它在本设备上运行，笔记不会被发送到任何地方。`,
+			: `语境模型从 Hugging Face 下载一次（${mb} MB），保存在插件文件夹中。第一次读取笔记需要几分钟（在笔记本电脑上 12,000 段约 3 分钟）；之后只读取新增和修改过的笔记。它在本设备上运行，笔记不会被发送到任何地方。`,
 	meaningDownloading: "正在下载并核对模型，需要一两分钟…",
 	meaningReady: "模型已就绪，按含义搜索已开启。“按含义”按钮在结果视图旁边。",
-	meaningDidNotStart: "GistWise：上次精确模型还没加载完，Obsidian 就关闭了，很可能是设备内存不足。按含义搜索已暂时关闭；快速模型需要的内存少得多。",
+	meaningDidNotStart: "GistWise：上次语境模型还没加载完，Obsidian 就关闭了，很可能是设备内存不足。按含义搜索已暂时关闭；主题模型需要的内存少得多。",
 	meaningFailed: (why: string) => `无法下载模型（${why}）。请检查网络连接后重试。`,
 	meaningUpdate: "更新模型",
 	meaningUpdateDesc: (mb: number) => `此版本的插件带来了更好的按含义搜索模型。将从 Hugging Face 下载 ${mb} MB 并替换旧模型。`,

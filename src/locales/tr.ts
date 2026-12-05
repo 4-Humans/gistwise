@@ -171,7 +171,7 @@ export const tr: Strings = {
 	meaningLoading: "model yükleniyor",
 	meaningReading: (pct: number, done: number, all: number) => `anlama göre arama için notlar okunuyor: %${pct} (${all.toLocaleString("tr")} nottan ${done.toLocaleString("tr")})`,
 	meaningFirstReading: (min: number) =>
-		`Hassas model yerinde. Şimdi kasadaki tüm notları bir kez okuyor; bu yaklaşık ${min} dk sürecek. Lütfen bekleyin: kelimeyle arama şimdiden çalışıyor, okuma bitince bir mesaj çıkacak. Bu yalnızca bir kez olur: sonraki açılışlarda model yalnızca yeni ve değişen notları saniyeler içinde okur.`,
+		`Bağlamsal model yerinde. Şimdi kasadaki tüm notları bir kez okuyor; bu yaklaşık ${min} dk sürecek. Lütfen bekleyin: kelimeyle arama şimdiden çalışıyor, okuma bitince bir mesaj çıkacak. Bu yalnızca bir kez olur: sonraki açılışlarda model yalnızca yeni ve değişen notları saniyeler içinde okur.`,
 	meaningReadingStart: (min: number) =>
 		`GistWise anlama göre arama için notları okuyor; bu yaklaşık ${min} dk sürecek. Kelimeyle arama şimdiden çalışıyor; okuma bitince bir mesaj çıkacak. Bir dahaki sefere yalnızca yeni ve değişen notlar okunur.`,
 	meaningReadingDone: (min: number) => `Anlama göre arama hazır: tüm notlar okundu (${min} dk).`,
@@ -185,30 +185,30 @@ export const tr: Strings = {
 	meaningFacts: (kind: "fast" | "precise", mb: number, disk: number) =>
 		kind === "fast"
 			? [
-					"Model: Sentence Transformers'tan static-similarity-mrl-multilingual-v1, Apache-2.0 lisansı. Anında çalışır, telefonlarda da.",
+					"Model: Sentence Transformers'tan static-similarity-mrl-multilingual-v1, Apache-2.0 lisansı. Başka kelimelerle yazılmış olsa da aynı konudaki notları bulur: her paragrafı notun başlığı, takma adları ve etiketleriyle birlikte okur. Anında yanıt verir.",
 					`İndirme: Hugging Face'ten ${mb} MB, sağlama toplamıyla doğrulanır. Diskte: eklenti klasöründe yaklaşık ${disk} MB.`,
 				]
 			: [
-					"Model: hotchpotch'tan bekko-embedding-v1-a8m, MIT lisansı. Soruları ve bütün cümleleri daha iyi anlar; küçük bir transformer'dır.",
+					"Model: hotchpotch'tan bekko-embedding-v1-a8m, MIT lisansı. Her bölümü alt başlıklarıyla birlikte bütün olarak okur ve soruları, bütün cümleleri bağlamı içinde anlar.",
 					`İndirme: Hugging Face'ten ${mb} MB, sağlama toplamıyla doğrulanır. Diskte: eklenti klasöründe aynı kadar, artı okuduğu notların vektörleri.`,
 					"Notların ilk okunması birkaç dakika sürer: bir dizüstü bilgisayarda 12.000 paragraflık bir kasa için yaklaşık 3 dakika. Sonra yalnızca yeni ve değişen notlar okunur.",
 				],
 	meaningPrivate: "İki model de bu cihazda çalışır, notlar hiçbir yere gönderilmez. Bir model GistWise ayarlarından kaldırılabilir.",
-	meaningKindName: (kind: "fast" | "precise"): string => (kind === "fast" ? "Hızlı model" : "Hassas model"),
-	meaningKind: (kind: "fast" | "precise", mb: number, here: boolean) => `${kind === "fast" ? "Hızlı" : "Hassas"}, ${mb} MB${here ? " (bu cihazda)" : ""}`,
+	meaningKindName: (kind: "fast" | "precise"): string => (kind === "fast" ? "Tematik model" : "Bağlamsal model"),
+	meaningKind: (kind: "fast" | "precise", mb: number, here: boolean) => `${kind === "fast" ? "Tematik" : "Bağlamsal"}, ${mb} MB${here ? " (bu cihazda)" : ""}`,
 	meaningModel: "Model",
 	meaningModelDesc:
-		"Hızlı: bir kelime vektörleri tablosu, anında ve küçük. Hassas: küçük bir transformer, soruları ve cümleleri daha iyi anlar ve notları ilk seferde daha yavaş okur. Seçim bu cihazda saklanır.",
+		"Tematik: başka kelimelerle yazılmış olsa da aynı konudaki notları bulur; her paragrafı notun başlığı, takma adları ve etiketleriyle birlikte okur ve anında yanıt verir. Bağlamsal: her bölümü alt başlıklarıyla birlikte bütün olarak okur ve soruları, bütün cümleleri bağlamı içinde anlar; kasanın ilk okunması birkaç dakika sürer. Seçim bu cihazda saklanır.",
 	meaningDownload: "İndir",
 	meaningUse: "Kullan",
 	meaningGet: "Modeli indir",
 	meaningGetDesc: (kind: "fast" | "precise", mb: number, disk: number) =>
 		kind === "fast"
 			? `Yalnızca kelimeyle değil, anlama göre aramak için: “köpeğim üzgün”, sahibini özleyen bir evcil hayvan hakkındaki notu da bulur, birçok dilde. Model Hugging Face'ten bir kez indirilir (${mb} MB); eklenti klasöründe yaklaşık ${disk} MB'lık bir dosya kalır. Bu cihazda çalışır, notlar hiçbir yere gönderilmez.`
-			: `Hassas model Hugging Face'ten bir kez indirilir (${mb} MB) ve eklenti klasöründe kalır. Notların ilk okunması birkaç dakika sürer (dizüstü bilgisayarda 12.000 paragraf için yaklaşık 3); sonra yalnızca yeni ve değişen notlar okunur. Bu cihazda çalışır, notlar hiçbir yere gönderilmez.`,
+			: `Bağlamsal model Hugging Face'ten bir kez indirilir (${mb} MB) ve eklenti klasöründe kalır. Notların ilk okunması birkaç dakika sürer (dizüstü bilgisayarda 12.000 paragraf için yaklaşık 3); sonra yalnızca yeni ve değişen notlar okunur. Bu cihazda çalışır, notlar hiçbir yere gönderilmez.`,
 	meaningDownloading: "Model indiriliyor ve doğrulanıyor, bir iki dakika sürer…",
 	meaningReady: "Model yerinde, anlama göre arama açık. “Anlama göre” düğmesi sonuç görünümlerinin yanında.",
-	meaningDidNotStart: "GistWise: geçen sefer hassas model yüklenmeyi bitiremeden Obsidian kapandı. Büyük olasılıkla cihazın belleği yetmedi. Anlama göre arama şimdilik kapalı; hızlı model çok daha az bellek kullanır.",
+	meaningDidNotStart: "GistWise: geçen sefer bağlamsal model yüklenmeyi bitiremeden Obsidian kapandı. Büyük olasılıkla cihazın belleği yetmedi. Anlama göre arama şimdilik kapalı; tematik model çok daha az bellek kullanır.",
 	meaningFailed: (why: string) => `Model indirilemedi (${why}). Bağlantıyı kontrol edip yeniden deneyin.`,
 	meaningUpdate: "Modeli güncelle",
 	meaningUpdateDesc: (mb: number) => `Eklentinin bu sürümü anlama göre arama için daha iyi bir model getiriyor. Hugging Face'ten ${mb} MB indirir ve eskisinin yerine koyar.`,

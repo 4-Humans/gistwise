@@ -171,7 +171,7 @@ export const ko: Strings = {
 	meaningLoading: "모델 불러오는 중",
 	meaningReading: (pct: number, done: number, all: number) => `의미 검색을 위해 노트를 읽는 중: ${pct}% (${all.toLocaleString("ko")}개 중 ${done.toLocaleString("ko")}개)`,
 	meaningFirstReading: (min: number) =>
-		`정밀 모델이 준비되었습니다. 지금 보관소의 모든 노트를 한 번만 읽습니다. 약 ${min}분 걸립니다. 잠시 기다려 주세요. 단어 검색은 지금도 쓸 수 있고, 읽기가 끝나면 메시지로 알려 드립니다. 이 읽기는 한 번뿐입니다. 다음부터는 실행할 때 새 노트와 바뀐 노트만 몇 초 안에 읽습니다.`,
+		`문맥 모델이 준비되었습니다. 지금 보관소의 모든 노트를 한 번만 읽습니다. 약 ${min}분 걸립니다. 잠시 기다려 주세요. 단어 검색은 지금도 쓸 수 있고, 읽기가 끝나면 메시지로 알려 드립니다. 이 읽기는 한 번뿐입니다. 다음부터는 실행할 때 새 노트와 바뀐 노트만 몇 초 안에 읽습니다.`,
 	meaningReadingStart: (min: number) =>
 		`GistWise가 의미 검색을 위해 노트를 읽고 있습니다. 약 ${min}분 걸립니다. 단어 검색은 지금도 쓸 수 있고, 읽기가 끝나면 메시지로 알려 드립니다. 다음에는 새 노트와 바뀐 노트만 읽습니다.`,
 	meaningReadingDone: (min: number) => `의미 검색이 준비되었습니다: 모든 노트를 읽었습니다 (${min}분).`,
@@ -185,30 +185,30 @@ export const ko: Strings = {
 	meaningFacts: (kind: "fast" | "precise", mb: number, disk: number) =>
 		kind === "fast"
 			? [
-					"모델: Sentence Transformers의 static-similarity-mrl-multilingual-v1, Apache-2.0 라이선스. 즉시 동작하며 휴대폰에서도 됩니다.",
+					"모델: Sentence Transformers의 static-similarity-mrl-multilingual-v1, Apache-2.0 라이선스. 다른 말로 쓰여 있어도 같은 주제의 노트를 찾습니다. 각 문단을 노트의 제목, 별칭, 태그와 함께 읽습니다. 즉시 답합니다.",
 					`내려받기: Hugging Face에서 ${mb}MB, 체크섬으로 확인. 디스크: 플러그인 폴더에 약 ${disk}MB.`,
 				]
 			: [
-					"모델: hotchpotch의 bekko-embedding-v1-a8m, MIT 라이선스. 질문과 문장 전체를 더 잘 이해합니다. 작은 트랜스포머입니다.",
+					"모델: hotchpotch의 bekko-embedding-v1-a8m, MIT 라이선스. 각 섹션을 제목줄과 함께 통째로 읽고, 질문과 문장 전체를 문맥 속에서 이해합니다.",
 					`내려받기: Hugging Face에서 ${mb}MB, 체크섬으로 확인. 디스크: 플러그인 폴더에 같은 크기, 여기에 읽은 노트의 벡터가 더해집니다.`,
 					"노트를 처음 읽는 데 몇 분이 걸립니다. 노트북에서 문단 12,000개짜리 보관소라면 약 3분입니다. 그다음에는 새 노트와 바뀐 노트만 읽습니다.",
 				],
 	meaningPrivate: "두 모델 모두 이 기기에서 동작하며 노트를 어디에도 보내지 않습니다. 모델은 GistWise 설정에서 지울 수 있습니다.",
-	meaningKindName: (kind: "fast" | "precise"): string => (kind === "fast" ? "빠른 모델" : "정밀 모델"),
-	meaningKind: (kind: "fast" | "precise", mb: number, here: boolean) => `${kind === "fast" ? "빠름" : "정밀"}, ${mb}MB${here ? " (이 기기에 있음)" : ""}`,
+	meaningKindName: (kind: "fast" | "precise"): string => (kind === "fast" ? "주제 모델" : "문맥 모델"),
+	meaningKind: (kind: "fast" | "precise", mb: number, here: boolean) => `${kind === "fast" ? "주제" : "문맥"}, ${mb}MB${here ? " (이 기기에 있음)" : ""}`,
 	meaningModel: "모델",
 	meaningModelDesc:
-		"빠름: 단어 벡터 표로, 즉시 동작하고 작습니다. 정밀: 작은 트랜스포머로, 질문과 문장을 더 잘 이해하지만 처음에는 노트를 더 천천히 읽습니다. 선택은 이 기기에 저장됩니다.",
+		"주제: 다른 말로 쓰여 있어도 같은 주제의 노트를 찾습니다. 각 문단을 노트의 제목, 별칭, 태그와 함께 읽고 즉시 답합니다. 문맥: 각 섹션을 제목줄과 함께 통째로 읽고, 질문과 문장 전체를 문맥 속에서 이해합니다. 보관소를 처음 읽을 때는 몇 분 걸립니다. 선택은 이 기기에 저장됩니다.",
 	meaningDownload: "내려받기",
 	meaningUse: "사용",
 	meaningGet: "모델 내려받기",
 	meaningGetDesc: (kind: "fast" | "precise", mb: number, disk: number) =>
 		kind === "fast"
 			? `단어만이 아니라 의미로도 검색하려면: “강아지가 시무룩해”로 주인을 그리워하는 반려동물 노트도 찾습니다. 여러 언어에서 됩니다. 모델은 Hugging Face에서 한 번 내려받으며(${mb}MB), 약 ${disk}MB 파일이 플러그인 폴더에 남습니다. 이 기기에서 동작하며 노트를 어디에도 보내지 않습니다.`
-			: `정밀 모델은 Hugging Face에서 한 번 내려받으며(${mb}MB) 플러그인 폴더에 남습니다. 노트를 처음 읽는 데 몇 분이 걸립니다(노트북에서 문단 12,000개에 약 3분). 그다음에는 새 노트와 바뀐 노트만 읽습니다. 이 기기에서 동작하며 노트를 어디에도 보내지 않습니다.`,
+			: `문맥 모델은 Hugging Face에서 한 번 내려받으며(${mb}MB) 플러그인 폴더에 남습니다. 노트를 처음 읽는 데 몇 분이 걸립니다(노트북에서 문단 12,000개에 약 3분). 그다음에는 새 노트와 바뀐 노트만 읽습니다. 이 기기에서 동작하며 노트를 어디에도 보내지 않습니다.`,
 	meaningDownloading: "모델을 내려받고 확인하는 중입니다. 1~2분 걸립니다…",
 	meaningReady: "모델이 준비되었고 의미 검색이 켜졌습니다. “의미로” 버튼은 결과 보기 옆에 있습니다.",
-	meaningDidNotStart: "GistWise: 지난번에 정밀 모델을 다 불러오기 전에 Obsidian이 종료되었습니다. 기기의 메모리가 부족했을 가능성이 큽니다. 의미 검색은 일단 꺼 두었습니다. 빠른 모델은 메모리를 훨씬 적게 씁니다.",
+	meaningDidNotStart: "GistWise: 지난번에 문맥 모델을 다 불러오기 전에 Obsidian이 종료되었습니다. 기기의 메모리가 부족했을 가능성이 큽니다. 의미 검색은 일단 꺼 두었습니다. 주제 모델은 메모리를 훨씬 적게 씁니다.",
 	meaningFailed: (why: string) => `모델을 내려받지 못했습니다 (${why}). 연결을 확인하고 다시 시도하세요.`,
 	meaningUpdate: "모델 업데이트",
 	meaningUpdateDesc: (mb: number) => `이 버전의 플러그인에는 의미 검색을 위한 더 나은 모델이 있습니다. Hugging Face에서 ${mb}MB를 내려받아 이전 모델을 바꿉니다.`,

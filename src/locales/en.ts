@@ -169,7 +169,7 @@ export const en = {
 	meaningLoading: "loading the model",
 	meaningReading: (pct: number, done: number, all: number) => `reading notes for search by meaning: ${pct}% (${done.toLocaleString("en")} of ${all.toLocaleString("en")})`,
 	meaningFirstReading: (min: number) =>
-		`The precise model is in place. It is now reading all notes of the vault, once; this takes about ${min} min. Please wait: search by words works already, and a message will say when reading is done. This happens only once: on later starts the model reads only new and changed notes, in seconds.`,
+		`The contextual model is in place. It is now reading all notes of the vault, once; this takes about ${min} min. Please wait: search by words works already, and a message will say when reading is done. This happens only once: on later starts the model reads only new and changed notes, in seconds.`,
 	meaningReadingStart: (min: number) =>
 		`GistWise is reading the notes for search by meaning, this takes about ${min} min. Search by words works already; a message will say when reading is done. Next time only new and changed notes are read.`,
 	meaningReadingDone: (min: number) => `Search by meaning is ready: all notes are read (${min} min).`,
@@ -183,30 +183,30 @@ export const en = {
 	meaningFacts: (kind: "fast" | "precise", mb: number, disk: number) =>
 		kind === "fast"
 			? [
-					"Model: static-similarity-mrl-multilingual-v1 by Sentence Transformers, Apache-2.0 license. Instant, also on phones.",
+					"Model: static-similarity-mrl-multilingual-v1 by Sentence Transformers, Apache-2.0 license. Finds notes on the same topic, even in other words: it reads each paragraph together with the note's title, aliases and tags. Answers instantly.",
 					`Download: ${mb} MB from Hugging Face, checked against its checksum. On disk: about ${disk} MB in the plugin's folder.`,
 				]
 			: [
-					"Model: bekko-embedding-v1-a8m by hotchpotch, MIT license. Understands questions and whole phrases better; it is a small transformer.",
+					"Model: bekko-embedding-v1-a8m by hotchpotch, MIT license. Reads each section whole, with its headings, and understands questions and whole phrases in their context.",
 					`Download: ${mb} MB from Hugging Face, checked against its checksum. On disk: as much in the plugin's folder, plus the vectors of the notes it has read.`,
 					"The first reading of the notes takes a few minutes: on a laptop about 3 minutes for a vault of 12,000 paragraphs. After that only new and changed notes are read.",
 				],
 	meaningPrivate: "Either model runs on this device, notes are never sent anywhere. A model can be removed in the GistWise settings.",
-	meaningKindName: (kind: "fast" | "precise"): string => (kind === "fast" ? "Fast model" : "Precise model"),
-	meaningKind: (kind: "fast" | "precise", mb: number, here: boolean) => `${kind === "fast" ? "Fast" : "Precise"}, ${mb} MB${here ? " (on this device)" : ""}`,
+	meaningKindName: (kind: "fast" | "precise"): string => (kind === "fast" ? "Thematic model" : "Contextual model"),
+	meaningKind: (kind: "fast" | "precise", mb: number, here: boolean) => `${kind === "fast" ? "Thematic" : "Contextual"}, ${mb} MB${here ? " (on this device)" : ""}`,
 	meaningModel: "Model",
 	meaningModelDesc:
-		"Fast: a table of word vectors, instant and small. Precise: a small transformer, it understands questions and phrases better and reads notes more slowly the first time. The choice is kept on this device.",
+		"Thematic: finds notes on the same topic, even in other words; it reads each paragraph together with the note's title, aliases and tags, and answers instantly. Contextual: reads each section whole, with its headings, and understands questions and whole phrases in their context; the first reading of the vault takes a few minutes. The choice is kept on this device.",
 	meaningDownload: "Download",
 	meaningUse: "Use it",
 	meaningGet: "Download the model",
 	meaningGetDesc: (kind: "fast" | "precise", mb: number, disk: number) =>
 		kind === "fast"
 			? `To search by meaning, not only by words: “my dog is sad” also finds a note about a pet that misses its owner, in English and Russian. The model is downloaded once from Hugging Face (${mb} MB); a file of about ${disk} MB stays in the plugin's folder. It runs on this device, notes are never sent anywhere.`
-			: `The precise model is downloaded once from Hugging Face (${mb} MB) and stays in the plugin's folder. The first reading of the notes takes a few minutes (about 3 for 12,000 paragraphs on a laptop); after that only new and changed notes are read. It runs on this device, notes are never sent anywhere.`,
+			: `The contextual model is downloaded once from Hugging Face (${mb} MB) and stays in the plugin's folder. The first reading of the notes takes a few minutes (about 3 for 12,000 paragraphs on a laptop); after that only new and changed notes are read. It runs on this device, notes are never sent anywhere.`,
 	meaningDownloading: "Downloading and checking the model, this takes a minute or two…",
 	meaningReady: "The model is in place and search by meaning is on. The “By meaning” button is next to the result views.",
-	meaningDidNotStart: "GistWise: last time the precise model did not finish loading, and Obsidian closed. The device probably ran out of memory. Search by meaning is off for now; the fast model needs much less memory.",
+	meaningDidNotStart: "GistWise: last time the contextual model did not finish loading, and Obsidian closed. The device probably ran out of memory. Search by meaning is off for now; the thematic model needs much less memory.",
 	meaningFailed: (why: string) => `Could not download the model (${why}). Check the connection and try again.`,
 	meaningUpdate: "Update the model",
 	meaningUpdateDesc: (mb: number) => `This version of the plugin comes with a better model for search by meaning. Downloads ${mb} MB from Hugging Face and replaces the old one.`,
