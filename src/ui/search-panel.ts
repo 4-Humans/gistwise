@@ -27,6 +27,11 @@ const HOLD_MS = 450;
 const PHONE_GAP = 8;
 /** On phones: the gap between the folded magnifier and Obsidian's bottom bar. */
 const PHONE_FAB_GAP = 16;
+/** Phones: how high Obsidian's bottom bar usually stands, until it has been seen once. */
+const NAV_GUESS = 72;
+/** Phones: how often and how many times to look again for the bottom bar while it is hidden or moving in. */
+const NAV_RETRY_MS = 200;
+const NAV_RETRIES = 10;
 
 /**
  * The search panel: always on screen, at the top center by default.
@@ -47,6 +52,11 @@ export class SearchPanel {
 	private readonly phone = Platform.isMobile;
 	private readonly placeKey = Platform.isMobile ? KEY_PLACE_PHONE : KEY_PLACE;
 	private fabSize = FAB_PHONE;
+	/** Phones: the height of the screen under the top of Obsidian's bottom bar, last time the bar was seen. */
+	private navGap: number | null = null;
+	private navTimer: number | null = null;
+	private navTries = 0;
+	private navViewH = 0;
 
 	constructor(private plugin: GistWisePlugin) {
 		const s = t();
@@ -117,6 +127,12 @@ export class SearchPanel {
 		const vv = window.visualViewport;
 		if (vv) plugin.registerDomEvent(vv as unknown as Window, "resize", () => this.place());
 		if (this.phone) plugin.registerEvent(plugin.app.workspace.on("active-leaf-change", () => window.setTimeout(() => this.place(), 0)));
+		// Phones: the bottom bar slides back in after the keyboard goes; the magnifier follows it.
+		if (this.phone)
+			plugin.registerDomEvent(activeDocument, "transitionend", (e) => {
+				const t = e.target;
+				if (t instanceof Node && t.instanceOf(Element) && t.closest(".mobile-navbar")) this.place();
+			});
 
 		this.render();
 		// First start after the install, folded: a few beats show where the search is.
@@ -168,6 +184,7 @@ export class SearchPanel {
 	}
 
 	destroy(): void {
+		if (this.navTimer !== null) window.clearTimeout(this.navTimer);
 		this.view.destroy();
 		this.el.remove();
 	}
@@ -230,14 +247,37 @@ export class SearchPanel {
 		return Math.round(root.getBoundingClientRect().top + PHONE_GAP);
 	}
 
-	/** Phones: the top of Obsidian's bottom bar (back, forward, new note, tabs, menu), or of the screen's bottom edge. */
+	/**
+	 * Phones: the top of Obsidian's bottom bar (back, forward, new note, tabs, menu).
+	 * While the bar is hidden (the keyboard is open) or still sliding in, its last known height is kept,
+	 * and the bar is looked for again a few times, so the magnifier never lands on it.
+	 */
 	private phoneBottom(viewH: number): number {
 		const bar = this.plugin.app.workspace.containerEl.doc.querySelector(".mobile-navbar");
+		// The keyboard came or went: look for the bar afresh.
+		if (viewH !== this.navViewH) {
+			this.navViewH = viewH;
+			this.navTries = 0;
+		}
 		if (bar) {
 			const r = bar.getBoundingClientRect();
-			if (r.height > 0 && r.top > 0 && r.top <= viewH) return Math.round(r.top);
+			if (r.height > 0 && r.top > viewH / 2 && r.bottom <= viewH + 1) {
+				this.navGap = Math.max(0, viewH - Math.round(r.top));
+				this.navTries = 0;
+				return Math.round(r.top);
+			}
+			this.lookForNavbar();
 		}
-		return viewH;
+		return viewH - (this.navGap ?? (bar ? NAV_GUESS : 0));
+	}
+
+	private lookForNavbar(): void {
+		if (this.navTimer !== null || this.navTries >= NAV_RETRIES) return;
+		this.navTries++;
+		this.navTimer = window.setTimeout(() => {
+			this.navTimer = null;
+			this.place();
+		}, NAV_RETRY_MS);
 	}
 
 	/** Phones: the size of Obsidian's own buttons in the top bar (menu, sidebar), so the magnifier matches them. */
