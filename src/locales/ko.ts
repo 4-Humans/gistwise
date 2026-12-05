@@ -41,6 +41,8 @@ export const ko: Strings = {
 	index: "색인",
 	indexStats: (notes: number, blocks: number, words: number) => `노트 ${notes}개, 블록 ${blocks}개, 단어 형태 ${words}개.`,
 	rebuild: "다시 만들기",
+	about: "정보",
+	madeBy: "제작: 4 Humans",
 	rebuilt: "색인을 다시 만들었습니다.",
 	panelCollapse: "검색 막대 접기",
 	panelExpand: "검색",

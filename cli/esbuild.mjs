@@ -11,7 +11,7 @@ await esbuild.build({
 	target: "node20",
 	minify: true,
 	outfile: "dist/gistwise.mjs",
-	banner: { js: "#!/usr/bin/env node\nconst require = process.getBuiltinModule?.(\"module\").createRequire(import.meta.url);" },
+	banner: { js: "#!/usr/bin/env node\n// GistWise, (c) 2026 4 Humans, https://4humans.io. Apache License 2.0, see LICENSE and NOTICE.\nconst require = process.getBuiltinModule?.(\"module\").createRequire(import.meta.url);" },
 	define: { GISTWISE_VERSION: JSON.stringify(version) },
 	nodePaths: ["node_modules"],
 	logLevel: "warning",

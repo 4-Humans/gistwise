@@ -41,6 +41,8 @@ export const pl: Strings = {
 	index: "Indeks",
 	indexStats: (notes: number, blocks: number, words: number) => `Notatki: ${notes}, bloki: ${blocks}, formy słów: ${words}.`,
 	rebuild: "Przebuduj",
+	about: "O wtyczce",
+	madeBy: "Stworzone przez 4 Humans.",
 	rebuilt: "Indeks został przebudowany.",
 	panelCollapse: "Zwiń pasek wyszukiwania",
 	panelExpand: "Szukaj",

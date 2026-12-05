@@ -55,4 +55,4 @@ Releases are built by GitHub Actions (`.github/workflows/release.yml`): when a r
 
 ## License
 
-By contributing you agree that your contribution is released under the [MIT License](LICENSE).
+By contributing you agree that your contribution is released under the [Apache License 2.0](LICENSE).

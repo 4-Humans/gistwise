@@ -2,6 +2,11 @@
 
 All notable changes to GistWise. Versions follow [Semantic Versioning](https://semver.org/).
 
+## 1.3.2 (2026-12-05)
+
+- GistWise is now under the Apache License 2.0 (it was MIT up to 1.3.1). The `NOTICE` file names who made it and the software it includes.
+- The settings end with **About**: the version of GistWise and who made it, with a link to [4humans.io](https://4humans.io).
+
 ## 1.3.1 (2026-12-05)
 
 - `main.js` is under 5 MB again (about 4.2 MB instead of 6), so Obsidian Sync Standard syncs it too. ONNX Runtime's WebAssembly inside it is packed with Brotli instead of deflate and unpacked by the [brotli](https://github.com/devongovett/brotli.js) decoder (MIT, plain JavaScript).

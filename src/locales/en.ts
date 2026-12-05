@@ -39,6 +39,8 @@ export const en = {
 	index: "Index",
 	indexStats: (notes: number, blocks: number, words: number) => `${notes} notes, ${blocks} blocks, ${words} word forms.`,
 	rebuild: "Rebuild",
+	about: "About",
+	madeBy: "Made by 4 Humans.",
 	rebuilt: "The index is rebuilt.",
 	panelCollapse: "Collapse the search panel",
 	panelExpand: "Search",

@@ -41,6 +41,8 @@ export const uk: Strings = {
 	index: "Покажчик",
 	indexStats: (notes: number, blocks: number, words: number) => `Нотаток: ${notes}, блоків: ${blocks}, форм слів: ${words}.`,
 	rebuild: "Перебудувати",
+	about: "Про плагін",
+	madeBy: "Зроблено 4 Humans.",
 	rebuilt: "Покажчик перебудовано.",
 	panelCollapse: "Згорнути панель пошуку",
 	panelExpand: "Пошук",

@@ -41,6 +41,8 @@ export const tr: Strings = {
 	index: "Dizin",
 	indexStats: (notes: number, blocks: number, words: number) => `${notes} not, ${blocks} blok, ${words} kelime biçimi.`,
 	rebuild: "Yeniden oluştur",
+	about: "Hakkında",
+	madeBy: "4 Humans tarafından yapıldı.",
 	rebuilt: "Dizin yeniden oluşturuldu.",
 	panelCollapse: "Arama çubuğunu daralt",
 	panelExpand: "Ara",

@@ -8,6 +8,9 @@ import { allProfile, Emphasis, makeProfile, parseFolders, parseTags, Profile, Sc
 import { AgentTextModal } from "./ui/agent-modal";
 import { makeProfilePage } from "./ui/profile-page";
 
+/** The site of 4 Humans, who make GistWise. */
+const SITE = "https://4humans.io";
+
 /** The control that chooses the model for search by meaning. */
 const KEY_MODEL = "meaningModel";
 
@@ -160,6 +163,20 @@ export class GistWiseSettingTab extends PluginSettingTab {
 						action: () => {
 							void this.plugin.buildIndex(true).then(() => this.update());
 						},
+					},
+				],
+			},
+			{
+				type: "group",
+				heading: s.about,
+				items: [
+					{
+						name: `GistWise ${this.plugin.manifest.version}`,
+						desc: createFragment((f) => {
+							f.appendText(`${s.madeBy} `);
+							f.createEl("a", { text: "4humans.io", href: SITE });
+						}),
+						aliases: ["4 Humans"],
 					},
 				],
 			},

@@ -54,4 +54,4 @@ To build it yourself: run `npm ci` in the repository root and in `cli`, then `np
 
 ## License
 
-MIT, © 2026 4 Humans.
+[Apache License 2.0](../LICENSE), © 2026 [4 Humans](https://4humans.io). See [NOTICE](../NOTICE) for the software it includes.

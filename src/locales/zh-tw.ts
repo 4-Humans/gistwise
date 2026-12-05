@@ -41,6 +41,8 @@ export const zhTW: Strings = {
 	index: "索引",
 	indexStats: (notes: number, blocks: number, words: number) => `${notes} 篇筆記，${blocks} 個區塊，${words} 個詞形。`,
 	rebuild: "重建",
+	about: "關於",
+	madeBy: "由 4 Humans 製作。",
 	rebuilt: "索引已重建。",
 	panelCollapse: "收合搜尋列",
 	panelExpand: "搜尋",

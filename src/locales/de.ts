@@ -41,6 +41,8 @@ export const de: Strings = {
 	index: "Index",
 	indexStats: (notes: number, blocks: number, words: number) => `${notes} Notizen, ${blocks} Blöcke, ${words} Wortformen.`,
 	rebuild: "Neu erstellen",
+	about: "Über",
+	madeBy: "Von 4 Humans.",
 	rebuilt: "Der Index ist neu erstellt.",
 	panelCollapse: "Suchleiste einklappen",
 	panelExpand: "Suche",

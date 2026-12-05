@@ -41,6 +41,8 @@ export const it: Strings = {
 	index: "Indice",
 	indexStats: (notes: number, blocks: number, words: number) => `${notes} note, ${blocks} blocchi, ${words} forme di parole.`,
 	rebuild: "Ricostruisci",
+	about: "Informazioni",
+	madeBy: "Realizzato da 4 Humans.",
 	rebuilt: "L'indice è stato ricostruito.",
 	panelCollapse: "Comprimi la barra di ricerca",
 	panelExpand: "Cerca",
