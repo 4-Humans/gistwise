@@ -8,6 +8,7 @@
 		"noUnusedLocals": true,
 		"noUnusedParameters": true,
 		"isolatedModules": true,
+		"allowJs": true,
 		"skipLibCheck": true,
 		"lib": ["ES2022"],
 		"types": ["node"]

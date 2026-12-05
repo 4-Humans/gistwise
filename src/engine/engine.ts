@@ -1,7 +1,8 @@
 import type { Embedder } from "../meaning/model";
-import { estimateTokens, fold, tokenize, words } from "../text/fold";
+import { estimateTokens, fold, Token, tokenize, words } from "../text/fold";
 import { switchLayout } from "../text/layout";
-import { stem } from "../text/stem";
+import { detectLang, Lang } from "../text/lang";
+import { stemKey, stemKeys } from "../text/stem";
 import { linkTargets, parseNote, RawSection } from "./markdown";
 import { isEmptyQuery, parseAlternatives, parseQuery, ParsedQuery, PropFilter, queryParts } from "./query";
 
@@ -38,6 +39,8 @@ interface NoteRec {
 	lineCount: number;
 	/** Title, aliases, tags and description: what the note is about, read with each of its parts in search by meaning. */
 	about: string;
+	/** The language most of the note is written in, when its words tell. */
+	lang: Lang | null;
 }
 
 interface Block {
@@ -50,6 +53,8 @@ interface Block {
 	text: string;
 	len: number;
 	keys: string[];
+	/** The language whose rules gave this block's words their common forms. */
+	lang: Lang | null;
 	/** For the note's own block: title, aliases and tags, read for search by meaning. */
 	about?: string;
 }
@@ -159,9 +164,9 @@ interface Variant {
 }
 
 const BLOCK_KINDS: Block["kind"][] = ["meta", "heading", "text", "code"];
-const STATE_VERSION = 3;
+const STATE_VERSION = 4;
 
-type StateBlock = [id: number, section: number, kind: number, startLine: number, endLine: number, text: string, len: number];
+type StateBlock = [id: number, section: number, kind: number, startLine: number, endLine: number, text: string, len: number, lang: Lang | null];
 
 /** The index saved as plain data (see Engine.exportState). */
 export interface EngineState {
@@ -279,21 +284,30 @@ export function mergeRepeats(results: Result[], g: Granularity): Result[] {
 }
 
 const stemCache = new Map<string, string>();
-function key(word: string): string {
-	let k = stemCache.get(word);
+/** The common form of a word as written in a text of this language (see stemKey). */
+function key(lower: string, lang: Lang | null): string {
+	const c = (lang ?? "") + "\u0000" + lower;
+	let k = stemCache.get(c);
 	if (k === undefined) {
-		k = stem(word);
+		k = stemKey(lower, lang);
 		if (stemCache.size > 200000) stemCache.clear();
-		stemCache.set(word, k);
+		stemCache.set(c, k);
 	}
 	return k;
+}
+
+/** A word of a text matches when its common form, with or without its accents, is one of these keys. */
+function tokenHits(t: Token, lang: Lang | null, keys: ReadonlySet<string>): boolean {
+	return keys.has(key(t.lower, lang)) || (t.lower !== t.word && keys.has(key(t.word, lang)));
 }
 
 /** Where the words with these keys stand in a text: the same forms, typos and starts the search matched. */
 export function hitRanges(text: string, keys: ReadonlySet<string>): { start: number; end: number }[] {
 	if (keys.size === 0) return [];
-	return tokenize(text)
-		.filter((t) => keys.has(key(t.word)))
+	const toks = tokenize(text);
+	const lang = detectLang(toks.map((t) => t.word));
+	return toks
+		.filter((t) => tokenHits(t, lang, keys))
 		.map((t) => ({ start: t.start, end: t.end }));
 }
 
@@ -345,6 +359,10 @@ export class Engine {
 	private model: Embedder | null = null;
 	private vecs = new Map<number, Int8Array>();
 	private pending = new Set<number>();
+	/** How many blocks are in each language: a query's words are put in their common form by the rules of each. */
+	private langs = new Map<Lang, number>();
+	/** The words of the query being searched, in lower case as typed (accents kept), by their folded form. */
+	private typed = new Map<string, string>();
 
 	get noteCount(): number {
 		return this.notes.size;
@@ -378,6 +396,7 @@ export class Engine {
 			blocks: [],
 			lineCount: input.content.split("\n").length,
 			about: input.title,
+			lang: null,
 		};
 		this.notes.set(input.path, note);
 		this.sectionCount += parsed.sections.length;
@@ -394,6 +413,7 @@ export class Engine {
 		if (folders) meta.push(["path", folders]);
 		const about = aboutOf(input.title, input.aliases, input.tags, input.props);
 		note.about = about;
+		note.lang = detectLang(words(parsed.blocks.map((b) => b.text).join("\n")));
 		this.addBlock(note, "meta", 0, parsed.sections[0]?.startLine ?? 0, parsed.sections[0]?.startLine ?? 0, input.title, meta, about);
 
 		for (const b of parsed.blocks) {
@@ -407,19 +427,31 @@ export class Engine {
 		const id = this.nextId++;
 		const tf = new Map<string, number[]>();
 		let len = 0;
-		for (const [field, s] of parts) {
-			for (const w of words(s)) {
-				const k = key(w);
-				let arr = tf.get(k);
-				if (!arr) {
-					arr = new Array<number>(FIELDS.length).fill(0);
-					tf.set(k, arr);
+		// A block in a language of its own (a quote, a translation) follows that language; otherwise the note's.
+		const toks = parts.map(([field, s]) => [field, tokenize(s)] as const);
+		const lang = (kind === "meta" ? null : detectLang(toks.flatMap(([, ts]) => ts.map((t) => t.word)))) ?? note.lang;
+		const count = (k: string, field: Field): void => {
+			let arr = tf.get(k);
+			if (!arr) {
+				arr = new Array<number>(FIELDS.length).fill(0);
+				tf.set(k, arr);
+			}
+			arr[F[field]] = (arr[F[field]] ?? 0) + 1;
+		};
+		for (const [field, ts] of toks) {
+			for (const t of ts) {
+				const k = key(t.lower, lang);
+				count(k, field);
+				// Without accents too, so a query typed without them finds the word.
+				if (t.lower !== t.word) {
+					const plain = key(t.word, lang);
+					if (plain !== k) count(plain, field);
 				}
-				arr[F[field]] = (arr[F[field]] ?? 0) + 1;
 				len++;
 			}
 		}
-		const block: Block = { id, note, section, kind, startLine, endLine, text, len, keys: [...tf.keys()] };
+		const block: Block = { id, note, section, kind, startLine, endLine, text, len, keys: [...tf.keys()], lang };
+		if (lang) this.langs.set(lang, (this.langs.get(lang) ?? 0) + 1);
 		if (about !== undefined) block.about = about;
 		for (const [k, arr] of tf) {
 			let p = this.postings.get(k);
@@ -448,6 +480,11 @@ export class Engine {
 			this.vecs.delete(b.id);
 			this.pending.delete(b.id);
 			this.totalLen -= b.len;
+			if (b.lang) {
+				const n = (this.langs.get(b.lang) ?? 1) - 1;
+				if (n > 0) this.langs.set(b.lang, n);
+				else this.langs.delete(b.lang);
+			}
 		}
 		this.sectionCount -= note.sections.length;
 		this.notes.delete(path);
@@ -464,6 +501,7 @@ export class Engine {
 		this.postings.clear();
 		this.vecs.clear();
 		this.pending.clear();
+		this.langs.clear();
 		this.totalLen = 0;
 		this.sectionCount = 0;
 	}
@@ -486,7 +524,7 @@ export class Engine {
 				sections: n.sections.map((s) => [s.heading, s.level, s.startLine, s.endLine] as [string, number, number, number]),
 				lineCount: n.lineCount,
 				about: n.about,
-				blocks: n.blocks.map((b) => [b.id, b.section, kinds.indexOf(b.kind), b.startLine, b.endLine, b.text, b.len] as StateBlock),
+				blocks: n.blocks.map((b) => [b.id, b.section, kinds.indexOf(b.kind), b.startLine, b.endLine, b.text, b.len, b.lang] as StateBlock),
 			})),
 			postings: Object.fromEntries([...this.postings].map(([k, m]) => [k, [...m].flatMap(([id, arr]) => [id, ...arr])])),
 		};
@@ -510,15 +548,17 @@ export class Engine {
 				blocks: [],
 				lineCount: n.lineCount,
 				about: n.about ?? [n.title, ...n.tags.map((t) => t.replace(/[/_-]/g, " "))].join(". "),
+				lang: null,
 			};
 			this.notes.set(n.path, note);
 			this.sectionCount += note.sections.length;
-			for (const [id, section, kind, startLine, endLine, text, len] of n.blocks) {
-				const block: Block = { id, note, section, kind: BLOCK_KINDS[kind] ?? "text", startLine, endLine, text, len, keys: [] };
+			for (const [id, section, kind, startLine, endLine, text, len, lang] of n.blocks) {
+				const block: Block = { id, note, section, kind: BLOCK_KINDS[kind] ?? "text", startLine, endLine, text, len, keys: [], lang: lang ?? null };
 				if (block.kind === "meta") block.about = note.about;
 				note.blocks.push(block);
 				this.blocks.set(id, block);
 				this.totalLen += len;
+				if (block.lang) this.langs.set(block.lang, (this.langs.get(block.lang) ?? 0) + 1);
 			}
 			this.queueMeaning(note);
 		}
@@ -538,6 +578,7 @@ export class Engine {
 	search(input: string, options: Partial<SearchOptions> = {}): SearchResponse {
 		const opts = { ...DEFAULT_OPTIONS, ...options, weights: { ...DEFAULT_WEIGHTS, ...(options.weights ?? {}) } };
 		const query = parseQuery(input);
+		this.typed = new Map(tokenize(input).map((t) => [t.word, t.lower]));
 		if (opts.meaning && this.model) return { ...this.runMeaning(input, opts), layoutQuery: null, query };
 		const first = this.runAll(input, opts);
 		if (opts.layout && (first.results.length === 0 || first.partial)) {
@@ -707,9 +748,10 @@ export class Engine {
 			// The query's words are marked where they stand, except the most common ones ("the", "и"), which would mark everything.
 			const common = Math.max(3, this.blocks.size * 0.08);
 			for (const t of [...q.terms, ...q.phrases.flatMap((p) => p.split(" "))]) {
-				const k = key(t);
-				const df = this.postings.get(k)?.size ?? 0;
-				if (df > 0 && df <= common) highlight.add(k);
+				for (const k of this.queryKeys(t)) {
+					const df = this.postings.get(k)?.size ?? 0;
+					if (df > 0 && df <= common) highlight.add(k);
+				}
 			}
 			const lexical = this.collect(q, opts);
 			const byWords = lexical.partial ? lexical.entries.slice(0, PARTIAL_WORDS) : lexical.entries;
@@ -804,7 +846,7 @@ export class Engine {
 		const units = new Set<string>();
 		const notes = new Set<string>();
 		for (const w of q.excludes) {
-			for (const id of this.postings.get(key(w))?.keys() ?? []) {
+			for (const id of new Set(this.queryKeys(w).flatMap((k) => [...(this.postings.get(k)?.keys() ?? [])]))) {
 				const b = this.blocks.get(id);
 				if (!b) continue;
 				if (b.kind === "meta" || g === "note") notes.add(b.note.path);
@@ -885,10 +927,18 @@ export class Engine {
 		return { results: mergeRepeats(results, opts.granularity), total: byUnit.size, partial: found.length > 0 && found.every((r) => r.partial) };
 	}
 
+	/** The common forms a folded word of the query may have in the index: by each language of the vault, as typed and without accents. */
+	private queryKeys(word: string): string[] {
+		const langs: Lang[] = ["en", ...this.langs.keys()];
+		const typed = this.typed.get(word);
+		const keys = stemKeys(typed ?? word, langs);
+		return typed && typed !== word ? [...new Set([...keys, ...stemKeys(word, langs)])] : keys;
+	}
+
 	/** True when the index holds the word in some form. */
 	private knows(word: string): boolean {
 		const w = words(word);
-		return w.length > 0 && w.every((x) => this.postings.has(key(x)));
+		return w.length > 0 && w.every((x) => this.queryKeys(x).some((k) => this.postings.has(k)));
 	}
 
 	/**
@@ -912,12 +962,13 @@ export class Engine {
 
 	private variants(term: string, partial: boolean, fuzzy: boolean): Variant[] {
 		const out: Variant[] = [];
-		const k = key(term);
-		if (this.postings.has(k)) out.push({ key: k, kind: "form", weight: 1 });
+		const forms = this.queryKeys(term);
+		const k = forms[0] ?? term;
+		for (const f of forms) if (this.postings.has(f)) out.push({ key: f, kind: "form", weight: 1 });
 		if (partial && term.length >= 2) {
 			const pref: Variant[] = [];
 			for (const [dk, p] of this.postings) {
-				if (dk !== k && dk.startsWith(term)) pref.push({ key: dk, kind: "prefix", weight: 0.8 * Math.min(1, 3 / p.size + 0.5) });
+				if (!forms.includes(dk) && dk.startsWith(term)) pref.push({ key: dk, kind: "prefix", weight: 0.8 * Math.min(1, 3 / p.size + 0.5) });
 			}
 			pref.sort((a, b) => (this.postings.get(b.key)?.size ?? 0) - (this.postings.get(a.key)?.size ?? 0));
 			out.push(...pref.slice(0, 30));
@@ -973,7 +1024,7 @@ export class Engine {
 
 		// Filters only: every note that passes them and has none of the words left out.
 		if (terms.length === 0) {
-			const out = new Set(q.excludes.map(key));
+			const out = new Set(q.excludes.flatMap((x) => this.queryKeys(x)));
 			const notes = [...this.notes.values()]
 				.filter((n) => this.notePasses(n, q, opts) && !(out.size && n.blocks.some((b) => b.keys.some((k) => out.has(k)))))
 				.sort((a, b) => a.title.localeCompare(b.title));
@@ -985,7 +1036,7 @@ export class Engine {
 			return { entries, partial: false };
 		}
 
-		const excluded = new Set(q.excludes.map(key));
+		const excluded = new Set(q.excludes.flatMap((x) => this.queryKeys(x)));
 		const termVariants = terms.map((t, i) => this.variants(t, q.partialLast && i === q.terms.length - 1 && i === terms.length - 1, opts.fuzzy));
 
 		// Units holding each term, with the blocks where it was found.
@@ -1136,7 +1187,7 @@ export class Engine {
 						});
 						if (b && found.size < 3) {
 							for (const t of tokenize(b.text)) {
-								if (key(t.word) !== v.key) continue;
+								if (!tokenHits(t, b.lang, new Set([v.key]))) continue;
 								const shown = b.text.slice(t.start, t.end);
 								const k: MatchKind = v.kind === "form" ? (t.word === term ? "exact" : "form") : v.kind;
 								if (rank[k] < rank[kind]) kind = k;
@@ -1211,7 +1262,7 @@ export class Engine {
 
 	private snippet(b: Block, matchedKeys: Set<string>): Snippet | null {
 		const toks = tokenize(b.text);
-		const hits = toks.filter((t) => matchedKeys.has(key(t.word)));
+		const hits = toks.filter((t) => tokenHits(t, b.lang, matchedKeys));
 		const firstHit = hits[0];
 		const text = b.text;
 		let from = 0;

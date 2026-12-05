@@ -10,7 +10,7 @@ GistWise is a search plugin for Obsidian with ranked results and deep settings.
 
 - Ranks results by relevance (BM25F) with adjustable weights for title, aliases, headings, tags, properties, path and text.
 - Shows results as whole notes, sections or single blocks.
-- Understands word forms in English and Russian, and treats ё and е as the same letter.
+- Understands word forms in 15 languages: Czech, Danish, Dutch, English, Finnish, French, German, Italian, Norwegian, Polish, Portuguese, Russian, Spanish, Swedish and Turkish. It tells the language of each paragraph by itself, finds words typed without accents ("gozler" finds "gözler") and treats ё and е as the same letter. Chinese and Japanese text is split into words, and Korean words are found without their particles.
 - Forgives typos and fixes text typed in the wrong keyboard layout.
 - Explains why each result was found and estimates its size in tokens.
 - Optional search by meaning: finds notes that say the same in other words, with how close each one is in percent. Two models to choose from, fast or precise; both run on your device.

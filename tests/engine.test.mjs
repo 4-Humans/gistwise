@@ -254,3 +254,42 @@ console.log("properties skipped: ok");
 	assert.deepEqual(out[0].alsoIn, ["Инструменты/Указатель 2.md"]);
 	console.log("engine 1.3.0: repeats ok");
 }
+
+// 1.4.0: word forms in the languages of the vault, and words inside Chinese and Japanese sentences.
+{
+	const m = new Engine();
+	const add = (path, content) => m.addNote({ path, title: path.replace(/\.md$/, ""), aliases: [], tags: [], props: {}, content });
+	add("Haus.md", "Die Häuser in der Stadt sind alt und wir haben sie nicht gesehen.");
+	add("Maison.md", "Les étudiantes sont dans la bibliothèque avec leurs notes.");
+	add("Kitap.md", "Bu kitapları çok seviyorum ve gözlerim için bir gözlük aldım.");
+	add("Casa.md", "Las canciones de la noche son para los niños y el perro.");
+	add("House.md", "The houses on the hill are old and the paths are long.");
+	add("Hozon.md", "このメモは保管庫に保存されています。");
+	add("Biji.md", "我在笔记里搜索想法。");
+	add("Bogwanso.md", "자료는 보관소에서 찾을 수 있습니다.");
+	add("Goz.md", "Bu gözler çok güzel ve bir de kedi var.");
+	add("Goyangi.md", "우리 고양이가 창가에서 잡니다.");
+	const found = (q) => m.search(q, { fuzzy: false, layout: false }).results.map((x) => x.path);
+	assert.deepEqual(found("Haus"), ["Haus.md"]);
+	assert.deepEqual(found("étudiant"), ["Maison.md"]);
+	assert.deepEqual(found("etudiant"), ["Maison.md"]);
+	assert.deepEqual(found("kitap"), ["Kitap.md"]);
+	assert.deepEqual(found("canción"), ["Casa.md"]);
+	assert.deepEqual(found("cancion"), ["Casa.md"]);
+	assert.deepEqual(found("house"), ["House.md"]);
+	assert.deepEqual(found("保管庫"), ["Hozon.md"]);
+	assert.deepEqual(found("笔记"), ["Biji.md"]);
+	assert.deepEqual(found("보관소"), ["Bogwanso.md"]);
+	// "gözlerim" in Kitap.md is a form of the same word.
+	assert.deepEqual(found("gozler"), ["Goz.md", "Kitap.md"]);
+	assert.deepEqual(found("고양이"), ["Goyangi.md"]);
+	// The found words are marked where they stand, in their own form.
+	const hit = m.search("Haus", { fuzzy: false, layout: false }).results[0];
+	assert.ok(hit.snippets[0].parts.some((p) => p.hit && p.text === "Häuser"), JSON.stringify(hit.snippets[0].parts));
+	assert.deepEqual(hitRanges("Die Häuser sind alt und wir haben sie nicht gesehen.", new Set(hit.keys)), [{ start: 4, end: 10 }]);
+	// The index saved and read again keeps each block's language.
+	const copy = new Engine();
+	assert.ok(copy.importState(JSON.parse(JSON.stringify(m.exportState()))));
+	assert.deepEqual(copy.search("kitap", { fuzzy: false, layout: false }).results.map((x) => x.path), ["Kitap.md"]);
+	console.log("engine 1.4.0: languages ok");
+}

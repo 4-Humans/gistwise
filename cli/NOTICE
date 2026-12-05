@@ -13,11 +13,8 @@ It includes software made by others, each under its own license
   https://github.com/microsoft/onnxruntime/blob/v1.31.1/ThirdPartyNotices.txt
 - Tokenizers for JavaScript (@huggingface/tokenizers), Copyright Hugging Face, Apache License 2.0.
   https://github.com/huggingface/tokenizers.js
-- stemmer, Copyright Titus Wormer, MIT License.
-  https://github.com/words/stemmer
+- Snowball stemmers (generated JavaScript), Copyright Dr Martin Porter, Richard Boulton,
+  Yoshiki Shibukawa and Olly Betts, BSD 3-Clause License.
+  https://snowballstem.org/
 - yaml, Copyright Eemeli Aro, ISC License.
   https://github.com/eemeli/yaml
-
-The Russian stemmer is our own code, written after the Snowball algorithm
-for Russian by Martin Porter (https://snowballstem.org/algorithms/russian/stem.html).
-Snowball itself is under the BSD 3-Clause License; none of its code is included.
