@@ -41,6 +41,8 @@ export const zh: Strings = {
 	index: "索引",
 	indexStats: (notes: number, blocks: number, words: number) => `${notes} 篇笔记，${blocks} 个块，${words} 个词形。`,
 	rebuild: "重建",
+	about: "关于",
+	madeBy: "由 4 Humans 制作。",
 	rebuilt: "索引已重建。",
 	panelCollapse: "收起搜索栏",
 	panelExpand: "搜索",

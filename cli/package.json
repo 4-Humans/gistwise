@@ -1,6 +1,6 @@
 {
 	"name": "gistwise-cli",
-	"version": "1.3.1",
+	"version": "1.3.2",
 	"description": "Search an Obsidian vault from the command line, for people and AI agents, within a token budget. Works without Obsidian. Optional MCP mode.",
 	"type": "module",
 	"bin": {
@@ -9,7 +9,8 @@
 	"files": [
 		"dist",
 		"README.md",
-		"LICENSE"
+		"LICENSE",
+		"NOTICE"
 	],
 	"engines": {
 		"node": ">=20.16"
@@ -20,7 +21,7 @@
 		"lint": "eslint ."
 	},
 	"author": "4 Humans <support@4humans.io>",
-	"license": "MIT",
+	"license": "Apache-2.0",
 	"homepage": "https://github.com/4-Humans/gistwise/tree/main/cli#readme",
 	"repository": {
 		"type": "git",

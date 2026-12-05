@@ -17,7 +17,8 @@ const cli = await esbuild.build({
 	target: "node20",
 	minify: true,
 	write: false,
-	banner: { js: `#!/usr/bin/env node\n// GistWise ${version}: vault search for AI agents, put here by the GistWise plugin for Obsidian.\n// It reads the notes of this vault and keeps its index in the user's cache folder. https://github.com/4-Humans/gistwise\nconst require = process.getBuiltinModule?.("module").createRequire(import.meta.url);` },
+	banner: { js: `#!/usr/bin/env node\n// GistWise ${version}: vault search for AI agents, put here by the GistWise plugin for Obsidian.\n// It reads the notes of this vault and keeps its index in the user's cache folder. https://github.com/4-Humans/gistwise\n// (c) 2026 4 Humans, https://4humans.io. Apache License 2.0, see LICENSE and NOTICE in the repository.\nconst require = process.getBuiltinModule?.("module").createRequire(import.meta.url);` },
+	footer: { js: `/*! Includes onnxruntime-web (MIT, (c) Microsoft Corporation), @huggingface/tokenizers (Apache-2.0, (c) Hugging Face), stemmer (MIT, (c) 2014 Titus Wormer), yaml (ISC, (c) Eemeli Aro). Full license texts: https://github.com/4-Humans/gistwise/blob/main/THIRD-PARTY-LICENSES */` },
 	define: { GISTWISE_VERSION: JSON.stringify(version) },
 	logLevel: "warning",
 });
@@ -45,6 +46,10 @@ const context = await esbuild.context({
 	target: "es2020",
 	logLevel: "info",
 	sourcemap: prod ? false : "inline",
+	// Who made it and under which license, for anyone who finds this file on its own.
+	banner: { js: `/*! GistWise ${version}, (c) 2026 4 Humans, https://4humans.io. Apache License 2.0, see LICENSE and NOTICE at https://github.com/4-Humans/gistwise */` },
+	// The software of others inside it, with their copyrights (their licenses ask for this in every copy).
+	footer: { js: `/*! Includes onnxruntime-web (MIT, (c) Microsoft Corporation), brotli.js (MIT, (c) Devon Govett and contributors), base64-js (MIT, (c) 2014 Jameson Little), @huggingface/tokenizers (Apache-2.0, (c) Hugging Face), stemmer (MIT, (c) 2014 Titus Wormer), yaml (ISC, (c) Eemeli Aro). Full license texts: https://github.com/4-Humans/gistwise/blob/main/THIRD-PARTY-LICENSES */` },
 	treeShaking: true,
 	minify: prod,
 	define: {

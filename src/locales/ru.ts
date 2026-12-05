@@ -41,6 +41,8 @@ export const ru: Strings = {
 	index: "Индекс",
 	indexStats: (notes: number, blocks: number, words: number) => `Заметок: ${notes}, блоков: ${blocks}, словоформ: ${words}.`,
 	rebuild: "Перестроить",
+	about: "О плагине",
+	madeBy: "Сделано 4 Humans.",
 	rebuilt: "Индекс перестроен.",
 	panelCollapse: "Свернуть панель поиска",
 	panelExpand: "Поиск",
