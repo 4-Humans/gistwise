@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import * as ort from "onnxruntime-web/wasm";
-import { splitModel, wordVectors, slimTokenizer, Tokenizer } from "./precise.bundle.mjs";
+import { brotliCompressSync, constants } from "node:zlib";
+import { splitModel, wordVectors, slimTokenizer, Tokenizer, unpack } from "./precise.bundle.mjs";
 
 // The word table taken out of the model gives the same numbers, bit for bit, as the model with it.
 ort.env.wasm.wasmBinary = readFileSync("node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.wasm");
@@ -73,5 +74,15 @@ for (const text of ["сон и свет", "the dog", "Сон и свет, the do
 	assert.deepEqual(slim.encode(text).ids, plain.encode(text).ids, text);
 	assert.deepEqual(early.encode(text).ids, plain.encode(text).ids, text);
 	if (text === "сон и свет") assert.ok(plain.encode(text).tokens.includes("▁сон"), "the merges are used");
+}
+
+// ONNX Runtime's WebAssembly, packed as the build packs it and unpacked as the plugin does: byte for byte.
+{
+	const wasm = readFileSync("node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.wasm");
+	const packed = brotliCompressSync(wasm, { params: { [constants.BROTLI_PARAM_QUALITY]: 11, [constants.BROTLI_PARAM_LGWIN]: 24, [constants.BROTLI_PARAM_SIZE_HINT]: wasm.length } }).toString("base64");
+	const out = unpack(packed, wasm.length);
+	assert.ok(Buffer.from(out.buffer, out.byteOffset, out.byteLength).equals(wasm), "the WebAssembly comes back whole");
+	assert.equal(out.buffer.byteLength, wasm.length, "its buffer is the file, with no second copy");
+	assert.throws(() => unpack(packed, wasm.length + 1), /damaged/, "a wrong size is caught");
 }
 console.log("precise split: ok");
