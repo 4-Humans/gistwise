@@ -2,7 +2,7 @@
 
 All notable changes to GistWise. Versions follow [Semantic Versioning](https://semver.org/).
 
-## 1.4.0 (unreleased)
+## 1.4.0 (2026-12-05)
 
 - Search by words understands word forms in 15 languages: Czech, Danish, Dutch, English, Finnish, French, German, Italian, Norwegian, Polish, Portuguese, Russian, Spanish, Swedish and Turkish ("Häuser" finds "Haus", "kitapları" finds "kitap"). Before, only English and Russian. GistWise tells the language of each paragraph by its most common words, and a query is understood by the rules of every language in the vault. Words typed without accents are found too: "gozler" finds "gözler". The rules are the [Snowball](https://snowballstem.org) stemmers (BSD-3-Clause).
 - Chinese and Japanese text is split into words, so a word inside a long sentence is found. Korean words are found without their particles: "고양이가" finds "고양이".

@@ -1,6 +1,6 @@
 {
 	"name": "gistwise-cli",
-	"version": "1.3.2",
+	"version": "1.4.0",
 	"description": "Search an Obsidian vault from the command line, for people and AI agents, within a token budget. Works without Obsidian. Optional MCP mode.",
 	"type": "module",
 	"bin": {
