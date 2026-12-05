@@ -17,3 +17,7 @@ It includes software made by others, each under its own license
   https://github.com/words/stemmer
 - yaml, Copyright Eemeli Aro, ISC License.
   https://github.com/eemeli/yaml
+
+The Russian stemmer is our own code, written after the Snowball algorithm
+for Russian by Martin Porter (https://snowballstem.org/algorithms/russian/stem.html).
+Snowball itself is under the BSD 3-Clause License; none of its code is included.
