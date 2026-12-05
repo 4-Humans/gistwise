@@ -25,6 +25,8 @@ const WORD = /[\p{L}\p{N}]+/gu;
 /** Chinese characters and Japanese kana: written without spaces, so a run of them is split into words. */
 const CJK = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u;
 const KANA = /[\p{Script=Hiragana}\p{Script=Katakana}]/u;
+/** One Chinese or Japanese sign, or a run of other letters, for when there is no word splitter. */
+const CJK_PARTS = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]|[^\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]+/gu;
 
 interface Segment {
 	segment: string;
@@ -65,6 +67,16 @@ export function tokenize(text: string): Token[] {
 				if (s.isWordLike === false) continue;
 				const lower = s.segment.toLowerCase();
 				out.push({ word: fold(lower), lower, start: start + s.index, end: start + s.index + s.segment.length });
+			}
+			continue;
+		}
+		if (CJK.test(raw)) {
+			// No word splitter here (an old system): each Chinese or Japanese sign is a word of its own,
+			// so a word inside a sentence is still found by its signs.
+			for (const p of raw.matchAll(CJK_PARTS)) {
+				const lower = p[0].toLowerCase();
+				const at = start + (p.index ?? 0);
+				out.push({ word: fold(lower), lower, start: at, end: at + p[0].length });
 			}
 			continue;
 		}
