@@ -512,7 +512,7 @@ export class SearchView implements HoverParent {
 		bar.empty();
 		bar.removeClass("is-hidden");
 		bar.createSpan({ cls: "gistwise-flash-text", text });
-		const b = bar.createEl("button", { cls: "gistwise-flash-button gistwise-flash-undo", text: button });
+		const b = bar.createEl("button", { cls: "gistwise-flash-button gistwise-flash-undo mod-warning", text: button });
 		b.addEventListener("click", () => {
 			this.hideFlash();
 			undo();

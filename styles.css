@@ -1,22 +1,15 @@
 /* GistWise: the search panel and the search window.
-   Obsidian's own colors and sizes, so every theme looks right; the look of the 4 Humans plugins
-   (Graph Color Legend): see-through panel, field with a magnifier, a two-part style switch,
-   a bright blue bar for the chosen row, neon red and green arrows with a glow.
-   That bright look is for Obsidian's own theme only: with any other theme the plugin takes the theme's
-   accent, red and green, without the glow. The plugin marks the body with .gistwise-stock-theme while
-   Obsidian's own theme is on (src/theme-mode.ts). */
+   With any theme other than Obsidian's own, every part of the plugin is drawn as the theme draws the
+   nearest part of Obsidian: plain icon buttons for the arrows, the theme's warning button to undo, the
+   theme's highlight for found words, the theme's tags for the conditions of a query, solid surfaces.
+   With Obsidian's own theme the plugin keeps the look of the 4 Humans plugins (Graph Color Legend):
+   see-through panel, a bright blue bar for the chosen row, neon red and green arrows with a glow.
+   The plugin marks the body with .gistwise-stock-theme while Obsidian's own theme is on (src/theme-mode.ts). */
 
 body {
 	--gistwise-select: var(--interactive-accent);
 	--gistwise-select-text: var(--text-on-accent);
-	--gistwise-back: var(--color-red);
-	--gistwise-forward: var(--color-green);
-	--gistwise-back-bg: var(--background-modifier-error);
-	--gistwise-back-text: var(--text-on-accent);
-	--gistwise-select-glow: transparent;
-	--gistwise-select-glow-soft: transparent;
-	--gistwise-back-glow: transparent;
-	--gistwise-forward-glow: transparent;
+	--gistwise-back: var(--text-error);
 }
 body.gistwise-stock-theme {
 	--gistwise-select: #2f8cff;
@@ -24,16 +17,19 @@ body.gistwise-stock-theme {
 	/* Same red and green as the undo and redo arrows of Graph Color Legend. */
 	--gistwise-back: #FF0A2A;
 	--gistwise-forward: #14F08F;
-	--gistwise-back-bg: #FF0A2A;
-	--gistwise-back-text: #fff;
 	--gistwise-select-glow: rgba(47, 140, 255, 0.55);
 	--gistwise-select-glow-soft: rgba(47, 140, 255, 0.45);
 	--gistwise-back-glow: rgba(255, 20, 40, 0.65);
 	--gistwise-forward-glow: rgba(20, 240, 143, 0.45);
 }
 
+/* Solid, as the theme's own floating windows; see-through with Obsidian's own theme. */
 .gistwise-panel,
 .gistwise-modal {
+	--gistwise-bg-opacity: 100%;
+}
+body.gistwise-stock-theme .gistwise-panel,
+body.gistwise-stock-theme .gistwise-modal {
 	--gistwise-bg-opacity: 88%;
 }
 
@@ -69,8 +65,10 @@ body.gistwise-own-font .gistwise-side {
 	transition: width 180ms ease-out, left 180ms ease-out, box-shadow 120ms ease;
 }
 .gistwise-panel.is-active {
-	--gistwise-bg-opacity: 96%;
 	box-shadow: var(--shadow-l);
+}
+body.gistwise-stock-theme .gistwise-panel.is-active {
+	--gistwise-bg-opacity: 96%;
 }
 .gistwise-panel.is-moving {
 	transition: none;
@@ -148,18 +146,25 @@ body.gistwise-own-font .gistwise-side {
 	width: 28px;
 	height: 28px;
 	padding: 0;
-	border: 1px solid hsla(var(--interactive-accent-hsl), 0.55);
+	/* The theme's icon button on a floating surface. */
+	border: 1px solid var(--background-modifier-border);
 	border-radius: 50%;
-	background-color: color-mix(in srgb, var(--background-primary) 92%, transparent);
-	/* A soft glow in the accent color, like the legend's neon buttons. */
-	box-shadow: var(--shadow-s), 0 0 8px hsla(var(--interactive-accent-hsl), 0.3);
-	color: var(--interactive-accent);
+	background-color: var(--background-primary);
+	box-shadow: var(--shadow-s);
+	color: var(--icon-color);
 	cursor: pointer;
 	touch-action: none;
 	/* A long press lifts the magnifier: no text selection or system menu on phones. */
 	user-select: none;
 	-webkit-user-select: none;
 	-webkit-touch-callout: none;
+}
+/* Obsidian's own theme: the accent frame and a soft glow, like the legend's neon buttons. */
+body.gistwise-stock-theme .gistwise-panel.is-collapsed .gistwise-fab {
+	border-color: hsla(var(--interactive-accent-hsl), 0.55);
+	background-color: color-mix(in srgb, var(--background-primary) 92%, transparent);
+	box-shadow: var(--shadow-s), 0 0 8px hsla(var(--interactive-accent-hsl), 0.3);
+	color: var(--interactive-accent);
 }
 .gistwise-fab-icon {
 	display: inline-flex;
@@ -213,12 +218,20 @@ body.gistwise-own-font .gistwise-side {
 	animation: none;
 	transform: scale(1.18);
 	transition: transform 100ms ease-out, box-shadow 100ms ease-out;
+	box-shadow: var(--shadow-l);
+}
+body.gistwise-stock-theme .gistwise-panel.is-phone.is-collapsed .gistwise-fab.is-lifted {
 	box-shadow: var(--shadow-l), 0 0 18px hsla(var(--interactive-accent-hsl), 0.6);
 }
 
 /* The pulse (UI/UX library, technique 63): a beat of 1200 ms, three times, then rest.
-   It starts at once under the pointer, after folding, and on the first start after install. */
+   It starts at once under the pointer, after folding, and on the first start after install.
+   Any theme: the beat is only a change of size; Obsidian's own theme adds the glow. */
 @keyframes gistwise-pulse {
+	0%, 100% { transform: scale(1); }
+	40% { transform: scale(1.12); }
+}
+@keyframes gistwise-pulse-glow {
 	0%, 100% { transform: scale(1); filter: brightness(1); }
 	40% { transform: scale(1.12); filter: brightness(1.25) drop-shadow(0 0 6px hsla(var(--interactive-accent-hsl), 0.55)); }
 }
@@ -226,7 +239,20 @@ body.gistwise-own-font .gistwise-side {
 .gistwise-panel.is-collapsed .gistwise-fab.is-pulsing {
 	animation: gistwise-pulse 1200ms ease-in-out 3;
 }
-.gistwise-fab:hover {
+body.gistwise-stock-theme .gistwise-panel.is-collapsed .gistwise-fab:hover,
+body.gistwise-stock-theme .gistwise-panel.is-collapsed .gistwise-fab.is-pulsing {
+	animation-name: gistwise-pulse-glow;
+}
+/* Under the pointer, as the theme's icon buttons: the hover shade over the solid surface. */
+.gistwise-panel.is-collapsed .gistwise-fab:hover {
+	color: var(--icon-color-hover);
+	background-image: linear-gradient(var(--background-modifier-hover), var(--background-modifier-hover));
+}
+body.gistwise-stock-theme .gistwise-panel.is-collapsed .gistwise-fab:hover {
+	color: var(--interactive-accent);
+	background-image: none;
+}
+body.gistwise-stock-theme .gistwise-fab:hover {
 	filter: brightness(1.15);
 }
 @media (prefers-reduced-motion: reduce) {
@@ -305,6 +331,9 @@ body.gistwise-own-font .gistwise-side {
 	transition: border-color 120ms ease;
 }
 .gistwise-field:focus-within {
+	border-color: var(--background-modifier-border-focus);
+}
+body.gistwise-stock-theme .gistwise-field:focus-within {
 	border-color: var(--interactive-accent);
 }
 .gistwise-field-icon {
@@ -401,14 +430,15 @@ body.gistwise-own-font .gistwise-side {
 	color: var(--text-on-accent);
 }
 
-/* Back and forward through earlier searches: the legend's neon red and green, with their glow. */
-.gistwise-back:not(.is-disabled),
-.gistwise-back:not(.is-disabled):hover {
+/* Back and forward through earlier searches. Any theme: plain icon buttons, like the back and forward
+   arrows of a note. Obsidian's own theme: the legend's neon red and green, with their glow. */
+body.gistwise-stock-theme .gistwise-back:not(.is-disabled),
+body.gistwise-stock-theme .gistwise-back:not(.is-disabled):hover {
 	color: var(--gistwise-back);
 	filter: drop-shadow(0 0 3px var(--gistwise-back-glow));
 }
-.gistwise-forward:not(.is-disabled),
-.gistwise-forward:not(.is-disabled):hover {
+body.gistwise-stock-theme .gistwise-forward:not(.is-disabled),
+body.gistwise-stock-theme .gistwise-forward:not(.is-disabled):hover {
 	color: var(--gistwise-forward);
 	filter: drop-shadow(0 0 3px var(--gistwise-forward-glow));
 }
@@ -420,7 +450,8 @@ body.gistwise-own-font .gistwise-side {
 	display: none;
 }
 
-/* The message bar, like the legend's: text and the red button that takes the step back. */
+/* The message bar, like the legend's: text and the button that takes the step back (the theme's warning button;
+   with Obsidian's own theme, neon red). */
 .gistwise-flash {
 	display: flex;
 	align-items: center;
@@ -444,14 +475,14 @@ body.gistwise-own-font .gistwise-side {
 	padding: var(--size-2-1) var(--size-4-2);
 	font-size: var(--font-ui-small);
 }
-.gistwise-flash-undo.gistwise-flash-undo,
-.gistwise-flash-undo.gistwise-flash-undo:hover {
-	color: var(--gistwise-back-text);
-	background-color: var(--gistwise-back-bg);
+body.gistwise-stock-theme .gistwise-flash-undo.gistwise-flash-undo,
+body.gistwise-stock-theme .gistwise-flash-undo.gistwise-flash-undo:hover {
+	color: #fff;
+	background-color: var(--gistwise-back);
 	border: none;
 	box-shadow: 0 0 10px var(--gistwise-back-glow);
 }
-.gistwise-flash-undo.gistwise-flash-undo:hover {
+body.gistwise-stock-theme .gistwise-flash-undo.gistwise-flash-undo:hover {
 	filter: brightness(1.1);
 }
 
@@ -501,7 +532,12 @@ body.gistwise-own-font .gistwise-side {
 	border-radius: var(--radius-s);
 	cursor: var(--cursor);
 }
+/* The chosen result: as the theme draws the chosen line of Obsidian's own lists (quick switcher, commands).
+   Obsidian's own theme: the legend's bright blue bar. */
 .gistwise-item.is-selected {
+	background-color: var(--background-modifier-hover);
+}
+body.gistwise-stock-theme .gistwise-item.is-selected {
 	background-color: var(--background-modifier-active-hover);
 	box-shadow: inset 3px 0 0 var(--gistwise-select);
 }
@@ -554,12 +590,16 @@ body.gistwise-own-font .gistwise-side {
 	margin-top: var(--size-2-1);
 	overflow-wrap: anywhere;
 }
+/* Found words: the theme's highlight, as in Obsidian's own search results. Obsidian's own theme: the accent. */
 .gistwise-snippet mark {
-	background-color: hsla(var(--interactive-accent-hsl), 0.4);
+	background-color: var(--highlight-background, var(--text-highlight-bg));
 	color: var(--text-normal);
 	font-weight: var(--font-semibold);
 	border-radius: var(--radius-s);
 	padding: 0 2px;
+}
+body.gistwise-stock-theme .gistwise-snippet mark {
+	background-color: hsla(var(--interactive-accent-hsl), 0.4);
 }
 .gistwise-why {
 	color: var(--text-muted);
@@ -586,16 +626,23 @@ body.gistwise-own-font .gistwise-side {
 
 /* ── Marks in the opened note (0.4.0) ──────────────────────────────────── */
 
-/* The same color as the marked words in the panel, so the eye finds them again.
+/* The same color as the marked words in the panel, so the eye finds them again. Any theme: the theme's
+   highlight, and the match the arrows stand on framed as Obsidian frames the current match of its own search.
    Doubled class: the reader's own style for <mark> must not win. */
 .gistwise-hl.gistwise-hl {
-	background-color: hsla(var(--interactive-accent-hsl), 0.45);
+	background-color: var(--highlight-background, var(--text-highlight-bg));
 	color: inherit;
 	border-radius: 2px;
+}
+.gistwise-hl.gistwise-hl.is-current {
+	box-shadow: 0 0 0 2px var(--text-accent);
+}
+/* Obsidian's own theme: the accent, and the legend's bright blue with a little glow for the current match. */
+body.gistwise-stock-theme .gistwise-hl.gistwise-hl {
+	background-color: hsla(var(--interactive-accent-hsl), 0.45);
 	box-shadow: 0 0 0 1px hsla(var(--interactive-accent-hsl), 0.35);
 }
-/* The match the arrows stand on: the legend's bright blue, a little glow. */
-.gistwise-hl.gistwise-hl.is-current {
+body.gistwise-stock-theme .gistwise-hl.gistwise-hl.is-current {
 	background-color: hsla(var(--interactive-accent-hsl), 0.6);
 	box-shadow: 0 0 0 1.5px var(--gistwise-select), 0 0 8px var(--gistwise-select-glow);
 }
@@ -611,7 +658,7 @@ body.gistwise-own-font .gistwise-side {
 	gap: var(--size-2-1);
 	padding: var(--size-2-1) var(--size-2-2) var(--size-2-1) var(--size-4-2);
 	color: var(--text-normal);
-	background-color: color-mix(in srgb, var(--background-primary) 92%, transparent);
+	background-color: var(--background-primary);
 	border: 1px solid var(--background-modifier-border);
 	border-radius: var(--radius-m);
 	box-shadow: var(--shadow-s);
@@ -619,11 +666,17 @@ body.gistwise-own-font .gistwise-side {
 	user-select: none;
 	-webkit-user-select: none;
 }
+body.gistwise-stock-theme .gistwise-hl-bar {
+	background-color: color-mix(in srgb, var(--background-primary) 92%, transparent);
+}
 .gistwise-has-bar {
 	position: relative;
 }
 .gistwise-hl-bar-icon {
 	display: inline-flex;
+	color: var(--icon-color);
+}
+body.gistwise-stock-theme .gistwise-hl-bar-icon {
 	color: var(--interactive-accent);
 }
 .gistwise-hl-bar-icon svg {
@@ -635,13 +688,13 @@ body.gistwise-own-font .gistwise-side {
 	font-variant-numeric: tabular-nums;
 	white-space: nowrap;
 }
-.gistwise-hl-bar .gistwise-back:not(.is-disabled),
-.gistwise-hl-bar .gistwise-back:not(.is-disabled):hover {
+body.gistwise-stock-theme .gistwise-hl-bar .gistwise-back:not(.is-disabled),
+body.gistwise-stock-theme .gistwise-hl-bar .gistwise-back:not(.is-disabled):hover {
 	color: var(--gistwise-back);
 	filter: drop-shadow(0 0 3px var(--gistwise-back-glow));
 }
-.gistwise-hl-bar .gistwise-forward:not(.is-disabled),
-.gistwise-hl-bar .gistwise-forward:not(.is-disabled):hover {
+body.gistwise-stock-theme .gistwise-hl-bar .gistwise-forward:not(.is-disabled),
+body.gistwise-stock-theme .gistwise-hl-bar .gistwise-forward:not(.is-disabled):hover {
 	color: var(--gistwise-forward);
 	filter: drop-shadow(0 0 3px var(--gistwise-forward-glow));
 }
@@ -678,10 +731,16 @@ body.gistwise-own-font .gistwise-side {
 	color: var(--text-normal);
 	background-color: var(--background-modifier-hover);
 }
-/* A profile other than "All" narrows the search: the chip says so in the selection blue. */
+/* A profile other than "All" narrows the search: the chip says so as the theme draws a tag.
+   Obsidian's own theme: filled with the selection blue, a little glow. */
 .gistwise-view.has-profile .gistwise-profile.gistwise-profile {
+	color: var(--tag-color);
+	border: var(--tag-border-width) solid var(--tag-border-color);
+	background-color: var(--tag-background);
+}
+body.gistwise-stock-theme .gistwise-view.has-profile .gistwise-profile.gistwise-profile {
 	color: var(--gistwise-select-text);
-	border-color: transparent;
+	border: 1px solid transparent;
 	background-color: var(--gistwise-select);
 	box-shadow: 0 0 8px var(--gistwise-select-glow-soft);
 }
@@ -834,12 +893,13 @@ body.gistwise-own-font .gistwise-side {
 
 /* ── Query builder (0.7.0) ─────────────────────────────────────────────── */
 
-/* The switch: blue while the builder is open; a blue dot when the query has conditions and the builder is closed. */
+/* The switch: while the builder is open, the theme's switched-on icon button (blue with Obsidian's own theme);
+   a dot when the query has conditions and the builder is closed. */
 .gistwise-build-toggle {
 	position: relative;
 }
-.gistwise-build-toggle.is-active,
-.gistwise-build-toggle.is-active:hover {
+body.gistwise-stock-theme .gistwise-build-toggle.is-active,
+body.gistwise-stock-theme .gistwise-build-toggle.is-active:hover {
 	color: var(--gistwise-select);
 	filter: drop-shadow(0 0 3px var(--gistwise-select-glow));
 }
@@ -887,8 +947,10 @@ body.gistwise-own-font .gistwise-side {
 	cursor: pointer;
 }
 .gistwise-builder-button.gistwise-builder-button:hover {
-	border-color: var(--gistwise-select);
 	background-color: var(--background-modifier-hover);
+}
+body.gistwise-stock-theme .gistwise-builder-button.gistwise-builder-button:hover {
+	border-color: var(--gistwise-select);
 }
 .gistwise-builder-icon,
 .gistwise-part-icon {
@@ -905,17 +967,28 @@ body.gistwise-own-font .gistwise-side {
 	font-size: var(--font-ui-smaller);
 }
 
-/* A condition in the query: blue when it narrows, red when it leaves out. */
+/* A condition in the query. Any theme: drawn as the theme draws a tag; one that leaves out, in the theme's
+   error color. Obsidian's own theme: blue when it narrows, red when it leaves out. */
 .gistwise-part {
 	display: inline-flex;
 	align-items: stretch;
 	max-width: 100%;
-	border: 1px solid var(--gistwise-select);
-	border-radius: var(--radius-l);
-	background-color: color-mix(in srgb, var(--gistwise-select) 12%, transparent);
+	border: var(--tag-border-width) solid var(--tag-border-color);
+	border-radius: var(--tag-radius);
+	background-color: var(--tag-background);
 	overflow: hidden;
 }
 .gistwise-part.is-neg {
+	border-color: var(--text-error);
+	border-width: 1px;
+	background-color: color-mix(in srgb, var(--text-error) 10%, transparent);
+}
+body.gistwise-stock-theme .gistwise-part {
+	border: 1px solid var(--gistwise-select);
+	border-radius: var(--radius-l);
+	background-color: color-mix(in srgb, var(--gistwise-select) 12%, transparent);
+}
+body.gistwise-stock-theme .gistwise-part.is-neg {
 	border-color: var(--gistwise-back);
 	background-color: color-mix(in srgb, var(--gistwise-back) 10%, transparent);
 }
@@ -978,10 +1051,16 @@ body.gistwise-own-font .gistwise-side {
 	gap: var(--size-2-3);
 	max-width: 100%;
 	padding: var(--size-2-2);
-	border: 1px dashed var(--gistwise-select);
+	border: 1px dashed var(--background-modifier-border-hover);
 	border-radius: var(--radius-m);
 }
 .gistwise-part-group.is-neg {
+	border-color: var(--gistwise-back);
+}
+body.gistwise-stock-theme .gistwise-part-group {
+	border-color: var(--gistwise-select);
+}
+body.gistwise-stock-theme .gistwise-part-group.is-neg {
 	border-color: var(--gistwise-back);
 }
 .gistwise-part-head {
