@@ -37,6 +37,19 @@ body.gistwise-stock-theme {
 	--gistwise-bg-opacity: 88%;
 }
 
+/* Text size: the theme's interface sizes. With the theme's size off in the settings, the plugin's own
+   size (`--gistwise-font-size`, set on the body) stands for the theme's small text, and the smaller
+   and larger text keep Obsidian's proportions to it (12 and 15 to 13). */
+body.gistwise-own-font .gistwise-panel,
+body.gistwise-own-font .gistwise-modal,
+body.gistwise-own-font .gistwise-side {
+	--font-ui-smaller: calc(var(--gistwise-font-size) * 12 / 13);
+	--font-ui-small: var(--gistwise-font-size);
+	--font-ui-medium: calc(var(--gistwise-font-size) * 15 / 13);
+	/* Text that sets no size of its own inherits the window's, already counted in pixels: give it the new one. */
+	font-size: var(--font-ui-medium);
+}
+
 /* ── The panel ─────────────────────────────────────────────────────────── */
 
 .gistwise-panel {

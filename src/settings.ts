@@ -41,6 +41,10 @@ export interface GistWiseSettings {
 	history: boolean;
 	historySize: number;
 	highlight: boolean;
+	/** The panels' text has the sizes of the theme's interface text; off: `fontSize` below. */
+	themeFont: boolean;
+	/** Own size of the panels' text, in pixels (the theme's "small" interface text). */
+	fontSize: number;
 	/** The person's search profiles; "All" is not among them, it is the settings above. */
 	profiles: Profile[];
 }
@@ -56,6 +60,8 @@ export const DEFAULT_SETTINGS: GistWiseSettings = {
 	history: true,
 	historySize: 20,
 	highlight: true,
+	themeFont: true,
+	fontSize: 13,
 	profiles: [],
 };
 
@@ -122,6 +128,13 @@ export class GistWiseSettingTab extends PluginSettingTab {
 				heading: s.settingsPanel,
 				items: [
 					{ name: s.showPanel, desc: s.showPanelDesc, control: { type: "toggle", key: "showPanel", defaultValue: true } },
+					{ name: s.themeFont, desc: s.themeFontDesc, control: { type: "toggle", key: "themeFont", defaultValue: true } },
+					{
+						name: s.fontSize,
+						desc: s.fontSizeDesc,
+						visible: () => !this.plugin.settings.themeFont,
+						control: { type: "slider", key: "fontSize", min: 10, max: 20, step: 1, defaultValue: DEFAULT_SETTINGS.fontSize },
+					},
 					{
 						name: s.resetPanel,
 						desc: Platform.isMobile ? s.resetPanelDescPhone : s.resetPanelDesc,
@@ -442,11 +455,16 @@ export class GistWiseSettingTab extends PluginSettingTab {
 		else if (key === "fuzzy" || key === "layout") st[key] = Boolean(value);
 		else if (key === "showPanel") st.showPanel = Boolean(value);
 		else if (key === "highlight") st.highlight = Boolean(value);
+		else if (key === "themeFont") st.themeFont = Boolean(value);
+		else if (key === "fontSize") st.fontSize = Math.min(20, Math.max(10, Number(value) || DEFAULT_SETTINGS.fontSize));
 		else if (key === "history") st.history = Boolean(value);
 		else if (key === "historySize") st.historySize = Number(value);
 		await this.plugin.saveSettings();
 		if (key === "showPanel") this.plugin.updatePanel();
 		if (key === "highlight" && !st.highlight) this.plugin.highlighter?.clear();
 		if (key === "history" || key === "historySize") this.plugin.updateHistory();
+		if (key === "themeFont" || key === "fontSize") this.plugin.updateFont?.();
+		// The own size shows only while the theme's size is off.
+		if (key === "themeFont") this.update();
 	}
 }
