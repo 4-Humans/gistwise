@@ -1,4 +1,5 @@
 import { CachedMetadata, getAllTags, Notice, parseFrontMatterAliases, Plugin, TAbstractFile, TFile } from "obsidian";
+import { trackStockTheme } from "./theme-mode";
 import { AgentLink } from "./agent";
 import { Engine, NoteInput } from "./engine/engine";
 import { MeaningLink } from "./meaning/link";
@@ -49,6 +50,7 @@ export default class GistWisePlugin extends Plugin {
 
 	async onload(): Promise<void> {
 		await this.loadSettings();
+		trackStockTheme(this, "gistwise-stock-theme");
 		this.history = new QueryHistory(this.loadHistory(), this.settings.history ? this.settings.historySize : 0, (items) => this.saveHistory(items));
 		this.settingTab = new GistWiseSettingTab(this.app, this);
 		this.addSettingTab(this.settingTab);

@@ -2,6 +2,10 @@
 
 All notable changes to GistWise. Versions follow [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+- **Colors of your theme.** The search panel, the side panel and the highlights in notes now take their colors from the Obsidian theme you use: the chosen result, the current match and the active buttons from its accent color, **Back** and **Forward** from its red and green, with no glow. The bright blue, red and green of 4 Humans stay only with Obsidian's own theme. Switch themes, and GistWise follows at once, in every window. The current match in a note now has the color of the selection in the panel; before, it was always blue.
+
 ## 1.4.1 (2026-12-05)
 
 - The two models for search by meaning are now called by what they do: **Thematic** (before: Fast) finds notes on the same topic even when they use other words, reading each paragraph together with the note's title, aliases and tags; **Contextual** (before: Precise) reads each section whole, with its headings, and understands questions and whole phrases in their context. Only the names and descriptions change: the downloaded models and the chosen one stay as they are, and the tool for agents still takes `--model fast` and `--model precise`.
