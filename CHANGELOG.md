@@ -4,7 +4,13 @@ All notable changes to GistWise. Versions follow [Semantic Versioning](https://s
 
 ## 1.5.1 (2026-12-06)
 
-- The plugin's description now tells how it follows your theme.
+With a community theme, GistWise now looks like part of the theme. With Obsidian's own theme nothing changes.
+
+- The back and forward arrows are the theme's plain icons, without red and green.
+- The button that takes a step back is the theme's warning button.
+- The panel and the magnifier button are solid, like the theme's own windows, without the glow.
+- Marked words take the theme's highlight; query conditions and the profile chip look like the theme's tags.
+- The plugin's description tells how it follows your theme.
 
 ## 1.5.0 (2026-12-06)
 
