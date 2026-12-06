@@ -590,16 +590,25 @@ body.gistwise-stock-theme .gistwise-item.is-selected {
 	margin-top: var(--size-2-1);
 	overflow-wrap: anywhere;
 }
-/* Found words: the theme's highlight, as in Obsidian's own search results. Obsidian's own theme: the accent. */
+/* Found words: the theme's highlight, with the text color the theme gives it (read from a hidden sample,
+   src/theme-mode.ts). Obsidian's own theme: the accent. */
+.gistwise-probe {
+	position: absolute;
+	left: -9999px;
+	top: 0;
+	visibility: hidden;
+	pointer-events: none;
+}
 .gistwise-snippet mark {
-	background-color: var(--highlight-background, var(--text-highlight-bg));
-	color: var(--text-normal);
+	background-color: var(--gistwise-mark-bg, var(--highlight-background, var(--text-highlight-bg)));
+	color: var(--gistwise-mark-text, var(--text-normal));
 	font-weight: var(--font-semibold);
 	border-radius: var(--radius-s);
 	padding: 0 2px;
 }
 body.gistwise-stock-theme .gistwise-snippet mark {
 	background-color: hsla(var(--interactive-accent-hsl), 0.4);
+	color: var(--text-normal);
 }
 .gistwise-why {
 	color: var(--text-muted);
@@ -630,8 +639,8 @@ body.gistwise-stock-theme .gistwise-snippet mark {
    highlight, and the match the arrows stand on framed as Obsidian frames the current match of its own search.
    Doubled class: the reader's own style for <mark> must not win. */
 .gistwise-hl.gistwise-hl {
-	background-color: var(--highlight-background, var(--text-highlight-bg));
-	color: inherit;
+	background-color: var(--gistwise-mark-bg, var(--highlight-background, var(--text-highlight-bg)));
+	color: var(--gistwise-mark-text, inherit);
 	border-radius: 2px;
 }
 .gistwise-hl.gistwise-hl.is-current {
@@ -640,6 +649,7 @@ body.gistwise-stock-theme .gistwise-snippet mark {
 /* Obsidian's own theme: the accent, and the legend's bright blue with a little glow for the current match. */
 body.gistwise-stock-theme .gistwise-hl.gistwise-hl {
 	background-color: hsla(var(--interactive-accent-hsl), 0.45);
+	color: inherit;
 	box-shadow: 0 0 0 1px hsla(var(--interactive-accent-hsl), 0.35);
 }
 body.gistwise-stock-theme .gistwise-hl.gistwise-hl.is-current {

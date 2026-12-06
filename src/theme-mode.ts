@@ -73,3 +73,31 @@ export function trackOwnFont(plugin: Plugin, cls: string, prop: string, size: ()
 		},
 	);
 }
+
+/**
+ * The colors the theme gives to highlighted text (==text== in a note): background and text color, read
+ * from a hidden sample in every window and kept on the body in `bg` and `text`. Some themes put dark
+ * text on a light highlight; only the drawn sample tells, the theme's variables do not.
+ * `probe` is a class that styles.css keeps out of sight.
+ */
+export function trackThemeMark(plugin: Plugin, probe: string, bg: string, text: string): void {
+	const read = (body: HTMLElement): void => {
+		const box = body.createDiv({ cls: `markdown-rendered ${probe}` });
+		const mark = box.createEl("mark", { text: "x" });
+		const style = mark.win.getComputedStyle(mark);
+		body.style.setProperty(bg, style.backgroundColor);
+		body.style.setProperty(text, style.color);
+		box.remove();
+	};
+	const refresh = trackBodies(plugin, read, (body) => {
+		body.style.removeProperty(bg);
+		body.style.removeProperty(text);
+	});
+	// The theme's styles may settle a moment after the change is announced: read again then.
+	plugin.registerEvent(
+		plugin.app.workspace.on("css-change", () => {
+			refresh();
+			window.setTimeout(refresh, 200);
+		}),
+	);
+}
