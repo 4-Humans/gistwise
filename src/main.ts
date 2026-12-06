@@ -1,5 +1,5 @@
 import { CachedMetadata, getAllTags, Notice, parseFrontMatterAliases, Plugin, TAbstractFile, TFile } from "obsidian";
-import { trackOwnFont, trackStockTheme, trackThemeMark } from "./theme-mode";
+import { markLook, trackOwnFont, trackStockTheme, trackThemeLooks } from "./theme-mode";
 import { AgentLink } from "./agent";
 import { Engine, NoteInput } from "./engine/engine";
 import { MeaningLink } from "./meaning/link";
@@ -53,7 +53,7 @@ export default class GistWisePlugin extends Plugin {
 	async onload(): Promise<void> {
 		await this.loadSettings();
 		trackStockTheme(this, "gistwise-stock-theme");
-		trackThemeMark(this, "gistwise-probe", "--gistwise-mark-bg", "--gistwise-mark-text");
+		trackThemeLooks(this, "gistwise-probe", [markLook("--gistwise-mark-bg", "--gistwise-mark-text")]);
 		this.updateFont = trackOwnFont(this, "gistwise-own-font", "--gistwise-font-size", () =>
 			this.settings.themeFont ? null : this.settings.fontSize,
 		);
