@@ -1,4 +1,5 @@
 import { CachedMetadata, getAllTags, Notice, parseFrontMatterAliases, Plugin, TAbstractFile, TFile } from "obsidian";
+import { trackOwnFont, trackStockTheme } from "./theme-mode";
 import { AgentLink } from "./agent";
 import { Engine, NoteInput } from "./engine/engine";
 import { MeaningLink } from "./meaning/link";
@@ -46,9 +47,15 @@ export default class GistWisePlugin extends Plugin {
 	/** The profile chosen on this device; "All" until another is picked. */
 	private profileId = ALL;
 	private profileCommands: string[] = [];
+	/** Puts the text size chosen in the settings on every window again. */
+	updateFont: (() => void) | null = null;
 
 	async onload(): Promise<void> {
 		await this.loadSettings();
+		trackStockTheme(this, "gistwise-stock-theme");
+		this.updateFont = trackOwnFont(this, "gistwise-own-font", "--gistwise-font-size", () =>
+			this.settings.themeFont ? null : this.settings.fontSize,
+		);
 		this.history = new QueryHistory(this.loadHistory(), this.settings.history ? this.settings.historySize : 0, (items) => this.saveHistory(items));
 		this.settingTab = new GistWiseSettingTab(this.app, this);
 		this.addSettingTab(this.settingTab);

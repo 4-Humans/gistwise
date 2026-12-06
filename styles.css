@@ -1,15 +1,53 @@
 /* GistWise: the search panel and the search window.
    Obsidian's own colors and sizes, so every theme looks right; the look of the 4 Humans plugins
    (Graph Color Legend): see-through panel, field with a magnifier, a two-part style switch,
-   a bright blue bar for the chosen row, neon red and green arrows with a glow. */
+   a bright blue bar for the chosen row, neon red and green arrows with a glow.
+   That bright look is for Obsidian's own theme only: with any other theme the plugin takes the theme's
+   accent, red and green, without the glow. The plugin marks the body with .gistwise-stock-theme while
+   Obsidian's own theme is on (src/theme-mode.ts). */
 
-.gistwise-panel,
-.gistwise-modal {
+body {
+	--gistwise-select: var(--interactive-accent);
+	--gistwise-select-text: var(--text-on-accent);
+	--gistwise-back: var(--color-red);
+	--gistwise-forward: var(--color-green);
+	--gistwise-back-bg: var(--background-modifier-error);
+	--gistwise-back-text: var(--text-on-accent);
+	--gistwise-select-glow: transparent;
+	--gistwise-select-glow-soft: transparent;
+	--gistwise-back-glow: transparent;
+	--gistwise-forward-glow: transparent;
+}
+body.gistwise-stock-theme {
 	--gistwise-select: #2f8cff;
+	--gistwise-select-text: #fff;
 	/* Same red and green as the undo and redo arrows of Graph Color Legend. */
 	--gistwise-back: #FF0A2A;
 	--gistwise-forward: #14F08F;
+	--gistwise-back-bg: #FF0A2A;
+	--gistwise-back-text: #fff;
+	--gistwise-select-glow: rgba(47, 140, 255, 0.55);
+	--gistwise-select-glow-soft: rgba(47, 140, 255, 0.45);
+	--gistwise-back-glow: rgba(255, 20, 40, 0.65);
+	--gistwise-forward-glow: rgba(20, 240, 143, 0.45);
+}
+
+.gistwise-panel,
+.gistwise-modal {
 	--gistwise-bg-opacity: 88%;
+}
+
+/* Text size: the theme's interface sizes. With the theme's size off in the settings, the plugin's own
+   size (`--gistwise-font-size`, set on the body) stands for the theme's small text, and the smaller
+   and larger text keep Obsidian's proportions to it (12 and 15 to 13). */
+body.gistwise-own-font .gistwise-panel,
+body.gistwise-own-font .gistwise-modal,
+body.gistwise-own-font .gistwise-side {
+	--font-ui-smaller: calc(var(--gistwise-font-size) * 12 / 13);
+	--font-ui-small: var(--gistwise-font-size);
+	--font-ui-medium: calc(var(--gistwise-font-size) * 15 / 13);
+	/* Text that sets no size of its own inherits the window's, already counted in pixels: give it the new one. */
+	font-size: var(--font-ui-medium);
 }
 
 /* ── The panel ─────────────────────────────────────────────────────────── */
@@ -367,12 +405,12 @@
 .gistwise-back:not(.is-disabled),
 .gistwise-back:not(.is-disabled):hover {
 	color: var(--gistwise-back);
-	filter: drop-shadow(0 0 3px rgba(255, 20, 40, 0.65));
+	filter: drop-shadow(0 0 3px var(--gistwise-back-glow));
 }
 .gistwise-forward:not(.is-disabled),
 .gistwise-forward:not(.is-disabled):hover {
 	color: var(--gistwise-forward);
-	filter: drop-shadow(0 0 3px rgba(20, 240, 143, 0.45));
+	filter: drop-shadow(0 0 3px var(--gistwise-forward-glow));
 }
 .gistwise-icon-button.is-disabled {
 	opacity: 0.35;
@@ -408,10 +446,10 @@
 }
 .gistwise-flash-undo.gistwise-flash-undo,
 .gistwise-flash-undo.gistwise-flash-undo:hover {
-	color: #fff;
-	background-color: var(--gistwise-back, #FF0A2A);
+	color: var(--gistwise-back-text);
+	background-color: var(--gistwise-back-bg);
 	border: none;
-	box-shadow: 0 0 10px rgba(255, 20, 40, 0.65);
+	box-shadow: 0 0 10px var(--gistwise-back-glow);
 }
 .gistwise-flash-undo.gistwise-flash-undo:hover {
 	filter: brightness(1.1);
@@ -559,14 +597,11 @@
 /* The match the arrows stand on: the legend's bright blue, a little glow. */
 .gistwise-hl.gistwise-hl.is-current {
 	background-color: hsla(var(--interactive-accent-hsl), 0.6);
-	box-shadow: 0 0 0 1.5px var(--gistwise-select, #2f8cff), 0 0 8px rgba(47, 140, 255, 0.55);
+	box-shadow: 0 0 0 1.5px var(--gistwise-select), 0 0 8px var(--gistwise-select-glow);
 }
 
 /* The bar in the top right corner of the note: count, arrows, cross. */
 .gistwise-hl-bar {
-	--gistwise-select: #2f8cff;
-	--gistwise-back: #FF0A2A;
-	--gistwise-forward: #14F08F;
 	position: absolute;
 	top: var(--size-4-2);
 	right: var(--size-4-4);
@@ -603,12 +638,12 @@
 .gistwise-hl-bar .gistwise-back:not(.is-disabled),
 .gistwise-hl-bar .gistwise-back:not(.is-disabled):hover {
 	color: var(--gistwise-back);
-	filter: drop-shadow(0 0 3px rgba(255, 20, 40, 0.65));
+	filter: drop-shadow(0 0 3px var(--gistwise-back-glow));
 }
 .gistwise-hl-bar .gistwise-forward:not(.is-disabled),
 .gistwise-hl-bar .gistwise-forward:not(.is-disabled):hover {
 	color: var(--gistwise-forward);
-	filter: drop-shadow(0 0 3px rgba(20, 240, 143, 0.45));
+	filter: drop-shadow(0 0 3px var(--gistwise-forward-glow));
 }
 .gistwise-hl-bar .gistwise-icon-button.is-disabled {
 	opacity: 0.35;
@@ -645,10 +680,10 @@
 }
 /* A profile other than "All" narrows the search: the chip says so in the selection blue. */
 .gistwise-view.has-profile .gistwise-profile.gistwise-profile {
-	color: #fff;
+	color: var(--gistwise-select-text);
 	border-color: transparent;
 	background-color: var(--gistwise-select);
-	box-shadow: 0 0 8px rgba(47, 140, 255, 0.45);
+	box-shadow: 0 0 8px var(--gistwise-select-glow-soft);
 }
 .gistwise-profile-name {
 	overflow: hidden;
@@ -702,9 +737,6 @@
 /* ── Search in the side panel, with a preview (0.6.0) ──────────────────── */
 
 .gistwise-side {
-	--gistwise-select: #2f8cff;
-	--gistwise-back: #FF0A2A;
-	--gistwise-forward: #14F08F;
 	display: flex;
 	flex-direction: column;
 	gap: var(--size-4-2);
@@ -809,7 +841,7 @@
 .gistwise-build-toggle.is-active,
 .gistwise-build-toggle.is-active:hover {
 	color: var(--gistwise-select);
-	filter: drop-shadow(0 0 3px rgba(47, 140, 255, 0.55));
+	filter: drop-shadow(0 0 3px var(--gistwise-select-glow));
 }
 .gistwise-build-toggle.has-parts:not(.is-active)::after {
 	content: "";
@@ -880,12 +912,12 @@
 	max-width: 100%;
 	border: 1px solid var(--gistwise-select);
 	border-radius: var(--radius-l);
-	background-color: rgba(47, 140, 255, 0.12);
+	background-color: color-mix(in srgb, var(--gistwise-select) 12%, transparent);
 	overflow: hidden;
 }
 .gistwise-part.is-neg {
-	border-color: var(--gistwise-back, #ff0a2a);
-	background-color: rgba(255, 10, 42, 0.1);
+	border-color: var(--gistwise-back);
+	background-color: color-mix(in srgb, var(--gistwise-back) 10%, transparent);
 }
 .gistwise-part-main.gistwise-part-main,
 .gistwise-part-remove.gistwise-part-remove {
@@ -950,7 +982,7 @@
 	border-radius: var(--radius-m);
 }
 .gistwise-part-group.is-neg {
-	border-color: var(--gistwise-back, #ff0a2a);
+	border-color: var(--gistwise-back);
 }
 .gistwise-part-head {
 	background-color: transparent;

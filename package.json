@@ -1,6 +1,6 @@
 {
 	"name": "gistwise",
-	"version": "1.4.1",
+	"version": "1.5.0",
 	"description": "Obsidian plugin: search that is easy for people and frugal for AI.",
 	"main": "main.js",
 	"scripts": {
