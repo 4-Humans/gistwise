@@ -20,6 +20,7 @@ GistWise is a search plugin for Obsidian with ranked results and deep settings.
 - Keeps the found words marked in the opened note, in any form, until Esc or a new search; F3 and Shift+F3 step through them.
 - A side panel for going through results: the list stays while notes open, and the chosen result is shown below it as in reading view, with the words marked. Ctrl+hover over a result shows Obsidian's page preview.
 - Search profiles: saved ways of searching under a name, each with its own folders, tags, view, typo setting, weights and number of results.
+- Fits your theme: buttons, the chosen result and the marked words take the colors of the theme you use, and with Obsidian's own theme it keeps the bright colors of 4 Humans. The text has the theme's sizes unless you choose your own.
 - Speaks the language of your Obsidian: English, Chinese (Simplified and Traditional), French, German, Italian, Japanese, Korean, Polish, Portuguese, Russian, Spanish and Turkish.
 
 ![Ranked results with the reason for every match and its size in tokens](images/search.png)

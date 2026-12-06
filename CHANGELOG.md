@@ -2,6 +2,10 @@
 
 All notable changes to GistWise. Versions follow [Semantic Versioning](https://semver.org/).
 
+## 1.5.1 (2026-12-06)
+
+- The plugin's description now tells how it follows your theme.
+
 ## 1.5.0 (2026-12-06)
 
 - **Colors of your theme.** The search panel, the side panel and the highlights in notes now take their colors from the Obsidian theme you use: the chosen result, the current match and the active buttons from its accent color, **Back** and **Forward** from its red and green, with no glow. The bright blue, red and green of 4 Humans stay only with Obsidian's own theme. Switch themes, and GistWise follows at once, in every window. The current match in a note now has the color of the selection in the panel; before, it was always blue.
