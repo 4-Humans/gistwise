@@ -420,7 +420,7 @@ export class GistWiseSettingTab extends PluginSettingTab {
 		let notice: Notice | null = null;
 		const msg = createFragment((f) => {
 			f.createSpan({ text: s.profileDeleted(p.name) + " " });
-			const b = f.createEl("button", { cls: "gistwise-flash-button gistwise-flash-undo", text: s.historyRestore });
+			const b = f.createEl("button", { cls: "gistwise-flash-button gistwise-flash-undo mod-warning", text: s.historyRestore });
 			b.addEventListener("click", () => {
 				if (!this.plugin.settings.profiles.some((x) => x.id === p.id)) {
 					this.plugin.settings.profiles.splice(Math.min(i, this.plugin.settings.profiles.length), 0, p);

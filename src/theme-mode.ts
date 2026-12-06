@@ -73,3 +73,54 @@ export function trackOwnFont(plugin: Plugin, cls: string, prop: string, size: ()
 		},
 	);
 }
+
+/** One look of the theme to copy: how to draw the sample, and the body properties for its colors. */
+export interface ThemeLook {
+	/** Draws the sample in `box`; returns the element whose background counts and the one whose text color counts. */
+	draw: (box: HTMLElement) => { bg: HTMLElement; text: HTMLElement };
+	bg: string;
+	text: string;
+}
+
+/** Highlighted text (==text== in a note), as the theme draws it. */
+export function markLook(bg: string, text: string): ThemeLook {
+	return {
+		draw: (box) => {
+			const mark = box.createDiv({ cls: "markdown-rendered" }).createEl("mark", { text: "x" });
+			return { bg: mark, text: mark };
+		},
+		bg,
+		text,
+	};
+}
+
+/**
+ * Colors the theme gives to some of Obsidian's own parts, read from hidden samples in every window and
+ * kept on the body. Some themes put dark text on a light highlight, or color the chosen note in the
+ * file list only inside its own list; only the drawn sample tells, the theme's variables do not.
+ * `probe` is a class that styles.css keeps out of sight.
+ */
+export function trackThemeLooks(plugin: Plugin, probe: string, looks: ThemeLook[]): void {
+	const read = (body: HTMLElement): void => {
+		for (const look of looks) {
+			const box = body.createDiv({ cls: probe });
+			const { bg, text } = look.draw(box);
+			body.style.setProperty(look.bg, bg.win.getComputedStyle(bg).backgroundColor);
+			body.style.setProperty(look.text, text.win.getComputedStyle(text).color);
+			box.remove();
+		}
+	};
+	const refresh = trackBodies(plugin, read, (body) => {
+		for (const look of looks) {
+			body.style.removeProperty(look.bg);
+			body.style.removeProperty(look.text);
+		}
+	});
+	// The theme's styles may settle a moment after the change is announced: read again then.
+	plugin.registerEvent(
+		plugin.app.workspace.on("css-change", () => {
+			refresh();
+			window.setTimeout(refresh, 200);
+		}),
+	);
+}
