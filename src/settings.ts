@@ -67,6 +67,18 @@ export const DEFAULT_SETTINGS: GistWiseSettings = {
 
 const capitalize = (x: string): string => x.charAt(0).toUpperCase() + x.slice(1);
 
+/**
+ * The description of a row that deletes something (history, the model): the row is marked as a warning,
+ * in the error color, as Obsidian marks its own deleting buttons, and themes can find it by the class.
+ * Declarative action rows take no class, so the mark is set from inside the description once it is in place.
+ */
+function dangerDesc(text: string): DocumentFragment {
+	const frag = createFragment();
+	const span = frag.createSpan({ cls: "gistwise-danger", text });
+	window.requestAnimationFrame(() => span.closest(".setting-item")?.addClass("mod-warning", "gistwise-danger-row"));
+	return frag;
+}
+
 /** A profile in one line: where it looks, its tags and its view. */
 function profileSummary(p: Profile, s: Strings): string {
 	const folders = p.folders.join(", ") || "—";
@@ -153,7 +165,7 @@ export class GistWiseSettingTab extends PluginSettingTab {
 					},
 					{
 						name: s.historyClear,
-						desc: s.historyCount(this.plugin.history.size),
+						desc: dangerDesc(s.historyCount(this.plugin.history.size)),
 						action: () => {
 							this.plugin.history.clear();
 							this.plugin.panel?.refresh();
@@ -241,7 +253,7 @@ export class GistWiseSettingTab extends PluginSettingTab {
 				},
 				{
 					name: s.meaningRemove,
-					desc: s.meaningRemoveDesc(mb),
+					desc: dangerDesc(s.meaningRemoveDesc(mb)),
 					visible: () => m.installed,
 					action: () =>
 						void m.remove().then(() => {

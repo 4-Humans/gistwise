@@ -2,6 +2,19 @@
 
 All notable changes to GistWise. Versions follow [Semantic Versioning](https://semver.org/).
 
+## 1.6.0 (unreleased)
+
+The search panel moves smoothly, stays out of the way on a computer and fits any phone screen.
+
+- **A search button in every tab.** On a computer the panel no longer stands over your notes all the time. Every tab has a search button in its header; the field opens below the header and hides again with Esc, a click elsewhere or an opened note. The hotkey, the command and the ribbon icon open it as before.
+- **Phones: one step at a time.** A tap on the magnifier gives the search field under the top bar, without the keyboard; a tap in the field opens the panel and the keyboard. A tap elsewhere goes one step back, and what you typed stays. On the graph, that tap only folds the search and does not touch the graph. The field is one rounded field with its two buttons inside it, as tall as the theme's own fields and as wide as the rest of the screen's parts.
+- **The results fit the screen.** The list ends on a whole result, never on half of one, and leaves room for the keyboard, in portrait and landscape and on tablets. In the side panel on a phone, the list takes all the room but the preview's title and one line of text. The panel ends just above Obsidian's bottom bar, or above the keyboard. Long titles end with an ellipsis, and the score stays on the right.
+- **Smooth motion.** The panel opens, grows and folds as one movement instead of appearing at once. Themes can set its timing; with "reduce motion" in the system it does not move.
+- **The magnifier on a phone.** Hold it, and a ring fills before you can drag it; let go early, and the ring fades back. Holding it over text no longer selects the text. If a theme or another panel covers the magnifier, hold its place to bring it up.
+- **Your theme, everywhere.** The panel is solid, without a blue tab, a colored bar on the chosen result or a focus ring of its own; the arrows are the theme's plain icons. Found words take the color of the theme's own search results. **Clear history** and **Remove model** are marked in the theme's warning color.
+- **In the note.** The "1 of 2" bar stands in its own row above the text and no longer covers it; the text moves down and back smoothly, and a scrolled note keeps its place. Esc closes the bar even right after a click in the text. In a narrow window "No matches in this note" is shortened instead of cut off.
+- On a phone the hint in the search field is short enough to fit.
+
 ## 1.5.1 (2026-12-06)
 
 With a community theme, GistWise now looks like part of the theme. With Obsidian's own theme nothing changes.

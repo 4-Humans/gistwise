@@ -35,9 +35,9 @@ To install by hand, download `main.js`, `manifest.json` and `styles.css` from th
 
 ## Use
 
-The search panel is always at hand: a small field at the top center of the window. Start typing and the results open below it. Drag the panel by the strip above the field to put it anywhere; double-click the strip to bring it back. The button on the right folds the panel into a small round button with a magnifier; click it to unfold.
+The search is always at hand and out of the way: every tab has a search button in its header, next to its own buttons. Click it, and the field opens below the header; start typing and the results open below the field. Esc, a click elsewhere or an opened note hides it again, so nothing covers the note's title while you read. Drag the panel by the strip above the field to put it anywhere; double-click the strip to bring it back.
 
-Use ↑ and ↓ to move, Enter to open, Ctrl/Cmd+Enter to open in a new tab, Alt+← and Alt+→ for earlier searches, Esc to fold the results. The command **GistWise: Open search** (set any hotkey for it) and the ribbon icon put the cursor in the field. On a phone the panel stands across the screen under Obsidian's top bar and folds into a magnifier at the bottom center, just above Obsidian's bottom bar; hold the magnifier for a moment to drag it anywhere. With the panel switched off in the settings, the search opens in a window.
+Use ↑ and ↓ to move, Enter to open, Ctrl/Cmd+Enter to open in a new tab, Alt+← and Alt+→ for earlier searches, Esc to hide the panel. The command **GistWise: Open search** (set any hotkey for it) and the ribbon icon open it too. On a phone the search waits as a magnifier at the bottom center, just above Obsidian's bottom bar. A tap gives the search field under Obsidian's top bar, without the keyboard; a tap in the field opens the panel and the keyboard; a tap elsewhere goes one step back, and what you typed stays. The results list shows whole rows and makes room for the keyboard, in portrait and landscape and on tablets. Hold the magnifier for a moment to drag it anywhere; if something covers it, hold its place to bring it up. With the panel switched off in the settings, the search opens in a window.
 
 ![On a phone: the panel across the screen with results, and folded into a magnifier](images/phone.png)
 
