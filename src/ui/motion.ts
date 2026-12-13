@@ -259,9 +259,11 @@ export class Mover {
 		const parts = shadowParts(cs.boxShadow);
 		const shadow = parts.filter((p) => !/\binset\b/.test(p)).join(", ");
 		const inner = parts.filter((p) => /\binset\b/.test(p)).join(", ") || "none";
-		if (shadow) {
-			const shade = el.doc.createElement("div");
-			shade.className = "gistwise-shade";
+		const host = el.parentElement;
+		if (shadow && host) {
+			// Made in the panel's own parent (its own window too), then set just before the panel.
+			const shade = host.createDiv({ cls: "gistwise-shade" });
+			host.insertBefore(shade, el);
 			const reach = 64;
 			shade.setCssProps({
 				"--gistwise-shade-left": `${r.left}px`,
@@ -272,7 +274,6 @@ export class Mover {
 				"--gistwise-shade-shadow": shadow,
 				"--gistwise-shade-z": cs.zIndex,
 			});
-			el.before(shade);
 			const prev = el.style.getPropertyValue("box-shadow");
 			const prevPrio = el.style.getPropertyPriority("box-shadow");
 			el.style.setProperty("box-shadow", inner, "important");
