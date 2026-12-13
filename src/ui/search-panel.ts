@@ -43,8 +43,8 @@ const NAV_RETRIES = 10;
 const SLIDE = 10;
 /** Phones: a hidden on-screen keyboard can still leave a few pixels of difference. */
 const KEYBOARD_MIN = 80;
-/** Phones: the keyboard's share of the screen before its first height is known. */
-const KEYBOARD_GUESS = 0.38;
+/** Phones: the keyboard's share of the screen before its first height is known, upright and on its side. */
+const KEYBOARD_GUESS = { tall: 0.38, wide: 0.62 };
 /** Phones: how long a keyboard that was asked for is waited for. */
 const KEYBOARD_WAIT_MS = 900;
 
@@ -622,7 +622,7 @@ export class SearchPanel {
 			return kh;
 		}
 		// On its way: as tall as it was last time in this position of the phone, or a usual share of the screen.
-		return this.kbExpected ? (this.kbHeights[key] ?? Math.round(window.innerHeight * KEYBOARD_GUESS)) : 0;
+		return this.kbExpected ? (this.kbHeights[key] ?? Math.round(window.innerHeight * KEYBOARD_GUESS[key])) : 0;
 	}
 
 	private realKeyboardHeight(): number {
