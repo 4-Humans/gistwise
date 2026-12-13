@@ -2,6 +2,7 @@ import { Component, ItemView, Keymap, MarkdownRenderer, TFile, ViewStateResult, 
 import { bodyStart, Result } from "../engine/engine";
 import { t } from "../i18n";
 import type GistWisePlugin from "../main";
+import { fitRows, watchRows } from "./fit";
 import { markWords } from "./highlight";
 import { resultLine, SearchView } from "./search-view";
 
@@ -28,6 +29,9 @@ export class SideView extends ItemView {
 	/** Bumped on every new preview, so a slow one that finishes late is dropped. */
 	private turn = 0;
 	private pendingQuery: string | null = null;
+	private listEl: HTMLElement | null = null;
+	private fitObs: MutationObserver | null = null;
+	private fitFrame = 0;
 
 	constructor(
 		leaf: WorkspaceLeaf,
@@ -66,6 +70,13 @@ export class SideView extends ItemView {
 			onSelect: (r) => void this.preview(r),
 		});
 		root.appendChild(this.previewEl);
+		// The list ends on a whole row; on phones it takes all the room but the preview's head and one line of text.
+		this.listEl = root.querySelector<HTMLElement>(".gistwise-results");
+		if (this.listEl) this.fitObs = watchRows(this.listEl, () => this.fit());
+		const ro = new ResizeObserver(() => this.fitLater());
+		ro.observe(root);
+		this.register(() => ro.disconnect());
+		this.registerEvent(this.app.workspace.on("css-change", () => this.fitLater()));
 		// Links in the preview open like links in a note.
 		this.registerDomEvent(this.bodyEl, "click", (e) => {
 			const target = e.target as Node | null;
@@ -82,6 +93,9 @@ export class SideView extends ItemView {
 	}
 
 	async onClose(): Promise<void> {
+		this.fitObs?.disconnect();
+		this.fitObs = null;
+		if (this.fitFrame) window.cancelAnimationFrame(this.fitFrame);
 		this.dropPreview();
 		this.search?.destroy();
 		this.search = null;
@@ -109,6 +123,36 @@ export class SideView extends ItemView {
 
 	private current: Result | null = null;
 
+	private fitLater(): void {
+		if (this.fitFrame) return;
+		this.fitFrame = window.requestAnimationFrame(() => {
+			this.fitFrame = 0;
+			this.fit();
+		});
+	}
+
+	/**
+	 * Phones: the preview keeps its head (title and Open) and one line of text, measured as they are drawn now
+	 * (font, theme, zoom), and the list takes the rest; computers: the list takes up to half.
+	 * Either way the list ends on its last whole row, and the preview takes what is left.
+	 */
+	private fit(): void {
+		if (!this.listEl || !this.previewEl || !this.contentEl.isConnected) return;
+		const pv = getComputedStyle(this.previewEl);
+		const body = getComputedStyle(this.bodyEl);
+		let line = parseFloat(body.lineHeight);
+		if (!Number.isFinite(line)) line = parseFloat(body.fontSize) * 1.5;
+		const hint = this.bodyEl.querySelector<HTMLElement>(".gistwise-preview-hint");
+		const min =
+			parseFloat(pv.paddingTop) +
+			parseFloat(pv.paddingBottom) +
+			parseFloat(pv.borderTopWidth) +
+			(this.headEl.childElementCount ? this.headEl.offsetHeight : 0) +
+			Math.max(line, hint?.offsetHeight ?? 0);
+		this.contentEl.style.setProperty("--gistwise-preview-min", `${Math.ceil(min)}px`);
+		fitRows(this.listEl);
+	}
+
 	private dropPreview(): void {
 		if (this.shown) this.removeChild(this.shown);
 		this.shown = null;
@@ -126,6 +170,7 @@ export class SideView extends ItemView {
 		this.previewEl.toggleClass("is-empty", !r);
 		if (!r) {
 			this.bodyEl.createDiv({ cls: "gistwise-preview-hint", text: s.previewEmpty });
+			this.fitLater();
 			return;
 		}
 		const file = this.app.vault.getAbstractFileByPath(r.path);
@@ -136,6 +181,7 @@ export class SideView extends ItemView {
 		if (r.heading) title.createSpan({ cls: "gistwise-heading", text: " › " + r.heading });
 		const open = this.headEl.createEl("button", { cls: "gistwise-preview-open mod-cta", text: s.previewOpen });
 		open.addEventListener("click", (e) => void this.search?.open(r, Keymap.isModEvent(e) !== false));
+		this.fitLater();
 
 		const text = await this.app.vault.cachedRead(file);
 		if (turn !== this.turn) return;

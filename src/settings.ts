@@ -67,6 +67,16 @@ export const DEFAULT_SETTINGS: GistWiseSettings = {
 
 const capitalize = (x: string): string => x.charAt(0).toUpperCase() + x.slice(1);
 
+/**
+ * A row that deletes something (the search history, the model): a button in the theme's warning look,
+ * as Obsidian draws its own deleting buttons, so every theme shows it as dangerous in its own way.
+ * The row also has the class gistwise-danger-row, for themes that mark the whole row.
+ */
+function dangerRow(setting: Setting, text: string, run: () => void): void {
+	setting.settingEl.addClass("gistwise-danger-row");
+	setting.addButton((b) => b.setButtonText(text).setDestructive().onClick(run));
+}
+
 /** A profile in one line: where it looks, its tags and its view. */
 function profileSummary(p: Profile, s: Strings): string {
 	const folders = p.folders.join(", ") || "—";
@@ -154,11 +164,12 @@ export class GistWiseSettingTab extends PluginSettingTab {
 					{
 						name: s.historyClear,
 						desc: s.historyCount(this.plugin.history.size),
-						action: () => {
-							this.plugin.history.clear();
-							this.plugin.panel?.refresh();
-							this.update();
-						},
+						render: (setting: Setting) =>
+							dangerRow(setting, s.historyClearButton, () => {
+								this.plugin.history.clear();
+								this.plugin.panel?.refresh();
+								this.update();
+							}),
 					},
 				],
 			},
@@ -243,10 +254,12 @@ export class GistWiseSettingTab extends PluginSettingTab {
 					name: s.meaningRemove,
 					desc: s.meaningRemoveDesc(mb),
 					visible: () => m.installed,
-					action: () =>
-						void m.remove().then(() => {
-							new Notice(s.meaningRemoved);
-							this.update();
+					render: (setting: Setting) =>
+						dangerRow(setting, s.meaningRemoveButton, () => {
+							void m.remove().then(() => {
+								new Notice(s.meaningRemoved);
+								this.update();
+							});
 						}),
 				},
 			],

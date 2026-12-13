@@ -49,7 +49,8 @@ export class NoteHighlighter {
 				if (this.active && oldPath === this.active.path) this.active.path = file.path;
 			}),
 		);
-		plugin.registerDomEvent(activeDocument, "keydown", (e) => this.onKey(e));
+		// Before the editor: a click in the text and then Escape still takes the marks off (the editor keeps Escape for itself).
+		plugin.registerDomEvent(activeDocument, "keydown", (e) => this.onKey(e), { capture: true });
 	}
 
 	get isActive(): boolean {
@@ -131,17 +132,21 @@ export class NoteHighlighter {
 		this.updateBars();
 	}
 
-	/** Redraws the marks in editors and, when asked, in reading views of the note. */
+	/**
+	 * Redraws the marks in editors and, when asked, in reading views of the note. The reader is not drawn
+	 * again: its drawn parts get their marks put on or taken off where they stand, so the place in a long
+	 * note does not jump. Parts drawn later get them from the post processor.
+	 */
 	private refreshAll(reading: boolean, path = this.active?.path): void {
 		for (const p of this.editors) p.refresh();
 		if (reading && path) {
+			const a = this.active;
 			for (const view of this.markdownViews()) {
-				if (view.file?.path !== path || view.getMode() !== "preview") continue;
-				// Redraw with the marks on or off, keeping the reader where it was.
-				const at = view.previewMode.getScroll();
-				view.previewMode.rerender(true);
-				// The reader draws again a moment later; put the place back once it has.
-				for (const ms of [0, 60, 200]) window.setTimeout(() => view.previewMode.applyScroll(at), ms);
+				if (view.file?.path !== path) continue;
+				for (const el of readingParts(view)) {
+					unmarkWords(el);
+					if (a && a.path === path) markWords(el, a.keys);
+				}
 			}
 		}
 		this.updateBars();
@@ -192,8 +197,9 @@ export class NoteHighlighter {
 			if (!a || view.file?.path !== a.path) continue;
 			seen.add(view);
 			let bar = this.bars.get(view);
-			if (!bar || !bar.isConnected) {
-				view.contentEl.addClass("gistwise-has-bar");
+			const fresh = !bar || !bar.isConnected;
+			if (!bar || fresh) {
+				view.contentEl.removeClass("gistwise-bar-gone");
 				bar = view.contentEl.createDiv({ cls: "gistwise-hl-bar" });
 				this.bars.set(view, bar);
 			}
@@ -201,7 +207,9 @@ export class NoteHighlighter {
 			const barEl = bar;
 			setIcon(bar.createSpan({ cls: "gistwise-hl-bar-icon" }), "search");
 			const n = a.hits.length;
-			bar.createSpan({ cls: "gistwise-hl-count", text: n === 0 ? s.hlNone : a.current >= 0 ? s.hlCount(a.current + 1, n) : s.hlTotal(n) });
+			const count = n === 0 ? s.hlNone : a.current >= 0 ? s.hlCount(a.current + 1, n) : s.hlTotal(n);
+			// Cut short in a narrow window: the whole text on hover.
+			bar.createSpan({ cls: "gistwise-hl-count", text: count, attr: { title: count } });
 			const btn = (cls: string, icon: string, label: string, onClick: () => void, off = false): void => {
 				const b = barEl.createEl("button", { cls: `gistwise-icon-button ${cls} clickable-icon`, attr: { "aria-label": label } });
 				setIcon(b, icon);
@@ -214,10 +222,24 @@ export class NoteHighlighter {
 			btn("gistwise-back", "arrow-up", s.hlPrev, () => this.step(-1), n === 0);
 			btn("gistwise-forward", "arrow-down", s.hlNext, () => this.step(1), n === 0);
 			btn("gistwise-hl-close", "x", s.hlClear, () => this.clear());
+			// The text moves down by the bar's own height, so the bar never covers it.
+			if (fresh) {
+				view.contentEl.style.setProperty("--gistwise-hl-bar-h", `${barEl.offsetHeight}px`);
+				view.contentEl.addClass("gistwise-has-bar");
+			}
 		}
 		for (const [view, bar] of this.bars) {
 			if (seen.has(view)) continue;
-			view.contentEl.removeClass("gistwise-has-bar");
+			const content = view.contentEl;
+			content.removeClass("gistwise-has-bar");
+			// The text moves back up with the closing time.
+			content.addClass("gistwise-bar-gone");
+			window.setTimeout(() => {
+				if (!content.hasClass("gistwise-has-bar")) {
+					content.removeClass("gistwise-bar-gone");
+					content.style.removeProperty("--gistwise-hl-bar-h");
+				}
+			}, 600);
 			bar.remove();
 			this.bars.delete(view);
 		}
@@ -236,6 +258,30 @@ export class NoteHighlighter {
 			this.clear();
 		}
 	}
+}
+
+/** The drawn parts of a note's reading view, also those scrolled out of the page; the whole view if they cannot be told. */
+function readingParts(view: MarkdownView): HTMLElement[] {
+	const renderer = (view.previewMode as unknown as { renderer?: { sections?: { el?: unknown }[] } }).renderer;
+	const els: HTMLElement[] = [];
+	for (const sec of renderer?.sections ?? []) {
+		const el = sec.el;
+		if (el && typeof el === "object" && "querySelectorAll" in el) els.push(el as HTMLElement);
+	}
+	return els.length > 0 ? els : [view.previewMode.containerEl];
+}
+
+/** Takes the marks of markWords off again, leaving the text as it was. */
+export function unmarkWords(el: HTMLElement): void {
+	const marks = Array.from(el.querySelectorAll("mark.gistwise-hl"));
+	const parents = new Set<Node>();
+	for (const m of marks) {
+		const parent = m.parentNode;
+		if (!parent) continue;
+		parent.replaceChild(el.doc.createTextNode(m.textContent ?? ""), m);
+		parents.add(parent);
+	}
+	for (const p of parents) p.normalize();
 }
 
 /**
