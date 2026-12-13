@@ -39,6 +39,87 @@ export function times(el: HTMLElement): Times {
 	};
 }
 
+/** A cubic Bézier curve as a function of the share of time (0..1). */
+export function bezier(x1: number, y1: number, x2: number, y2: number): (x: number) => number {
+	const cx = 3 * x1;
+	const bx = 3 * (x2 - x1) - cx;
+	const ax = 1 - cx - bx;
+	const cy = 3 * y1;
+	const by = 3 * (y2 - y1) - cy;
+	const ay = 1 - cy - by;
+	const X = (t: number): number => ((ax * t + bx) * t + cx) * t;
+	const Y = (t: number): number => ((ay * t + by) * t + cy) * t;
+	const dX = (t: number): number => (3 * ax * t + 2 * bx) * t + cx;
+	return (x: number): number => {
+		let t = x;
+		for (let i = 0; i < 8; i++) {
+			const d = dX(t);
+			if (Math.abs(d) < 1e-6) break;
+			t -= (X(t) - x) / d;
+		}
+		return Y(Math.min(1, Math.max(0, t)));
+	};
+}
+
+const KEYWORDS: Record<string, [number, number, number, number]> = {
+	linear: [0, 0, 1, 1],
+	ease: [0.25, 0.1, 0.25, 1],
+	"ease-in": [0.42, 0, 1, 1],
+	"ease-out": [0, 0, 0.58, 1],
+	"ease-in-out": [0.42, 0, 0.58, 1],
+};
+
+/** A CSS timing curve (a keyword or cubic-bezier(…)) as a function; anything else gives the opening curve. */
+export function curve(ease: string): (x: number) => number {
+	const m = /cubic-bezier\(([^)]+)\)/.exec(ease);
+	const nums = m ? m[1].split(",").map((v) => parseFloat(v)) : KEYWORDS[ease.trim()];
+	if (nums && nums.length === 4 && nums.every((v) => Number.isFinite(v))) return bezier(nums[0], nums[1], nums[2], nums[3]);
+	return bezier(0.33, 1, 0.68, 1);
+}
+
+/** What a move needs from a running animation: to be waited for and to be stopped. */
+interface Running {
+	finished: Promise<unknown>;
+	cancel(): void;
+}
+
+/**
+ * A clip set frame by frame from a script. Phones' WebView does not draw a clip animated with animate()
+ * on a part that blurs what lies behind it (a glass theme); a style set each frame it draws.
+ */
+function frameClip(el: HTMLElement, from: number[], to: number[], d: number, ease: string, radius: string): Running {
+	const win = el.win;
+	const f = curve(ease);
+	const t0 = win.performance.now();
+	let raf = 0;
+	let resolve: () => void = () => {};
+	let reject: (e: unknown) => void = () => {};
+	const finished = new Promise<void>((res, rej) => {
+		resolve = res;
+		reject = rej;
+	});
+	const set = (p: number): void => {
+		const v = from.map((a, i) => a + (to[i] - a) * p);
+		el.style.setProperty("clip-path", `inset(${v[0]}px ${v[1]}px ${v[2]}px ${v[3]}px round ${radius})`);
+	};
+	const step = (now: number): void => {
+		const x = Math.min(1, (now - t0) / d);
+		set(f(x));
+		if (x < 1) raf = win.requestAnimationFrame(step);
+		else resolve();
+	};
+	set(0);
+	raf = win.requestAnimationFrame(step);
+	return {
+		finished,
+		cancel(): void {
+			win.cancelAnimationFrame(raf);
+			el.style.removeProperty("clip-path");
+			reject(new Error("cancelled"));
+		},
+	};
+}
+
 /** The parts of a box shadow, split at the commas between them. */
 function shadowParts(bs: string): string[] {
 	if (!bs || bs === "none") return [];
@@ -61,7 +142,7 @@ function shadowParts(bs: string): string[] {
  * One move of the panel at a time. A new one stops the old where it is.
  */
 export class Mover {
-	private anims: Animation[] = [];
+	private anims: Running[] = [];
 	private after: (() => void)[] = [];
 	private token = 0;
 
@@ -93,9 +174,9 @@ export class Mover {
 	}
 
 	/** Runs the animations; `done` follows once all have finished (not if they were stopped). */
-	private run(list: (Animation | null)[], done?: () => void): void {
+	private run(list: (Running | null)[], done?: () => void): void {
 		const mine = this.token;
-		const real = list.filter((a): a is Animation => a !== null);
+		const real = list.filter((a): a is Running => a !== null);
 		this.anims.push(...real);
 		if (real.length === 0) {
 			const after = this.after;
@@ -107,6 +188,14 @@ export class Mover {
 		void Promise.all(real.map((a) => a.finished))
 			.then(() => {
 				if (mine !== this.token) return;
+				// Held at their end until now ("fill: both"); what they showed is put right by `done` in the same frame.
+				for (const a of this.anims) {
+					try {
+						a.cancel();
+					} catch {
+						// Gone with its element.
+					}
+				}
 				this.anims = [];
 				const after = this.after;
 				this.after = [];
@@ -151,7 +240,14 @@ export class Mover {
 		const big = `inset(0px 0px 0px 0px round ${R})`;
 		const frames = open ? [{ clipPath: small }, { clipPath: big }] : [{ clipPath: big }, { clipPath: small }];
 		const opt: KeyframeAnimationOptions = { duration: d, easing: ease, fill: "both" };
-		const list: (Animation | null)[] = [el.animate(frames, opt)];
+		const glass = [cs.backdropFilter, cs.getPropertyValue("-webkit-backdrop-filter")].some((v) => !!v && v !== "none");
+		const list: (Running | null)[] = [];
+		if (glass) {
+			const a = [0, dx, dy, dx];
+			const b = [0, 0, 0, 0];
+			list.push(frameClip(el, open ? a : b, open ? b : a, d, ease, R));
+			this.after.push(() => el.style.removeProperty("clip-path"));
+		} else list.push(el.animate(frames, opt));
 		if (fade) list.push(el.animate(open ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 1 }, { opacity: 0 }], opt));
 		// The outer shadow on a layer of its own: the clip would cut it off. Its top and sides stay, as the panel's edge does.
 		const parts = shadowParts(cs.boxShadow);
@@ -199,7 +295,7 @@ export class Mover {
 			done?.();
 			return;
 		}
-		const list: Animation[] = [];
+		const list: Running[] = [];
 		for (const x of els) {
 			const far = { opacity: 0, transform: `translateY(${x.dy ?? 0}px) scale(${x.scale ?? 1})` };
 			const near = { opacity: 1, transform: "translateY(0px) scale(1)" };

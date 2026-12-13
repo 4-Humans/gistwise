@@ -2,7 +2,7 @@ import { ItemView, Notice, Platform, setIcon, setTooltip, View } from "obsidian"
 import { t } from "../i18n";
 import type GistWisePlugin from "../main";
 import { fitRows, watchRows } from "./fit";
-import { Mover, times } from "./motion";
+import { bezier, Mover, times } from "./motion";
 import { Anchor, anchorOf, placeBox, readAnchor } from "./place";
 import { SearchView } from "./search-view";
 
@@ -839,22 +839,4 @@ export class SearchPanel {
 }
 
 /** The ring's curve, cubic-bezier(0.33, 1, 0.68, 1): where the arc stood after a share `x` of the time. */
-function easeOutish(x: number): number {
-	const [x1, y1, x2, y2] = [0.33, 1, 0.68, 1];
-	const cx = 3 * x1;
-	const bx = 3 * (x2 - x1) - cx;
-	const ax = 1 - cx - bx;
-	const cy = 3 * y1;
-	const by = 3 * (y2 - y1) - cy;
-	const ay = 1 - cy - by;
-	const X = (t: number): number => ((ax * t + bx) * t + cx) * t;
-	const Y = (t: number): number => ((ay * t + by) * t + cy) * t;
-	const dX = (t: number): number => (3 * ax * t + 2 * bx) * t + cx;
-	let t = x;
-	for (let i = 0; i < 6; i++) {
-		const d = dX(t);
-		if (Math.abs(d) < 1e-6) break;
-		t -= (X(t) - x) / d;
-	}
-	return Y(Math.min(1, Math.max(0, t)));
-}
+const easeOutish = bezier(0.33, 1, 0.68, 1);
