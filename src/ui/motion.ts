@@ -247,7 +247,13 @@ export class Mover {
 			const b = [0, 0, 0, 0];
 			list.push(frameClip(el, open ? a : b, open ? b : a, d, ease, R));
 			this.after.push(() => el.style.removeProperty("clip-path"));
-		} else list.push(el.animate(frames, opt));
+		} else {
+			// The first frame from a style set now: some WebViews draw a frame before an animation made
+			// during layout (a ResizeObserver) takes effect, and the panel flashed at its new size.
+			el.style.setProperty("clip-path", open ? small : big);
+			this.after.push(() => el.style.removeProperty("clip-path"));
+			list.push(el.animate(frames, opt));
+		}
 		if (fade) list.push(el.animate(open ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 1 }, { opacity: 0 }], opt));
 		// The outer shadow on a layer of its own: the clip would cut it off. Its top and sides stay, as the panel's edge does.
 		const parts = shadowParts(cs.boxShadow);

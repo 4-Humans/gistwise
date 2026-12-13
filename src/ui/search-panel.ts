@@ -188,6 +188,8 @@ export class SearchPanel {
 				lastKh = kh;
 				this.place();
 			});
+			// Obsidian writes it on <html>; the body is watched too, for themes and older versions.
+			kbObs.observe(activeDocument.documentElement, { attributes: true, attributeFilter: ["style", "class"] });
 			kbObs.observe(activeDocument.body, { attributes: true, attributeFilter: ["style", "class"] });
 			plugin.register(() => kbObs.disconnect());
 		}
@@ -405,12 +407,17 @@ export class SearchPanel {
 			this.mover.clip(this.el, true, { h: last }, tm);
 			return;
 		}
-		// Fewer results: the panel keeps its old height while what is seen shrinks to the new one.
+		// Fewer results or less room: the panel keeps its old height while what is seen shrinks to the new one
+		// (its room is held too, or the new, lower room would cut it at once).
 		this.el.style.setProperty("height", `${last}px`);
+		this.el.style.setProperty("max-height", `${last}px`);
 		this.mover.clip(this.el, false, { h }, tm, () => {
 			this.lastHeight = this.el.getBoundingClientRect().height;
 		});
-		this.mover.cleanup(() => this.el.style.removeProperty("height"));
+		this.mover.cleanup(() => {
+			this.el.style.removeProperty("height");
+			this.el.style.removeProperty("max-height");
+		});
 	}
 
 	/** The height of the field's row, with the panel's padding above and below it. */

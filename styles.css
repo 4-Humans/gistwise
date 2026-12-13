@@ -74,6 +74,8 @@ body.gistwise-own-font .gistwise-side {
 	border: 1px solid var(--background-modifier-border);
 	border-radius: var(--radius-m);
 	box-shadow: var(--shadow-l);
+	/* Nothing of it is drawn outside its box, even when the room is less than its parts (a phone on its side with the keyboard up). */
+	overflow: hidden;
 }
 /* Computers: the panel shows only while searching. Phones: folded into the magnifier. */
 .gistwise-panel.is-hidden,
