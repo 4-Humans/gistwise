@@ -74,7 +74,7 @@ const capitalize = (x: string): string => x.charAt(0).toUpperCase() + x.slice(1)
  */
 function dangerRow(setting: Setting, text: string, run: () => void): void {
 	setting.settingEl.addClass("gistwise-danger-row");
-	setting.addButton((b) => b.setButtonText(text).setWarning().onClick(run));
+	setting.addButton((b) => b.setButtonText(text).setDestructive().onClick(run));
 }
 
 /** A profile in one line: where it looks, its tags and its view. */
