@@ -559,10 +559,13 @@ export class SearchPanel {
 		const w = window.innerWidth;
 		// The top bar of the note in front: the one in the notes area first, a closed drawer's bars aside
 		// (they lie off the screen to the side), and never above the top of the notes area itself.
-		const bars = Array.from(ws.querySelectorAll(".mod-root .workspace-leaf.mod-active .view-header, .mod-root .view-header, .workspace-leaf.mod-active .view-header"));
+		const bars = Array.from(ws.querySelectorAll<HTMLElement>(".mod-root .workspace-leaf.mod-active .view-header, .mod-root .view-header, .workspace-leaf.mod-active .view-header"));
 		for (const bar of bars) {
 			const r = bar.getBoundingClientRect();
-			if (r.height > 0 && r.bottom > 0 && r.right > 0 && r.left < w) return Math.round(Math.max(r.bottom, rootTop) + PHONE_GAP);
+			if (r.height <= 0 || r.right <= 0 || r.left >= w) continue;
+			// A scrolled note slides the bar up out of sight and back on a tap: the field goes where the bar
+			// ends when it is in place (its place in the layout), not after it, so it does not jump with it.
+			return Math.round(Math.max(r.bottom, layoutBottom(bar), rootTop) + PHONE_GAP);
 		}
 		return Math.round(rootTop + PHONE_GAP);
 	}
@@ -639,9 +642,21 @@ export class SearchPanel {
 		const list = this.el.querySelector<HTMLElement>(".gistwise-results");
 		if (!list) return;
 		if (!this.listFit) this.listFit = watchRows(list, () => this.fitList());
-		if (this.shown === "panel") fitRows(list);
-		else list.style.removeProperty("max-height");
+		if (this.shown !== "panel") {
+			list.style.removeProperty("max-height");
+			return;
+		}
+		const room = this.phoneRoom;
+		if (room) this.el.setCssProps({ "--gistwise-room": `${room.usual}px` });
+		if (fitRows(list) || !room || room.most <= room.usual) return;
+		// A low screen (a phone on its side): not even one result fits above Obsidian's bottom bar.
+		// The panel may then lie over that bar, down to the screen's edge, so one result at least is seen whole.
+		this.el.setCssProps({ "--gistwise-room": `${room.most}px` });
+		fitRows(list);
 	}
+
+	/** Phones: the room under the field, as usual (above the bottom bar) and at most (over it, to the screen's edge). */
+	private phoneRoom: { usual: number; most: number } | null = null;
 
 	private place(): void {
 		// The visible part of the window: on phones, without the on-screen keyboard.
@@ -655,12 +670,15 @@ export class SearchPanel {
 			const top = this.phoneTop();
 			const width = this.width();
 			// The panel ends 12 px above Obsidian's bottom bar; with the keyboard up, above the keyboard.
-			const bottom = this.keyboard() ? view.h - edge : this.phoneBottom(view.h) - edge;
+			const keyboard = this.keyboard();
+			const bottom = keyboard ? view.h - edge : this.phoneBottom(view.h) - edge;
+			const usual = Math.max(BAR_HEIGHT, bottom - top);
+			this.phoneRoom = { usual, most: keyboard ? usual : Math.max(usual, view.h - edge - top) };
 			this.el.setCssProps({
 				"--gistwise-left": `${edge}px`,
 				"--gistwise-top": `${top}px`,
 				"--gistwise-width": `${width}px`,
-				"--gistwise-room": `${Math.max(BAR_HEIGHT, bottom - top)}px`,
+				"--gistwise-room": `${usual}px`,
 			});
 			// Themes and other plugins put their own things under the field: where its row ends.
 			const body = activeDocument.body;
@@ -844,3 +862,10 @@ export class SearchPanel {
 
 /** The ring's curve, cubic-bezier(0.33, 1, 0.68, 1): where the arc stood after a share `x` of the time. */
 const easeOutish = bezier(0.33, 1, 0.68, 1);
+
+/** Where an element ends in the layout, without the shifts (transforms) it or its parents have now. */
+function layoutBottom(el: HTMLElement): number {
+	let y = el.offsetTop + el.offsetHeight;
+	for (let p = el.offsetParent; p && p.instanceOf(HTMLElement); p = p.offsetParent) y += p.offsetTop + p.clientTop - p.scrollTop;
+	return y;
+}
