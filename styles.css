@@ -10,25 +10,37 @@ body {
 	--gistwise-select: var(--interactive-accent);
 	--gistwise-select-text: var(--text-on-accent);
 	--gistwise-back: var(--text-error);
+	/* How the panel moves between its forms. A theme sets its own times and curves here; 0ms turns movement off. */
+	--gistwise-motion-in: 350ms;
+	--gistwise-motion-out: 250ms;
+	--gistwise-ease-in: cubic-bezier(0.33, 1, 0.68, 1);
+	--gistwise-ease-out: cubic-bezier(0.42, 0, 1, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+	body {
+		--gistwise-motion-in: 0ms;
+		--gistwise-motion-out: 0ms;
+	}
 }
 body.gistwise-stock-theme {
 	--gistwise-select: #2f8cff;
 	--gistwise-select-text: #fff;
 	/* Same red and green as the undo and redo arrows of Graph Color Legend. */
 	--gistwise-back: #FF0A2A;
-	--gistwise-forward: #14F08F;
 	--gistwise-select-glow: rgba(47, 140, 255, 0.55);
 	--gistwise-select-glow-soft: rgba(47, 140, 255, 0.45);
 	--gistwise-back-glow: rgba(255, 20, 40, 0.65);
-	--gistwise-forward-glow: rgba(20, 240, 143, 0.45);
 }
 
-/* Solid, as the theme's own floating windows; see-through with Obsidian's own theme. */
+/* Solid, as the theme's own floating windows (a theme whose page background is see-through still gives its
+   windows a surface); see-through with Obsidian's own theme on computers. On phones always solid: the panel
+   stands over the graph's buttons and the note. */
 .gistwise-panel,
 .gistwise-modal {
 	--gistwise-bg-opacity: 100%;
+	--gistwise-surface: var(--modal-background, var(--background-primary));
 }
-body.gistwise-stock-theme .gistwise-panel,
+body.gistwise-stock-theme .gistwise-panel:not(.is-phone),
 body.gistwise-stock-theme .gistwise-modal {
 	--gistwise-bg-opacity: 88%;
 }
@@ -58,20 +70,27 @@ body.gistwise-own-font .gistwise-side {
 	display: flex;
 	flex-direction: column;
 	color: var(--text-normal);
-	background-color: color-mix(in srgb, var(--background-primary) var(--gistwise-bg-opacity), transparent);
+	background-color: color-mix(in srgb, var(--gistwise-surface) var(--gistwise-bg-opacity), transparent);
 	border: 1px solid var(--background-modifier-border);
 	border-radius: var(--radius-m);
-	box-shadow: var(--shadow-s);
-	transition: width 180ms ease-out, left 180ms ease-out, box-shadow 120ms ease;
-}
-.gistwise-panel.is-active {
 	box-shadow: var(--shadow-l);
 }
-body.gistwise-stock-theme .gistwise-panel.is-active {
+/* Computers: the panel shows only while searching. Phones: folded into the magnifier. */
+.gistwise-panel.is-hidden,
+.gistwise-panel.is-collapsed {
+	display: none;
+}
+.gistwise-panel.is-active {
+	max-height: var(--gistwise-room, 80vh);
+}
+body.gistwise-stock-theme .gistwise-panel.is-active:not(.is-phone) {
 	--gistwise-bg-opacity: 96%;
 }
+/* While it moves between forms, the panel takes no taps (it may still show what it is leaving). */
+.gistwise-panel.is-closing {
+	pointer-events: none;
+}
 .gistwise-panel.is-moving {
-	transition: none;
 	box-shadow: var(--shadow-l);
 	opacity: 0.92;
 }
@@ -101,68 +120,110 @@ body.gistwise-stock-theme .gistwise-panel.is-active {
 	opacity: 0.8;
 }
 
-/* Resting: only the field. Active: the results open below it. */
+/* Resting: only the field. Active: the results open below it and take what is left of the room. */
 .gistwise-panel:not(.is-active) .gistwise-body {
 	display: none;
 }
 .gistwise-panel .gistwise-view {
+	flex: 0 1 auto;
 	display: flex;
 	flex-direction: column;
 	min-height: 0;
-	padding: 0 var(--size-4-2) var(--size-4-2);
+	padding: 2px var(--size-4-2) var(--size-4-2);
+}
+.gistwise-panel .gistwise-body {
+	flex: 0 1 auto;
 }
 .gistwise-panel .gistwise-results {
-	max-height: max(120px, calc(var(--gistwise-room, 80vh) - 150px));
+	flex: 0 1 auto;
+	min-height: 0;
 }
 
-/* Phones: no grip (the panel has one place), so the field gets its own top padding. */
+/* Phones: no grip (the panel has one place); the same padding all round. */
 .gistwise-panel.is-phone .gistwise-view {
-	padding-top: var(--size-4-2);
-}
-.gistwise-panel.is-phone {
-	transition: box-shadow 120ms ease;
+	padding: var(--size-4-2);
 }
 
-/* ── Folded: a small round button with a magnifier ───────────────────── */
-
-.gistwise-fab {
-	display: none;
-}
-.gistwise-panel.is-collapsed {
-	/* The round button carries the look itself, so it can pulse without its frame. */
+/* ── Phones: the field under the top bar (the second form) ──────────────
+   Just a rounded search field, as Obsidian draws its own on a phone, with no panel around it:
+   [magnifier · text · ×] | [to the side panel] | [fold], the two icons inside the field on the right,
+   each a cell the field's full height, a thin line before them. The theme draws the field. */
+.gistwise-panel.is-phone.is-field {
+	background: transparent;
 	border-color: transparent;
+	box-shadow: none;
+	-webkit-backdrop-filter: none;
+	backdrop-filter: none;
+}
+.gistwise-panel.is-phone.is-field .gistwise-view {
+	padding: 0;
+}
+.gistwise-panel.is-phone.is-field .gistwise-bar {
+	gap: 0;
+	height: var(--gistwise-field-h, var(--input-height));
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--input-radius, var(--radius-s));
+	background-color: var(--background-modifier-form-field);
+	overflow: hidden;
+}
+.gistwise-panel.is-phone.is-field .gistwise-bar > .gistwise-field {
+	align-self: stretch;
+	border: none;
+	border-radius: 0;
 	background: transparent;
 	box-shadow: none;
 }
-.gistwise-panel.is-collapsed > .gistwise-grip,
-.gistwise-panel.is-collapsed > .gistwise-view {
-	display: none;
+.gistwise-panel.is-phone.is-field .gistwise-bar > .gistwise-icon-button {
+	align-self: stretch;
+	width: var(--gistwise-field-h, var(--input-height));
+	height: auto;
+	border-radius: 0;
+	border-left: 1px solid var(--background-modifier-border);
 }
-.gistwise-panel.is-collapsed .gistwise-fab {
-	position: relative;
+/* Phones: the panel's own icons are as easy to hit as in the field: 44 × 44. */
+.gistwise-panel.is-phone.is-active .gistwise-bar > .gistwise-icon-button {
+	min-width: 44px;
+	min-height: 44px;
+}
+
+/* ── Phones: folded into a round button with a magnifier ─────────────── */
+
+.gistwise-fab {
+	position: fixed;
+	z-index: calc(var(--layer-status-bar) + 1);
+	left: var(--gistwise-fab-left, 50%);
+	top: var(--gistwise-fab-top, 70%);
 	display: flex;
 	align-items: center;
 	justify-content: center;
-	width: 28px;
-	height: 28px;
+	/* As big as Obsidian's own round buttons in the top bar (measured by the plugin). */
+	width: var(--gistwise-fab-size, 40px);
+	height: var(--gistwise-fab-size, 40px);
 	padding: 0;
 	/* The theme's icon button on a floating surface. */
 	border: 1px solid var(--background-modifier-border);
 	border-radius: 50%;
-	background-color: var(--background-primary);
+	background-color: var(--modal-background, var(--background-primary));
 	box-shadow: var(--shadow-s);
 	color: var(--icon-color);
 	cursor: pointer;
 	touch-action: none;
-	/* A long press lifts the magnifier: no text selection or system menu on phones. */
+	/* A long press lifts the magnifier: no text selection or system menu. */
 	user-select: none;
 	-webkit-user-select: none;
 	-webkit-touch-callout: none;
+	transition: transform 320ms cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 200ms ease;
+}
+.gistwise-fab.is-gone {
+	display: none;
+}
+/* A theme may keep the magnifier under the note; held on its place, it comes up. */
+.gistwise-fab.is-raised {
+	z-index: calc(var(--layer-modal) - 1);
 }
 /* Obsidian's own theme: the accent frame and a soft glow, like the legend's neon buttons. */
-body.gistwise-stock-theme .gistwise-panel.is-collapsed .gistwise-fab {
+body.gistwise-stock-theme .gistwise-fab {
 	border-color: hsla(var(--interactive-accent-hsl), 0.55);
-	background-color: color-mix(in srgb, var(--background-primary) 92%, transparent);
 	box-shadow: var(--shadow-s), 0 0 8px hsla(var(--interactive-accent-hsl), 0.3);
 	color: var(--interactive-accent);
 }
@@ -170,15 +231,6 @@ body.gistwise-stock-theme .gistwise-panel.is-collapsed .gistwise-fab {
 	display: inline-flex;
 }
 .gistwise-fab-icon svg {
-	width: 15px;
-	height: 15px;
-}
-/* On phones: as big as Obsidian's own round buttons in the top bar (measured by the plugin). */
-.gistwise-panel.is-phone.is-collapsed .gistwise-fab {
-	width: var(--gistwise-fab-size, 40px);
-	height: var(--gistwise-fab-size, 40px);
-}
-.gistwise-panel.is-phone .gistwise-fab-icon svg {
 	width: calc(var(--gistwise-fab-size, 40px) * 0.48);
 	height: calc(var(--gistwise-fab-size, 40px) * 0.48);
 }
@@ -186,16 +238,15 @@ body.gistwise-stock-theme .gistwise-panel.is-collapsed .gistwise-fab {
 /* ── Phones: holding and carrying the magnifier ────────────────────────
    UI/UX library: technique 80 (file-lift, "it is in my hand": grows at once when picked up)
    and technique 4 (lift-reorder: lifted with a bigger shadow, put down with a spring).
-   While the finger rests, a ring in the accent color fills around it, so it is clear that holding does something. */
+   While the finger rests, a ring in the accent color fills around it, so it is clear that holding does something:
+   nothing for the first 100 ms (a short tap does not light it), then it fills with the opening time and curve and
+   closes as the magnifier is picked up (450 ms). Let go, it stays at its angle and fades with the closing time. */
 @property --gistwise-hold {
 	syntax: "<angle>";
 	inherits: false;
 	initial-value: 0deg;
 }
-.gistwise-panel.is-phone .gistwise-fab {
-	transition: transform 320ms cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 200ms ease;
-}
-.gistwise-panel.is-phone .gistwise-fab::after {
+.gistwise-fab::after {
 	content: "";
 	position: absolute;
 	inset: -4px;
@@ -210,22 +261,33 @@ body.gistwise-stock-theme .gistwise-panel.is-collapsed .gistwise-fab {
 	from { --gistwise-hold: 0deg; }
 	to { --gistwise-hold: 360deg; }
 }
-.gistwise-panel.is-phone .gistwise-fab.is-holding::after {
-	opacity: 1;
-	animation: gistwise-hold 450ms linear forwards;
+@keyframes gistwise-ring-out {
+	from { opacity: 1; }
+	to { opacity: 0; }
 }
-.gistwise-panel.is-phone.is-collapsed .gistwise-fab.is-lifted {
+.gistwise-fab.is-holding::after {
+	opacity: 1;
+	animation: gistwise-hold var(--gistwise-motion-in) var(--gistwise-ease-in) 100ms both;
+}
+.gistwise-fab.is-ring-fading:not(.is-holding)::after {
+	--gistwise-hold: var(--gistwise-ring-at, 360deg);
+	animation: gistwise-ring-out var(--gistwise-motion-out) var(--gistwise-ease-out) both;
+}
+.gistwise-fab.is-lifted {
 	animation: none;
 	transform: scale(1.18);
 	transition: transform 100ms ease-out, box-shadow 100ms ease-out;
 	box-shadow: var(--shadow-l);
 }
-body.gistwise-stock-theme .gistwise-panel.is-phone.is-collapsed .gistwise-fab.is-lifted {
+.gistwise-fab.is-moving {
+	opacity: 0.92;
+}
+body.gistwise-stock-theme .gistwise-fab.is-lifted {
 	box-shadow: var(--shadow-l), 0 0 18px hsla(var(--interactive-accent-hsl), 0.6);
 }
 
 /* The pulse (UI/UX library, technique 63): a beat of 1200 ms, three times, then rest.
-   It starts at once under the pointer, after folding, and on the first start after install.
+   It starts after the panel has folded (not while it moves) and on the first start after install.
    Any theme: the beat is only a change of size; Obsidian's own theme adds the glow. */
 @keyframes gistwise-pulse {
 	0%, 100% { transform: scale(1); }
@@ -235,41 +297,25 @@ body.gistwise-stock-theme .gistwise-panel.is-phone.is-collapsed .gistwise-fab.is
 	0%, 100% { transform: scale(1); filter: brightness(1); }
 	40% { transform: scale(1.12); filter: brightness(1.25) drop-shadow(0 0 6px hsla(var(--interactive-accent-hsl), 0.55)); }
 }
-.gistwise-panel.is-collapsed .gistwise-fab:hover,
-.gistwise-panel.is-collapsed .gistwise-fab.is-pulsing {
+.gistwise-fab.is-pulsing {
 	animation: gistwise-pulse 1200ms ease-in-out 3;
 }
-body.gistwise-stock-theme .gistwise-panel.is-collapsed .gistwise-fab:hover,
-body.gistwise-stock-theme .gistwise-panel.is-collapsed .gistwise-fab.is-pulsing {
+body.gistwise-stock-theme .gistwise-fab.is-pulsing {
 	animation-name: gistwise-pulse-glow;
 }
-/* Under the pointer, as the theme's icon buttons: the hover shade over the solid surface. */
-.gistwise-panel.is-collapsed .gistwise-fab:hover {
-	color: var(--icon-color-hover);
-	background-image: linear-gradient(var(--background-modifier-hover), var(--background-modifier-hover));
-}
-body.gistwise-stock-theme .gistwise-panel.is-collapsed .gistwise-fab:hover {
-	color: var(--interactive-accent);
-	background-image: none;
-}
-body.gistwise-stock-theme .gistwise-fab:hover {
-	filter: brightness(1.15);
-}
 @media (prefers-reduced-motion: reduce) {
-	.gistwise-panel,
-	.gistwise-panel.is-phone .gistwise-fab {
+	.gistwise-fab {
 		transition: none;
 	}
-	.gistwise-panel.is-phone .gistwise-fab.is-holding::after {
+	.gistwise-fab.is-holding::after {
 		animation: none;
 		--gistwise-hold: 360deg;
 	}
-	.gistwise-panel.is-phone.is-collapsed .gistwise-fab.is-lifted {
+	.gistwise-fab.is-lifted {
 		transform: none;
 		transition: none;
 	}
-	.gistwise-panel.is-collapsed .gistwise-fab:hover,
-	.gistwise-panel.is-collapsed .gistwise-fab.is-pulsing {
+	.gistwise-fab.is-pulsing {
 		animation: none;
 	}
 }
@@ -302,6 +348,9 @@ body.gistwise-stock-theme .gistwise-fab:hover {
 	flex-direction: column;
 	min-height: 0;
 }
+.gistwise-modal .gistwise-bar {
+	padding-top: var(--size-4-2);
+}
 .gistwise-modal .gistwise-results {
 	max-height: 55vh;
 }
@@ -316,7 +365,6 @@ body.gistwise-stock-theme .gistwise-fab:hover {
 	display: flex;
 	align-items: center;
 	gap: var(--size-4-1);
-	padding-top: var(--size-4-2);
 }
 .gistwise-field {
 	flex: 1 1 auto;
@@ -330,9 +378,7 @@ body.gistwise-stock-theme .gistwise-fab:hover {
 	background-color: var(--background-modifier-form-field);
 	transition: border-color 120ms ease;
 }
-.gistwise-field:focus-within {
-	border-color: var(--background-modifier-border-focus);
-}
+/* No focus frame of its own: a theme draws its fields as it likes. Obsidian's own theme: the accent. */
 body.gistwise-stock-theme .gistwise-field:focus-within {
 	border-color: var(--interactive-accent);
 }
@@ -378,11 +424,13 @@ body.gistwise-stock-theme .gistwise-field:focus-within {
 	min-height: 0;
 	padding-top: var(--size-4-2);
 }
+/* The gap between the views and "By meaning" is the row's own, so when the button moves to a second line
+   it starts right under "Notes". */
 .gistwise-tools {
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
-	gap: var(--size-2-2);
+	gap: var(--size-2-2) var(--size-4-3);
 }
 /* The icons stay together: in a narrow side panel they move under the switch as one group. */
 .gistwise-tool-icons {
@@ -423,25 +471,21 @@ body.gistwise-stock-theme .gistwise-field:focus-within {
 	color: var(--text-normal);
 	background-color: var(--background-modifier-hover);
 }
+/* The chosen view: as the theme marks a chosen line of its lists. Obsidian's own theme: filled with the accent. */
 .gistwise-view-button.gistwise-view-button.is-active,
 .gistwise-view-button.gistwise-view-button.is-active:hover {
+	background-color: var(--background-modifier-active-hover);
+	color: var(--text-normal);
+}
+body.gistwise-stock-theme .gistwise-view-button.gistwise-view-button.is-active,
+body.gistwise-stock-theme .gistwise-view-button.gistwise-view-button.is-active:hover {
 	border-color: var(--interactive-accent);
 	background-color: var(--interactive-accent);
 	color: var(--text-on-accent);
 }
 
-/* Back and forward through earlier searches. Any theme: plain icon buttons, like the back and forward
-   arrows of a note. Obsidian's own theme: the legend's neon red and green, with their glow. */
-body.gistwise-stock-theme .gistwise-back:not(.is-disabled),
-body.gistwise-stock-theme .gistwise-back:not(.is-disabled):hover {
-	color: var(--gistwise-back);
-	filter: drop-shadow(0 0 3px var(--gistwise-back-glow));
-}
-body.gistwise-stock-theme .gistwise-forward:not(.is-disabled),
-body.gistwise-stock-theme .gistwise-forward:not(.is-disabled):hover {
-	color: var(--gistwise-forward);
-	filter: drop-shadow(0 0 3px var(--gistwise-forward-glow));
-}
+/* Back and forward through earlier searches: plain icon buttons, like the back and forward arrows of a note,
+   in every theme (red reads as "delete"). The one that has nowhere to go is dimmed. */
 .gistwise-icon-button.is-disabled {
 	opacity: 0.35;
 	cursor: default;
@@ -532,14 +576,13 @@ body.gistwise-stock-theme .gistwise-flash-undo.gistwise-flash-undo:hover {
 	border-radius: var(--radius-s);
 	cursor: var(--cursor);
 }
-/* The chosen result: as the theme draws the chosen line of Obsidian's own lists (quick switcher, commands).
-   Obsidian's own theme: the legend's bright blue bar. */
+/* The chosen result: only the class is-selected and the background Obsidian gives the chosen line of its own
+   lists (quick switcher, commands); no line or color of its own, so a theme draws it its own way. */
 .gistwise-item.is-selected {
 	background-color: var(--background-modifier-hover);
 }
 body.gistwise-stock-theme .gistwise-item.is-selected {
 	background-color: var(--background-modifier-active-hover);
-	box-shadow: inset 3px 0 0 var(--gistwise-select);
 }
 .gistwise-item.is-selected .gistwise-title,
 .gistwise-recent.is-selected .gistwise-recent-text {
@@ -567,15 +610,32 @@ body.gistwise-stock-theme .gistwise-item.is-selected {
 	white-space: nowrap;
 }
 
+/* One line, whatever the width: the name ends with "…", the match stays on the right. Rows keep one height. */
 .gistwise-head {
 	display: flex;
-	flex-wrap: wrap;
+	flex-wrap: nowrap;
 	align-items: baseline;
 	gap: var(--size-4-2);
+	min-width: 0;
+}
+.gistwise-head > * {
+	flex: 0 0 auto;
+	white-space: nowrap;
+}
+.gistwise-head > .gistwise-title,
+.gistwise-head > .gistwise-heading,
+.gistwise-head > .gistwise-path {
+	flex: 0 1 auto;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
 }
 .gistwise-title {
 	font-weight: var(--font-semibold);
 	color: var(--text-normal);
+}
+.gistwise-head > .gistwise-title {
+	flex-shrink: 0.5;
 }
 .gistwise-heading {
 	color: var(--text-normal);
@@ -583,6 +643,9 @@ body.gistwise-stock-theme .gistwise-item.is-selected {
 .gistwise-path {
 	color: var(--text-muted);
 	font-size: var(--font-ui-smaller);
+}
+.gistwise-head > .gistwise-path {
+	flex-shrink: 2;
 }
 .gistwise-snippet {
 	color: var(--text-normal);
@@ -600,8 +663,8 @@ body.gistwise-stock-theme .gistwise-item.is-selected {
 	pointer-events: none;
 }
 .gistwise-snippet mark {
-	background-color: var(--gistwise-mark-bg, var(--highlight-background, var(--text-highlight-bg)));
-	color: var(--gistwise-mark-text, var(--text-normal));
+	background-color: var(--gistwise-mark-bg, var(--gistwise-theme-mark-bg, var(--text-highlight-bg)));
+	color: var(--gistwise-mark-text, var(--gistwise-theme-mark-text, var(--text-normal)));
 	font-weight: var(--font-semibold);
 	border-radius: var(--radius-s);
 	padding: 0 2px;
@@ -639,8 +702,8 @@ body.gistwise-stock-theme .gistwise-snippet mark {
    highlight, and the match the arrows stand on framed as Obsidian frames the current match of its own search.
    Doubled class: the reader's own style for <mark> must not win. */
 .gistwise-hl.gistwise-hl {
-	background-color: var(--gistwise-mark-bg, var(--highlight-background, var(--text-highlight-bg)));
-	color: var(--gistwise-mark-text, inherit);
+	background-color: var(--gistwise-mark-bg, var(--gistwise-theme-mark-bg, var(--text-highlight-bg)));
+	color: var(--gistwise-mark-text, var(--gistwise-theme-mark-text, inherit));
 	border-radius: 2px;
 }
 .gistwise-hl.gistwise-hl.is-current {
@@ -657,11 +720,24 @@ body.gistwise-stock-theme .gistwise-hl.gistwise-hl.is-current {
 	box-shadow: 0 0 0 1.5px var(--gistwise-select), 0 0 8px var(--gistwise-select-glow);
 }
 
-/* The bar in the top right corner of the note: count, arrows, cross. */
+/* The bar over the note: count, arrows, cross. It stands in a row of its own above the text, as Obsidian's own
+   find bar does, not over the text: while it is there, the tab's content gets room above (the bar's own height,
+   measured), the text moves down with the opening time and back up with the closing time. */
+.view-content.gistwise-has-bar {
+	padding-top: calc(var(--size-4-2) * 2 + var(--gistwise-hl-bar-h, 30px));
+	transition: padding-top var(--gistwise-motion-in) var(--gistwise-ease-in);
+}
+.view-content.gistwise-bar-gone {
+	transition: padding-top var(--gistwise-motion-out) var(--gistwise-ease-out);
+}
 .gistwise-hl-bar {
 	position: absolute;
 	top: var(--size-4-2);
 	right: var(--size-4-4);
+	/* A narrow half of the window: the bar never runs past the left edge; the count gets an ellipsis instead. */
+	max-width: calc(100% - var(--size-4-4) * 2);
+	min-width: 0;
+	transition: opacity var(--gistwise-motion-in) var(--gistwise-ease-in);
 	z-index: 2;
 	display: flex;
 	align-items: center;
@@ -682,6 +758,11 @@ body.gistwise-stock-theme .gistwise-hl-bar {
 .gistwise-has-bar {
 	position: relative;
 }
+@starting-style {
+	.gistwise-hl-bar {
+		opacity: 0;
+	}
+}
 .gistwise-hl-bar-icon {
 	display: inline-flex;
 	color: var(--icon-color);
@@ -694,19 +775,16 @@ body.gistwise-stock-theme .gistwise-hl-bar-icon {
 	height: 0.95em;
 }
 .gistwise-hl-count {
+	flex: 0 1 auto;
+	min-width: 0;
 	margin: 0 var(--size-2-2);
 	font-variant-numeric: tabular-nums;
 	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
 }
-body.gistwise-stock-theme .gistwise-hl-bar .gistwise-back:not(.is-disabled),
-body.gistwise-stock-theme .gistwise-hl-bar .gistwise-back:not(.is-disabled):hover {
-	color: var(--gistwise-back);
-	filter: drop-shadow(0 0 3px var(--gistwise-back-glow));
-}
-body.gistwise-stock-theme .gistwise-hl-bar .gistwise-forward:not(.is-disabled),
-body.gistwise-stock-theme .gistwise-hl-bar .gistwise-forward:not(.is-disabled):hover {
-	color: var(--gistwise-forward);
-	filter: drop-shadow(0 0 3px var(--gistwise-forward-glow));
+.gistwise-hl-bar > :not(.gistwise-hl-count) {
+	flex: 0 0 auto;
 }
 .gistwise-hl-bar .gistwise-icon-button.is-disabled {
 	opacity: 0.35;
@@ -811,13 +889,17 @@ body.gistwise-stock-theme .gistwise-view.has-profile .gistwise-profile.gistwise-
 	gap: var(--size-4-2);
 	min-height: 0;
 }
-/* The list takes up to half the height; the preview takes the rest. */
+/* The list takes up to half the height; the preview takes the rest. The list ends on a whole row (set by the plugin). */
 .gistwise-side .gistwise-view {
 	flex: 0 1 auto;
 	max-height: 50%;
 	min-height: 0;
 	display: flex;
 	flex-direction: column;
+}
+/* Phones: the list takes all the room but the preview's head and one line of text (measured by the plugin). */
+.is-phone .gistwise-side .gistwise-view {
+	max-height: calc(100% - var(--gistwise-preview-min, 72px) - var(--size-4-2));
 }
 .gistwise-side .gistwise-body {
 	flex: 1 1 auto;
@@ -840,6 +922,9 @@ body.gistwise-stock-theme .gistwise-view.has-profile .gistwise-profile.gistwise-
 	flex-direction: column;
 	border-top: 1px solid var(--background-modifier-border);
 	padding-top: var(--size-4-2);
+}
+.is-phone .gistwise-preview {
+	min-height: var(--gistwise-preview-min, 72px);
 }
 .gistwise-preview-head {
 	display: flex;
@@ -1113,7 +1198,6 @@ body.gistwise-stock-theme .gistwise-part-group.is-neg {
 	align-items: center;
 	gap: var(--size-2-2);
 	height: auto;
-	margin-left: var(--size-4-2);
 	padding: var(--size-2-2) var(--size-4-3);
 	border: 1px solid var(--background-modifier-border);
 	border-radius: var(--radius-s);
@@ -1130,6 +1214,11 @@ body.gistwise-stock-theme .gistwise-part-group.is-neg {
 }
 .gistwise-meaning-button.gistwise-meaning-button.is-active,
 .gistwise-meaning-button.gistwise-meaning-button.is-active:hover {
+	background-color: var(--background-modifier-active-hover);
+	color: var(--text-normal);
+}
+body.gistwise-stock-theme .gistwise-meaning-button.gistwise-meaning-button.is-active,
+body.gistwise-stock-theme .gistwise-meaning-button.gistwise-meaning-button.is-active:hover {
 	border-color: var(--interactive-accent);
 	background-color: var(--interactive-accent);
 	color: var(--text-on-accent);
@@ -1185,4 +1274,32 @@ body.gistwise-stock-theme .gistwise-part-group.is-neg {
 .gistwise-meaning-modal .gistwise-meaning-private {
 	color: var(--text-muted);
 	font-size: var(--font-ui-small);
+}
+
+/* Settings: a row that deletes (the search history, the model) has its name in the theme's error color. */
+.setting-item.gistwise-danger-row .setting-item-name,
+.setting-item:has(.gistwise-danger) .setting-item-name {
+	color: var(--text-error);
+}
+
+/* The panel moves between forms (src/ui/motion.ts): the layer with its outer shadow while it does. */
+.gistwise-shade {
+	position: fixed;
+	left: var(--gistwise-shade-left);
+	top: var(--gistwise-shade-top);
+	width: var(--gistwise-shade-width);
+	height: var(--gistwise-shade-height);
+	border-radius: var(--gistwise-shade-radius);
+	box-shadow: var(--gistwise-shade-shadow);
+	z-index: var(--gistwise-shade-z);
+	pointer-events: none;
+}
+/* Phones: a hidden search field, measured for the height of the field (src/ui/search-panel.ts). */
+.gistwise-probe-field {
+	position: absolute;
+	left: 0;
+	top: 0;
+	width: 200px;
+	visibility: hidden;
+	pointer-events: none;
 }

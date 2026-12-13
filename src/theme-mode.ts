@@ -82,12 +82,18 @@ export interface ThemeLook {
 	text: string;
 }
 
-/** Highlighted text (==text== in a note), as the theme draws it. */
-export function markLook(bg: string, text: string): ThemeLook {
+/** A found word in Obsidian's own search results, as the theme draws it: the color of what was found. */
+export function searchMatchLook(bg: string, text: string): ThemeLook {
 	return {
 		draw: (box) => {
-			const mark = box.createDiv({ cls: "markdown-rendered" }).createEl("mark", { text: "x" });
-			return { bg: mark, text: mark };
+			const match = box
+				.createDiv({ cls: "search-result-container" })
+				.createDiv({ cls: "search-results-children" })
+				.createDiv({ cls: "search-result" })
+				.createDiv({ cls: "search-result-file-matches" })
+				.createDiv({ cls: "search-result-file-match" })
+				.createSpan({ cls: "search-result-file-matched-text", text: "x" });
+			return { bg: match, text: match };
 		},
 		bg,
 		text,

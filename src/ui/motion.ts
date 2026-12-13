@@ -1,0 +1,211 @@
+/**
+ * Moves between the forms of the search panel (button, field, panel, panel with results) with one
+ * time and one curve, as the theme's own sheets: opening 350 ms on a fast-start curve, closing 250 ms ease-in.
+ * Themes set the times and curves with --gistwise-motion-in / --gistwise-motion-out and
+ * --gistwise-ease-in / --gistwise-ease-out; 0ms (or the system's "reduce motion") turns movement off.
+ *
+ * Nothing is resized frame by frame: the panel stands at its final size at once and only what is seen of it
+ * changes (a clip), its outer shadow goes on its own layer, and the button and the field only fade and shift.
+ * While a move runs, the panel has the class is-opening or is-closing, so a theme can follow it.
+ */
+
+export interface Times {
+	inMs: number;
+	outMs: number;
+	inEase: string;
+	outEase: string;
+}
+
+const IN_MS = 350;
+const OUT_MS = 250;
+const IN_EASE = "cubic-bezier(0.33, 1, 0.68, 1)";
+const OUT_EASE = "cubic-bezier(0.42, 0, 1, 1)";
+
+function ms(v: string, d: number): number {
+	const x = parseFloat(v);
+	if (!v.trim() || isNaN(x)) return d;
+	return v.trim().endsWith("ms") ? x : v.trim().endsWith("s") ? x * 1000 : x;
+}
+
+/** The times of the theme (or the plugin's own), and none when the system asks for less motion. */
+export function times(el: HTMLElement): Times {
+	const cs = el.win.getComputedStyle(el);
+	const reduce = el.win.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
+	return {
+		inMs: reduce ? 0 : ms(cs.getPropertyValue("--gistwise-motion-in"), IN_MS),
+		outMs: reduce ? 0 : ms(cs.getPropertyValue("--gistwise-motion-out"), OUT_MS),
+		inEase: cs.getPropertyValue("--gistwise-ease-in").trim() || IN_EASE,
+		outEase: cs.getPropertyValue("--gistwise-ease-out").trim() || OUT_EASE,
+	};
+}
+
+/** The parts of a box shadow, split at the commas between them. */
+function shadowParts(bs: string): string[] {
+	if (!bs || bs === "none") return [];
+	const parts: string[] = [];
+	let depth = 0;
+	let cur = "";
+	for (const ch of bs) {
+		if (ch === "(") depth++;
+		else if (ch === ")") depth--;
+		if (ch === "," && depth === 0) {
+			parts.push(cur.trim());
+			cur = "";
+		} else cur += ch;
+	}
+	parts.push(cur.trim());
+	return parts.filter(Boolean);
+}
+
+/**
+ * One move of the panel at a time. A new one stops the old where it is.
+ */
+export class Mover {
+	private anims: Animation[] = [];
+	private after: (() => void)[] = [];
+	private token = 0;
+
+	get running(): boolean {
+		return this.anims.length > 0;
+	}
+
+	/** Stops what runs and puts every temporary change back. */
+	stop(): void {
+		this.token++;
+		const anims = this.anims;
+		const after = this.after;
+		this.anims = [];
+		this.after = [];
+		for (const a of anims) {
+			try {
+				a.cancel();
+			} catch {
+				// Already gone with its element.
+			}
+		}
+		for (const f of after) f();
+	}
+
+	/** Something to put back when the move ends or is stopped (call right after starting it). */
+	cleanup(f: () => void): void {
+		if (this.anims.length === 0) f();
+		else this.after.push(f);
+	}
+
+	/** Runs the animations; `done` follows once all have finished (not if they were stopped). */
+	private run(list: (Animation | null)[], done?: () => void): void {
+		const mine = this.token;
+		const real = list.filter((a): a is Animation => a !== null);
+		this.anims.push(...real);
+		if (real.length === 0) {
+			const after = this.after;
+			this.after = [];
+			for (const f of after) f();
+			done?.();
+			return;
+		}
+		void Promise.all(real.map((a) => a.finished))
+			.then(() => {
+				if (mine !== this.token) return;
+				this.anims = [];
+				const after = this.after;
+				this.after = [];
+				for (const f of after) f();
+				done?.();
+			})
+			.catch(() => {
+				// Cancelled: stop() has put things back.
+			});
+	}
+
+	/** A class for the time of the move. */
+	private mark(el: HTMLElement, cls: string): void {
+		el.addClass(cls);
+		this.after.push(() => el.removeClass(cls));
+	}
+
+	/**
+	 * What is seen of `el` grows (open) or shrinks (close) between `from` and its whole box, top edge fixed.
+	 * `from` is the height in pixels seen at the small end, `width` (optional) the width seen there, centered.
+	 * For closing, `el` must still show what it showed; `done` changes it after.
+	 */
+	clip(el: HTMLElement, open: boolean, from: { h: number; w?: number }, t: Times, done?: () => void, fade = false): void {
+		this.stop();
+		const d = open ? t.inMs : t.outMs;
+		const ease = open ? t.inEase : t.outEase;
+		const r = el.getBoundingClientRect();
+		if (d <= 0 || r.height <= 0) {
+			done?.();
+			return;
+		}
+		const cs = el.win.getComputedStyle(el);
+		const R = cs.borderTopLeftRadius || "0px";
+		const dy = Math.max(0, r.height - from.h);
+		const dx = from.w !== undefined ? Math.max(0, (r.width - from.w) / 2) : 0;
+		if (dy < 1 && dx < 1 && !fade) {
+			done?.();
+			return;
+		}
+		this.mark(el, open ? "is-opening" : "is-closing");
+		const small = `inset(0px ${dx}px ${dy}px ${dx}px round ${R})`;
+		const big = `inset(0px 0px 0px 0px round ${R})`;
+		const frames = open ? [{ clipPath: small }, { clipPath: big }] : [{ clipPath: big }, { clipPath: small }];
+		const opt: KeyframeAnimationOptions = { duration: d, easing: ease, fill: "both" };
+		const list: (Animation | null)[] = [el.animate(frames, opt)];
+		if (fade) list.push(el.animate(open ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 1 }, { opacity: 0 }], opt));
+		// The outer shadow on a layer of its own: the clip would cut it off. Its top and sides stay, as the panel's edge does.
+		const parts = shadowParts(cs.boxShadow);
+		const shadow = parts.filter((p) => !/\binset\b/.test(p)).join(", ");
+		const inner = parts.filter((p) => /\binset\b/.test(p)).join(", ") || "none";
+		if (shadow) {
+			const shade = el.doc.createElement("div");
+			shade.className = "gistwise-shade";
+			const reach = 64;
+			shade.setCssProps({
+				"--gistwise-shade-left": `${r.left}px`,
+				"--gistwise-shade-top": `${r.top}px`,
+				"--gistwise-shade-width": `${r.width}px`,
+				"--gistwise-shade-height": `${r.height}px`,
+				"--gistwise-shade-radius": cs.borderRadius,
+				"--gistwise-shade-shadow": shadow,
+				"--gistwise-shade-z": cs.zIndex,
+			});
+			el.before(shade);
+			const prev = el.style.getPropertyValue("box-shadow");
+			const prevPrio = el.style.getPropertyPriority("box-shadow");
+			el.style.setProperty("box-shadow", inner, "important");
+			this.after.push(() => {
+				shade.remove();
+				if (prev) el.style.setProperty("box-shadow", prev, prevPrio);
+				else el.style.removeProperty("box-shadow");
+			});
+			const sSmall = `inset(${-reach}px ${dx - reach}px ${dy}px ${dx - reach}px)`;
+			const sBig = `inset(${-reach}px ${-reach}px ${-reach}px ${-reach}px)`;
+			list.push(shade.animate(open ? [{ clipPath: sSmall }, { clipPath: sBig }] : [{ clipPath: sBig }, { clipPath: sSmall }], opt));
+			if (fade) list.push(shade.animate(open ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 1 }, { opacity: 0 }], opt));
+		}
+		this.run(list, done);
+	}
+
+	/**
+	 * A small part appears or goes: it fades and moves by `dy` pixels (and scales to `scale` on the far end).
+	 * Opening: from the far end to its place. Closing: from its place to the far end, then `done`.
+	 */
+	fade(els: { el: HTMLElement; open: boolean; dy?: number; scale?: number }[], t: Times, open: boolean, done?: () => void): void {
+		this.stop();
+		const d = open ? t.inMs : t.outMs;
+		const ease = open ? t.inEase : t.outEase;
+		if (d <= 0) {
+			done?.();
+			return;
+		}
+		const list: Animation[] = [];
+		for (const x of els) {
+			const far = { opacity: 0, transform: `translateY(${x.dy ?? 0}px) scale(${x.scale ?? 1})` };
+			const near = { opacity: 1, transform: "translateY(0px) scale(1)" };
+			this.mark(x.el, x.open ? "is-opening" : "is-closing");
+			list.push(x.el.animate(x.open ? [far, near] : [near, far], { duration: d, easing: ease, fill: "both" }));
+		}
+		this.run(list, done);
+	}
+}

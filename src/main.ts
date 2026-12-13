@@ -1,5 +1,5 @@
 import { CachedMetadata, getAllTags, Notice, parseFrontMatterAliases, Plugin, TAbstractFile, TFile } from "obsidian";
-import { markLook, trackOwnFont, trackStockTheme, trackThemeLooks } from "./theme-mode";
+import { searchMatchLook, trackOwnFont, trackStockTheme, trackThemeLooks } from "./theme-mode";
 import { AgentLink } from "./agent";
 import { Engine, NoteInput } from "./engine/engine";
 import { MeaningLink } from "./meaning/link";
@@ -53,7 +53,9 @@ export default class GistWisePlugin extends Plugin {
 	async onload(): Promise<void> {
 		await this.loadSettings();
 		trackStockTheme(this, "gistwise-stock-theme");
-		trackThemeLooks(this, "gistwise-probe", [markLook("--gistwise-mark-bg", "--gistwise-mark-text")]);
+		// Found words take the color of found words in Obsidian's own search, kept under a name of their own,
+		// so a theme can still set --gistwise-mark-bg and --gistwise-mark-text.
+		trackThemeLooks(this, "gistwise-probe", [searchMatchLook("--gistwise-theme-mark-bg", "--gistwise-theme-mark-text")]);
 		this.updateFont = trackOwnFont(this, "gistwise-own-font", "--gistwise-font-size", () =>
 			this.settings.themeFont ? null : this.settings.fontSize,
 		);
