@@ -11,6 +11,7 @@ const KEY_PLACE = "gistwise-place";
 const KEY_PLACE_PHONE = "gistwise-place-phone";
 const KEY_COLLAPSED = "gistwise-collapsed";
 const KEY_SEEN = "gistwise-seen";
+const KEY_KEYBOARD = "gistwise-keyboard";
 /** On phones: the hint that the magnifier can be held and moved was shown once. */
 const KEY_DRAG_HINT = "gistwise-drag-hint";
 
@@ -42,6 +43,10 @@ const NAV_RETRIES = 10;
 const SLIDE = 10;
 /** Phones: a hidden on-screen keyboard can still leave a few pixels of difference. */
 const KEYBOARD_MIN = 80;
+/** Phones: the keyboard's share of the screen before its first height is known. */
+const KEYBOARD_GUESS = 0.38;
+/** Phones: how long a keyboard that was asked for is waited for. */
+const KEYBOARD_WAIT_MS = 900;
 
 /** The four forms on phones: 1 the button, 2 the field, 3 the panel (with results, 4, it only grows). */
 type Form = "button" | "field" | "panel" | "hidden";
@@ -92,6 +97,7 @@ export class SearchPanel {
 		const host = plugin.app.workspace.containerEl;
 		this.anchor = readAnchor(this.load(this.placeKey));
 		this.collapsed = this.phone && this.load(KEY_COLLAPSED) === true;
+		this.kbHeights = readKeyboard(this.load(KEY_KEYBOARD));
 
 		this.el = host.createDiv({ cls: this.phone ? "gistwise-panel is-phone" : "gistwise-panel" });
 		if (!this.phone) {
@@ -119,7 +125,13 @@ export class SearchPanel {
 				b.addEventListener("click", () => this.collapse());
 			},
 		});
-		this.view.input.addEventListener("focus", () => this.activate());
+		this.view.input.addEventListener("focus", () => {
+			// Phones: the keyboard is on its way. Its height comes a third of a second later, while the panel
+			// is still opening; the panel is sized for the keyboard from the start (its height last time), so it does not jump.
+			if (this.phone && this.realKeyboardHeight() === 0) this.expectKeyboard(true);
+			this.activate();
+		});
+		this.view.input.addEventListener("blur", () => this.expectKeyboard(false));
 		// A click anywhere on the panel that is not a button puts the cursor in the field.
 		this.el.addEventListener("mousedown", (e) => {
 			const target = e.target;
@@ -269,6 +281,7 @@ export class SearchPanel {
 	destroy(): void {
 		if (this.navTimer !== null) window.clearTimeout(this.navTimer);
 		if (this.ringTimer !== null) window.clearTimeout(this.ringTimer);
+		if (this.kbTimer !== null) window.clearTimeout(this.kbTimer);
 		this.mover.stop();
 		this.resizeObs?.disconnect();
 		this.listFit?.disconnect();
@@ -417,6 +430,8 @@ export class SearchPanel {
 		this.mover.cleanup(() => {
 			this.el.style.removeProperty("height");
 			this.el.style.removeProperty("max-height");
+			// The room may have changed meanwhile (the keyboard came): the list is fitted to it now.
+			this.fitList();
 		});
 	}
 
@@ -596,9 +611,44 @@ export class SearchPanel {
 
 	/** The keyboard's height as Obsidian gives it (--keyboard-height), 0 when there is none. */
 	private keyboardHeight(): number {
+		const kh = this.realKeyboardHeight();
+		const key = window.innerWidth > window.innerHeight ? "wide" : "tall";
+		if (kh > 0) {
+			this.expectKeyboard(false);
+			if (Math.abs((this.kbHeights[key] ?? 0) - kh) >= 1) {
+				this.kbHeights[key] = kh;
+				this.save(KEY_KEYBOARD, this.kbHeights);
+			}
+			return kh;
+		}
+		// On its way: as tall as it was last time in this position of the phone, or a usual share of the screen.
+		return this.kbExpected ? (this.kbHeights[key] ?? Math.round(window.innerHeight * KEYBOARD_GUESS)) : 0;
+	}
+
+	private realKeyboardHeight(): number {
 		const body = activeDocument.body;
 		const kh = parseFloat(body.win.getComputedStyle(body).getPropertyValue("--keyboard-height"));
 		return isFinite(kh) && kh > KEYBOARD_MIN ? kh : 0;
+	}
+
+	/** The keyboard's height last seen, upright and on its side; kept on this device. */
+	private kbHeights: Partial<Record<"tall" | "wide", number>> = {};
+	private kbExpected = false;
+	private kbTimer: number | null = null;
+
+	/** A keyboard is (or is no longer) on its way. One that does not come (a keyboard plugged in) is not waited for long. */
+	private expectKeyboard(on: boolean): void {
+		if (this.kbTimer !== null) window.clearTimeout(this.kbTimer);
+		this.kbTimer = null;
+		if (this.kbExpected === on) return;
+		this.kbExpected = on;
+		if (!on) return;
+		this.kbTimer = window.setTimeout(() => {
+			this.kbTimer = null;
+			if (!this.kbExpected) return;
+			this.kbExpected = false;
+			this.place();
+		}, KEYBOARD_WAIT_MS);
 	}
 
 	/**
@@ -681,6 +731,8 @@ export class SearchPanel {
 			list.style.removeProperty("max-height");
 			return;
 		}
+		// The panel holds its old height while it shrinks: fitted once that is over (see onResize).
+		if (this.el.style.getPropertyValue("max-height")) return;
 		const room = this.phoneRoom;
 		if (room) this.el.setCssProps({ "--gistwise-room": `${room.usual}px` });
 		if (fitRows(list) || !room || room.most <= room.usual) return;
@@ -905,4 +957,15 @@ function layoutBottom(el: HTMLElement): number {
 	let y = el.offsetTop + el.offsetHeight;
 	for (let p = el.offsetParent; p && p.instanceOf(HTMLElement); p = p.offsetParent) y += p.offsetTop + p.clientTop - p.scrollTop;
 	return y;
+}
+
+/** Keyboard heights kept from an earlier session; anything odd is dropped. */
+function readKeyboard(v: unknown): Partial<Record<"tall" | "wide", number>> {
+	const out: Partial<Record<"tall" | "wide", number>> = {};
+	if (!v || typeof v !== "object") return out;
+	for (const k of ["tall", "wide"] as const) {
+		const n = (v as Record<string, unknown>)[k];
+		if (typeof n === "number" && isFinite(n) && n > KEYBOARD_MIN && n < 4000) out[k] = n;
+	}
+	return out;
 }
