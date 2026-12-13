@@ -554,13 +554,17 @@ export class SearchPanel {
 	/** Phones: the bottom of the top bar of the view in front (title, menu), or of the notes area's top. */
 	private phoneTop(): number {
 		const ws = this.plugin.app.workspace.containerEl;
-		const bars = Array.from(ws.querySelectorAll(".workspace-leaf.mod-active .view-header, .mod-root .view-header"));
+		const root = ws.querySelector(".mod-root") ?? ws;
+		const rootTop = root.getBoundingClientRect().top;
+		const w = window.innerWidth;
+		// The top bar of the note in front: the one in the notes area first, a closed drawer's bars aside
+		// (they lie off the screen to the side), and never above the top of the notes area itself.
+		const bars = Array.from(ws.querySelectorAll(".mod-root .workspace-leaf.mod-active .view-header, .mod-root .view-header, .workspace-leaf.mod-active .view-header"));
 		for (const bar of bars) {
 			const r = bar.getBoundingClientRect();
-			if (r.height > 0 && r.bottom > 0) return Math.round(r.bottom + PHONE_GAP);
+			if (r.height > 0 && r.bottom > 0 && r.right > 0 && r.left < w) return Math.round(Math.max(r.bottom, rootTop) + PHONE_GAP);
 		}
-		const root = ws.querySelector(".mod-root") ?? ws;
-		return Math.round(root.getBoundingClientRect().top + PHONE_GAP);
+		return Math.round(rootTop + PHONE_GAP);
 	}
 
 	/** Phones: the on-screen keyboard is up. */

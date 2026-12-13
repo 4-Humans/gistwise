@@ -68,15 +68,13 @@ export const DEFAULT_SETTINGS: GistWiseSettings = {
 const capitalize = (x: string): string => x.charAt(0).toUpperCase() + x.slice(1);
 
 /**
- * The description of a row that deletes something (history, the model): the row is marked as a warning,
- * in the error color, as Obsidian marks its own deleting buttons, and themes can find it by the class.
- * Declarative action rows take no class, so the mark is set from inside the description once it is in place.
+ * A row that deletes something (the search history, the model): a button in the theme's warning look,
+ * as Obsidian draws its own deleting buttons, so every theme shows it as dangerous in its own way.
+ * The row also has the class gistwise-danger-row, for themes that mark the whole row.
  */
-function dangerDesc(text: string): DocumentFragment {
-	const frag = createFragment();
-	const span = frag.createSpan({ cls: "gistwise-danger", text });
-	window.requestAnimationFrame(() => span.closest(".setting-item")?.addClass("mod-warning", "gistwise-danger-row"));
-	return frag;
+function dangerRow(setting: Setting, text: string, run: () => void): void {
+	setting.settingEl.addClass("gistwise-danger-row");
+	setting.addButton((b) => b.setButtonText(text).setWarning().onClick(run));
 }
 
 /** A profile in one line: where it looks, its tags and its view. */
@@ -165,12 +163,13 @@ export class GistWiseSettingTab extends PluginSettingTab {
 					},
 					{
 						name: s.historyClear,
-						desc: dangerDesc(s.historyCount(this.plugin.history.size)),
-						action: () => {
-							this.plugin.history.clear();
-							this.plugin.panel?.refresh();
-							this.update();
-						},
+						desc: s.historyCount(this.plugin.history.size),
+						render: (setting: Setting) =>
+							dangerRow(setting, s.historyClearButton, () => {
+								this.plugin.history.clear();
+								this.plugin.panel?.refresh();
+								this.update();
+							}),
 					},
 				],
 			},
@@ -253,12 +252,14 @@ export class GistWiseSettingTab extends PluginSettingTab {
 				},
 				{
 					name: s.meaningRemove,
-					desc: dangerDesc(s.meaningRemoveDesc(mb)),
+					desc: s.meaningRemoveDesc(mb),
 					visible: () => m.installed,
-					action: () =>
-						void m.remove().then(() => {
-							new Notice(s.meaningRemoved);
-							this.update();
+					render: (setting: Setting) =>
+						dangerRow(setting, s.meaningRemoveButton, () => {
+							void m.remove().then(() => {
+								new Notice(s.meaningRemoved);
+								this.update();
+							});
 						}),
 				},
 			],

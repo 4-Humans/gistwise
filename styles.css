@@ -723,11 +723,12 @@ body.gistwise-stock-theme .gistwise-hl.gistwise-hl.is-current {
 /* The bar over the note: count, arrows, cross. It stands in a row of its own above the text, as Obsidian's own
    find bar does, not over the text: while it is there, the tab's content gets room above (the bar's own height,
    measured), the text moves down with the opening time and back up with the closing time. */
-.view-content.gistwise-has-bar {
+/* As heavy as Obsidian's own rule that takes the padding off a note's content (.workspace-leaf-content[data-type] .view-content), and one more. */
+.workspace-leaf-content[data-type] > .view-content.gistwise-has-bar {
 	padding-top: calc(var(--size-4-2) * 2 + var(--gistwise-hl-bar-h, 30px));
 	transition: padding-top var(--gistwise-motion-in) var(--gistwise-ease-in);
 }
-.view-content.gistwise-bar-gone {
+.workspace-leaf-content[data-type] > .view-content.gistwise-bar-gone {
 	transition: padding-top var(--gistwise-motion-out) var(--gistwise-ease-out);
 }
 .gistwise-hl-bar {
@@ -1276,10 +1277,7 @@ body.gistwise-stock-theme .gistwise-meaning-button.gistwise-meaning-button.is-ac
 	font-size: var(--font-ui-small);
 }
 
-/* Settings: a row that deletes (the search history, the model) has its name in the theme's error color. */
-.setting-item.gistwise-danger-row .setting-item-name {
-	color: var(--text-error);
-}
+/* Settings: a row that deletes (the search history, the model) has the theme's warning button; nothing of our own. */
 
 /* The panel moves between forms (src/ui/motion.ts): the layer with its outer shadow while it does. */
 .gistwise-shade {
