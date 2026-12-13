@@ -50,7 +50,7 @@ for (const [name, value] of Object.entries(pkg.overrides ?? {})) {
 }
 
 // The directory's review is stricter than eslint here (it fails on these even where the linter is silent).
-const banned = /document\.createElement|\.innerHTML|\.outerHTML|insertAdjacentHTML/;
+const banned = /\.createElement\(|\.innerHTML|\.outerHTML|insertAdjacentHTML/;
 const walk = (dir) =>
 	readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(join(dir, e.name)) : [join(dir, e.name)]));
 for (const file of walk("src").filter((f) => f.endsWith(".ts"))) {
