@@ -1277,8 +1277,7 @@ body.gistwise-stock-theme .gistwise-meaning-button.gistwise-meaning-button.is-ac
 }
 
 /* Settings: a row that deletes (the search history, the model) has its name in the theme's error color. */
-.setting-item.gistwise-danger-row .setting-item-name,
-.setting-item:has(.gistwise-danger) .setting-item-name {
+.setting-item.gistwise-danger-row .setting-item-name {
 	color: var(--text-error);
 }
 

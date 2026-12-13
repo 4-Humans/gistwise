@@ -2,7 +2,7 @@
 
 All notable changes to GistWise. Versions follow [Semantic Versioning](https://semver.org/).
 
-## 1.6.0 (unreleased)
+## 1.6.0 (2026-12-14)
 
 The search panel moves smoothly, stays out of the way on a computer and fits any phone screen.
 
