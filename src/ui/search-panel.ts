@@ -179,6 +179,18 @@ export class SearchPanel {
 		// Phones: the keyboard shrinks the visible part of the screen, and each view has its own top bar.
 		const vv = window.visualViewport;
 		if (vv) plugin.registerDomEvent(vv as unknown as Window, "resize", () => this.place());
+		// Android: the window keeps its height and Obsidian only sets --keyboard-height on the body as the keyboard comes and goes.
+		if (this.phone) {
+			let lastKh = this.keyboardHeight();
+			const kbObs = new MutationObserver(() => {
+				const kh = this.keyboardHeight();
+				if (Math.abs(kh - lastKh) < 1) return;
+				lastKh = kh;
+				this.place();
+			});
+			kbObs.observe(activeDocument.body, { attributes: true, attributeFilter: ["style", "class"] });
+			plugin.register(() => kbObs.disconnect());
+		}
 		if (this.phone) plugin.registerEvent(plugin.app.workspace.on("active-leaf-change", () => window.setTimeout(() => this.place(), 0)));
 		// Phones: the bottom bar slides back in after the keyboard goes; the magnifier follows it.
 		if (this.phone)
@@ -572,11 +584,27 @@ export class SearchPanel {
 
 	/** Phones: the on-screen keyboard is up. */
 	private keyboard(): boolean {
+		return this.keyboardTop() < window.innerHeight - KEYBOARD_MIN;
+	}
+
+	/** The keyboard's height as Obsidian gives it (--keyboard-height), 0 when there is none. */
+	private keyboardHeight(): number {
 		const body = activeDocument.body;
 		const kh = parseFloat(body.win.getComputedStyle(body).getPropertyValue("--keyboard-height"));
-		if (isFinite(kh) && kh > KEYBOARD_MIN) return true;
+		return isFinite(kh) && kh > KEYBOARD_MIN ? kh : 0;
+	}
+
+	/**
+	 * Phones: where the on-screen keyboard begins, from the top of the window (the window's height without one).
+	 * iPhones shrink the visible part of the window; Android keeps the window's height and Obsidian only gives
+	 * the keyboard's height, so it is taken off here.
+	 */
+	private keyboardTop(): number {
+		const h = window.innerHeight;
 		const vv = window.visualViewport;
-		return !!vv && window.innerHeight - (vv.height + vv.offsetTop) > KEYBOARD_MIN;
+		const seen = vv ? Math.min(h, vv.height + vv.offsetTop) : h;
+		const kh = this.keyboardHeight();
+		return Math.min(seen, kh > 0 ? h - kh : h);
 	}
 
 	/**
@@ -663,6 +691,8 @@ export class SearchPanel {
 		const vv = window.visualViewport;
 		const view = { w: window.innerWidth, h: vv ? Math.min(window.innerHeight, vv.height + vv.offsetTop) : window.innerHeight };
 		if (this.phone) {
+			// Above the keyboard, whichever way the phone tells of it.
+			view.h = Math.min(view.h, this.keyboardTop());
 			this.measureFab();
 			if (!this.fieldH) this.measureField();
 			this.placeFab(view);
