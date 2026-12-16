@@ -114,6 +114,17 @@ These rows show only in the desktop app, where agents run. The tool reads your n
 - The plugin writes files only when you ask: in **AI agents**, `gistwise.mjs` in its own folder and the GistWise section in `CLAUDE.md` or `AGENTS.md` at the top of the vault; in **Search by meaning**, `meaning.bin` (thematic model) or the folder `meaning-precise` (contextual model, with the vectors of what it has read and, on computers, `ort.wasm` for the tool for agents) in its own folder. The thematic model's reading of your notes is kept in memory only.
 - The tool for agents runs outside Obsidian, only when an agent starts it. It reads the notes of the vault and keeps its index outside the vault, in the computer's cache folder (`%LOCALAPPDATA%\gistwise` on Windows, `~/.cache/gistwise` elsewhere).
 
+## Part of one family
+
+Lucent Glass, Lucent Glass Studio, GistWise and Graph Color Legend are made by 4 Humans to work together. Each one works on its own; together they look and behave as one.
+
+- **[Lucent Glass](https://github.com/4-Humans/lucent-glass)**, a glass theme for Obsidian. It styles the GistWise search panel and button, and the chosen line in Graph Color Legend glows like any other selected item.
+- **[Lucent Glass Studio](https://github.com/4-Humans/lucent-glass-studio)**, the settings of the theme: looks, glass, background, highlight. Its page *Where it glows* covers GistWise and Graph Color Legend too.
+- **[GistWise](https://github.com/4-Humans/gistwise)**, search for people and AI agents. On a phone with Lucent Glass, hold the search button to bring it above your note.
+- **[Graph Color Legend](https://github.com/4-Humans/graph-color-legend)**, the legend and control panel of your graph's colours.
+
+Update them together: when a feature spans two of them, it needs the new version of both.
+
 ## License
 
 [Apache License 2.0](LICENSE), © 2026 [4 Humans](https://4humans.io). See [NOTICE](NOTICE) for the software it includes and [THIRD-PARTY-LICENSES](THIRD-PARTY-LICENSES) for their licenses.

@@ -2,6 +2,10 @@
 
 All notable changes to GistWise. Versions follow [Semantic Versioning](https://semver.org/).
 
+## 1.6.3 (2026-12-16)
+
+- **One family.** The README now says how GistWise works together with Lucent Glass, Lucent Glass Studio and Graph Color Legend. Nothing else changed.
+
 ## 1.6.2 (2026-12-16)
 
 - **The panel fits near the bottom of the window.** On a computer, the open panel moves up when there is not enough room below, and its handle and field are never squeezed. Closed, it goes back to its place.
