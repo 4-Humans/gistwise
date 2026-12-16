@@ -3,7 +3,7 @@ import { t } from "../i18n";
 import type GistWisePlugin from "../main";
 import { fitRows, watchRows } from "./fit";
 import { bezier, Mover, times } from "./motion";
-import { Anchor, anchorOf, placeBox, readAnchor } from "./place";
+import { Anchor, anchorOf, openBox, placeBox, readAnchor } from "./place";
 import { SearchView } from "./search-view";
 
 const KEY_PLACE = "gistwise-place";
@@ -22,6 +22,10 @@ const BAR_HEIGHT = 48;
 /** Computers: below the tab bar and the note's own header line, when no header is found. */
 const DEFAULT_TOP_OFFSET = 88;
 const DRAG_THRESHOLD = 4;
+/** Computers: the height the open panel wants under its field's top; at the window's bottom it is shown higher for it (1.6.2). */
+const OPEN_ROOM = 360;
+/** Computers: a press on the panel's empty places carries it; on these it does not (what a press on them does is as in 1.6.1). */
+const OWN_PRESS = "button, input, textarea, select, a, .gistwise-grip, .gistwise-field, .gistwise-item, .gistwise-results, .gistwise-builder";
 /** On phones: how long the magnifier is held before it can be moved (100 ms of nothing, then the ring fills). */
 const HOLD_MS = 450;
 /** The ring starts this late, so a short tap does not light it. */
@@ -68,6 +72,12 @@ export class SearchPanel {
 	private collapsed: boolean;
 	private active = false;
 	private justMoved = false;
+	/** Computers: the open panel is shown higher than its place, for room (1.6.2). */
+	private openRaised = false;
+	/** Computers: the open panel was carried up or down by hand: it stays where it was put until it closes (1.6.2). */
+	private handPlaced = false;
+	/** A move that was pressed and not let go yet: stops it without keeping the new place (1.6.2). */
+	private cancelMove: (() => void) | null = null;
 	private readonly phone = Platform.isMobile;
 	private readonly placeKey = Platform.isMobile ? KEY_PLACE_PHONE : KEY_PLACE;
 	private fabSize = FAB_PHONE;
@@ -138,8 +148,18 @@ export class SearchPanel {
 			if (!(target instanceof Element)) return;
 			if (target.closest("button, input, .gistwise-grip, .gistwise-item, .gistwise-results")) return;
 			e.preventDefault();
+			// Computers: a press on an empty place may carry the panel; the cursor goes to the field when it is let go unmoved (armMove).
+			if (!this.phone && !target.closest(OWN_PRESS)) return;
 			this.view.focus();
 		});
+		// Computers: the panel is carried by its grip and by its empty places too, with the left button (1.6.2).
+		if (!this.phone) {
+			this.el.addEventListener("pointerdown", (e) => {
+				const target = e.target;
+				if (e.button !== 0 || !(target instanceof Element) || target.closest(OWN_PRESS)) return;
+				this.armMove(e, this.el, () => this.view.focus());
+			});
+		}
 
 		// Phones: the folded panel, a round button with a magnifier. It is a layer of its own, so the field
 		// and the button can cross-fade. Named for screen readers by hidden text, not aria-label, so no tooltip
@@ -270,6 +290,7 @@ export class SearchPanel {
 
 	resetPlace(): void {
 		this.anchor = null;
+		this.handPlaced = false;
 		this.save(this.placeKey, null);
 		this.place();
 	}
@@ -279,10 +300,12 @@ export class SearchPanel {
 	}
 
 	destroy(): void {
+		// A press still held is dropped first: dropping it may start the ring's fade timer, cleared just below.
+		this.mover.stop();
+		this.cancelMove?.();
 		if (this.navTimer !== null) window.clearTimeout(this.navTimer);
 		if (this.ringTimer !== null) window.clearTimeout(this.ringTimer);
 		if (this.kbTimer !== null) window.clearTimeout(this.kbTimer);
-		this.mover.stop();
 		this.resizeObs?.disconnect();
 		this.listFit?.disconnect();
 		for (const b of this.headerButtons.values()) b.remove();
@@ -324,6 +347,11 @@ export class SearchPanel {
 	/** Puts the classes for the form now asked for, and moves from the form on screen to it. */
 	private render(): void {
 		const to = this.form();
+		if (to !== "panel") {
+			// Computers: closed, the open panel's own place counts again; a move still pressed is dropped (1.6.2).
+			this.handPlaced = false;
+			if (!this.phone) this.cancelMove?.();
+		}
 		const from = this.shown;
 		this.view.setShortPlaceholder(this.phone || !this.active);
 		if (from === to) {
@@ -777,7 +805,12 @@ export class SearchPanel {
 			return;
 		}
 		const width = this.width();
-		const box = placeBox(this.anchor ?? this.defaultAnchor(), width, BAR_HEIGHT, view);
+		const anchor = this.anchor ?? this.defaultAnchor();
+		if (this.shown !== "panel") this.handPlaced = false;
+		// Open at the window's bottom, the panel is shown higher, so that its list has room; its place stays (1.6.2).
+		const open = this.shown === "panel" && !this.handPlaced;
+		const box = open ? openBox(anchor, width, BAR_HEIGHT, OPEN_ROOM, view) : placeBox(anchor, width, BAR_HEIGHT, view);
+		this.openRaised = open && "raised" in box && box.raised === true;
 		this.el.setCssProps({
 			"--gistwise-left": `${box.left}px`,
 			"--gistwise-top": `${box.top}px`,
@@ -805,9 +838,14 @@ export class SearchPanel {
 	 * On phones the magnifier is first held for a moment: a tap opens the field, a quick swipe stays
 	 * Obsidian's own gesture, and only a press that rests picks the magnifier up. The ring around it
 	 * starts after 100 ms and fills by the time it is picked up; let go earlier, it fades where it stood.
+	 * `onTap`: what a press let go without moving does (computers: the panel's empty places put the cursor in the field).
 	 */
-	private armMove(e: PointerEvent, handle: HTMLElement): void {
+	private armMove(e: PointerEvent, handle: HTMLElement, onTap?: () => void): void {
 		if (e.button !== 0) return;
+		// A second finger while the first one holds the magnifier: the first gesture goes on, untouched.
+		if (this.phone && !e.isPrimary) return;
+		// An unfinished earlier press is dropped before this one sets its own marks.
+		this.cancelMove?.();
 		const win = handle.win;
 		const startX = e.clientX;
 		const startY = e.clientY;
@@ -872,6 +910,13 @@ export class SearchPanel {
 			win.removeEventListener("pointerup", end);
 			win.removeEventListener("pointercancel", end);
 			win.removeEventListener("touchmove", keep, true);
+			if (this.cancelMove === cancel) this.cancelMove = null;
+		};
+		// Dropped before it is let go (the panel closes, the plugin is turned off): no new place, no tap.
+		const cancel = (): void => {
+			stop();
+			target.removeClass("is-moving");
+			this.justMoved = false;
 		};
 		const end = (ev: PointerEvent): void => {
 			if (ev.pointerId !== e.pointerId) return;
@@ -886,6 +931,7 @@ export class SearchPanel {
 			if (!moving) {
 				// Held but not moved: the tap that follows does not open the search.
 				window.setTimeout(() => (this.justMoved = false), 300);
+				if (ev.type === "pointerup") onTap?.();
 				return;
 			}
 			// Cut off by the system (a call, a system gesture): it goes back where it was.
@@ -897,7 +943,14 @@ export class SearchPanel {
 			this.justMoved = true;
 			// The click, if any, comes right after pointerup.
 			window.setTimeout(() => (this.justMoved = false), 300);
-			this.anchor = anchorOf(left, top, width, { w: window.innerWidth, h: window.innerHeight });
+			const anchor = anchorOf(left, top, width, { w: window.innerWidth, h: window.innerHeight });
+			if (!this.phone && this.shown === "panel") {
+				// The open panel shown higher than its place: carried only sideways, its place keeps its height (1.6.2).
+				// Carried up or down: it stays where it was put until it closes.
+				if (Math.abs(top - rect.top) >= DRAG_THRESHOLD) this.handPlaced = true;
+				else if (this.openRaised) anchor.top = (this.anchor ?? this.defaultAnchor()).top;
+			}
+			this.anchor = anchor;
 			this.save(this.placeKey, this.anchor);
 			// Found it without the hint: no need to show it.
 			if (this.phone) this.save(KEY_DRAG_HINT, true);
@@ -907,6 +960,7 @@ export class SearchPanel {
 		win.addEventListener("pointerup", end);
 		win.addEventListener("pointercancel", end);
 		if (hold) win.addEventListener("touchmove", keep, { capture: true, passive: false });
+		this.cancelMove = cancel;
 	}
 
 	/**

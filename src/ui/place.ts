@@ -18,6 +18,22 @@ export interface Box {
 
 const MARGIN = 8;
 
+/**
+ * A computer's open panel: at its place when there is room below the field for the open panel,
+ * otherwise shown higher, just as much as the open panel needs (never past the window's top).
+ * The anchor, the place the panel is kept at, is not changed: closed and opened again, the panel
+ * starts from its place. `openRoom` is the height the open panel wants; in a low window it gets
+ * what the window has, but never less than the field's row.
+ */
+export function openBox(anchor: Anchor, width: number, barHeight: number, openRoom: number, view: { w: number; h: number }): Box & { raised: boolean } {
+	const box = placeBox(anchor, width, barHeight, view);
+	const h = Math.max(0, view.h);
+	const want = Math.max(barHeight, Math.min(openRoom, h - 2 * MARGIN));
+	if (box.room >= want) return { ...box, raised: false };
+	const top = Math.max(0, Math.round(h - MARGIN - want));
+	return { left: box.left, top, room: Math.max(barHeight, Math.round(h - top - MARGIN)), raised: top < box.top };
+}
+
 /** The panel's box for an anchor, kept inside the window with its field always in reach. */
 export function placeBox(anchor: Anchor, width: number, barHeight: number, view: { w: number; h: number }): Box {
 	const w = Math.max(0, view.w);

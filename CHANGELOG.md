@@ -2,6 +2,12 @@
 
 All notable changes to GistWise. Versions follow [Semantic Versioning](https://semver.org/).
 
+## 1.6.2 (2026-12-16)
+
+- **The panel fits near the bottom of the window.** On a computer, the open panel moves up when there is not enough room below, and its handle and field are never squeezed. Closed, it goes back to its place.
+- **Drag it by any empty spot.** Hold the left mouse button on an empty part of the panel and move it. A click there without moving puts the cursor in the field. Moved up or down, the panel stays where you put it; moved only sideways, it keeps its height.
+- **Holding the search button on a phone.** A second finger no longer interrupts a hold on the floating button.
+
 ## 1.6.1 (2026-12-14)
 
 - The panel's shadow layer is made with Obsidian's own helper, as the community directory asks; nothing changes on screen.

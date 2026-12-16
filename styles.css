@@ -121,6 +121,15 @@ body.gistwise-stock-theme .gistwise-panel.is-active:not(.is-phone) {
 .gistwise-panel.is-moving .gistwise-grip {
 	opacity: 0.8;
 }
+/* Computers: the grip and the field keep their height; a short room is taken from the list (1.6.2). */
+.gistwise-panel:not(.is-phone) > .gistwise-grip,
+.gistwise-panel:not(.is-phone) .gistwise-bar {
+	flex-shrink: 0;
+}
+/* Computers: a window lower than the panel's head clips it from below; showing the chosen result does not scroll the head away (1.6.2). */
+.gistwise-panel:not(.is-phone) {
+	overflow: clip;
+}
 
 /* Resting: only the field. Active: the results open below it and take what is left of the room. */
 .gistwise-panel:not(.is-active) .gistwise-body {

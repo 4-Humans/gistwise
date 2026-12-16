@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { QueryHistory, placeBox, anchorOf, readAnchor, ALL, allProfile, findProfile, makeProfile, parseTags, readProfiles, searchOptions, uniqueName, EMPHASIS } from "./ui.bundle.mjs";
+import { QueryHistory, placeBox, openBox, anchorOf, readAnchor, ALL, allProfile, findProfile, makeProfile, parseTags, readProfiles, searchOptions, uniqueName, EMPHASIS } from "./ui.bundle.mjs";
 
 let saved = null;
 const h = new QueryHistory(["b", "a", "b", "", 5], 3, (x) => (saved = [...x]));
@@ -81,6 +81,22 @@ assert.equal(placeBox(a, 760, 48, view).left, 420);
 assert.equal(readAnchor(null), null);
 assert.equal(readAnchor({ cx: "1", top: 0 }), null);
 assert.deepEqual(readAnchor({ cx: 2, top: -1 }), { cx: 1, top: 0 });
+
+// The open panel on a computer: shown higher only when there is not room for it below the field (1.6.2).
+const pc = { w: 1536, h: 912 };
+let o = openBox({ cx: 0.75, top: 847 / 912 }, 760, 48, 360, pc);
+assert.deepEqual([o.top, o.room, o.raised], [912 - 8 - 360, 360, true], "at the window's bottom: raised just enough for the open panel");
+assert.equal(o.left, placeBox({ cx: 0.75, top: 847 / 912 }, 760, 48, pc).left, "raised, not moved sideways");
+o = openBox({ cx: 0.5, top: 0.4 }, 760, 48, 360, pc);
+assert.equal(o.raised, false, "room enough in the middle: at its place");
+assert.equal(o.top, Math.round(0.4 * 912));
+o = openBox({ cx: 0.5, top: 0 }, 760, 48, 360, pc);
+assert.deepEqual([o.top, o.raised], [0, false], "at the top: at its place");
+o = openBox({ cx: 0.5, top: 0.9 }, 760, 48, 360, { w: 800, h: 300 });
+assert.deepEqual([o.top, o.room, o.raised], [8, 284, true], "a low window: all the window has, below the top margin");
+o = openBox({ cx: 0.5, top: 0.9 }, 760, 48, 360, { w: 800, h: 50 });
+assert.equal(o.room >= 48, true, "never less than the field's row");
+assert.equal(o.top >= 0, true, "never past the window's top");
 
 // Profiles: what reaches the engine, names, finding by name, reading saved data.
 {
