@@ -2,6 +2,10 @@
 
 All notable changes to GistWise. Versions follow [Semantic Versioning](https://semver.org/).
 
+## 1.6.5 (2026-12-16)
+
+- **Family links.** In the README, [Lucent Glass](https://community.obsidian.md/themes/lucent-glass), [Lucent Glass Studio](https://community.obsidian.md/plugins/lucent-glass-studio) and [Graph Color Legend](https://community.obsidian.md/plugins/graph-color-legend) now open their pages in the Obsidian community catalog. Nothing else changed.
+
 ## 1.6.4 (2026-12-16)
 
 - **One family.** The README says how GistWise works together with [Lucent Glass](https://community.obsidian.md/themes/lucent-glass), [Lucent Glass Studio](https://community.obsidian.md/plugins/lucent-glass-studio) and [Graph Color Legend](https://community.obsidian.md/plugins/graph-color-legend). The plugin itself is the same as in 1.6.2.
