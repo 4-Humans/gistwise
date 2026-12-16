@@ -4,11 +4,11 @@ All notable changes to GistWise. Versions follow [Semantic Versioning](https://s
 
 ## 1.6.4 (2026-12-16)
 
-- **One family.** The README says how GistWise works together with Lucent Glass, Lucent Glass Studio and Graph Color Legend. The plugin itself is the same as in 1.6.2.
+- **One family.** The README says how GistWise works together with [Lucent Glass](https://github.com/4-Humans/lucent-glass), [Lucent Glass Studio](https://github.com/4-Humans/lucent-glass-studio) and [Graph Color Legend](https://github.com/4-Humans/graph-color-legend). The plugin itself is the same as in 1.6.2.
 
 ## 1.6.3 (2026-12-16)
 
-- **One family.** The README now says how GistWise works together with Lucent Glass, Lucent Glass Studio and Graph Color Legend. Nothing else changed.
+- **One family.** The README now says how GistWise works together with [Lucent Glass](https://github.com/4-Humans/lucent-glass), [Lucent Glass Studio](https://github.com/4-Humans/lucent-glass-studio) and [Graph Color Legend](https://github.com/4-Humans/graph-color-legend). Nothing else changed.
 
 ## 1.6.2 (2026-12-16)
 
