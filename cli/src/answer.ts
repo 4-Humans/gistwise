@@ -68,6 +68,15 @@ function noteLines(vault: DiskVault, path: string): string[] {
 	return vault.content(path).split(/\r?\n/);
 }
 
+/** When the note was last changed, as a date: an agent weighs an old note against a newer one. */
+function changedOn(vault: DiskVault, path: string): string {
+	const t = vault.notes.get(path)?.mtime;
+	if (!t) return "";
+	const d = new Date(t);
+	const p = (x: number): string => String(x).padStart(2, "0");
+	return ` ${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+
 function where(r: Result): string {
 	return r.heading && r.heading !== r.title ? `${r.path} › ${r.heading}` : r.path;
 }
@@ -127,7 +136,7 @@ export function searchAnswer(vault: DiskVault, a: SearchArgs): string {
 	for (const r of page) {
 		const n = offset + shown + 1;
 		const also = r.alsoIn?.length ? ` (same in: ${r.alsoIn.join(", ")})` : "";
-		const line = `${n}. ${where(r)} ${span(r.startLine, r.endLine)} ~${r.tokens}t${r.meaning !== undefined ? ` ${r.meaning}%` : ""}${r.missing.length ? ` (no: ${r.missing.join(", ")})` : ""}${also}`;
+		const line = `${n}. ${where(r)} ${span(r.startLine, r.endLine)}${changedOn(vault, r.path)} ~${r.tokens}t${r.meaning !== undefined ? ` ${r.meaning}%` : ""}${r.missing.length ? ` (no: ${r.missing.join(", ")})` : ""}${also}`;
 		if (a.text) {
 			const body = noteLines(vault, r.path).slice(r.startLine, r.endLine + 1).join("\n").trim();
 			if (!w.add(line)) break;

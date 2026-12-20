@@ -13,7 +13,7 @@ export function agentInstructions(run: string, lang: string, vault?: string): st
 	if (lang === "ru") {
 		return `## Поиск по хранилищу (GistWise)
 Порядок: если в хранилище есть карта или указатель (index.md и т. п.), сначала загляни туда; дальше ищи GistWise и читай только нужный раздел, а не заметку целиком; поиск по точным строкам (grep) — когда нужна точная строка или код.
-- \`${run} search "слова"${v}\` — пути, строки, размер в токенах и строки с совпадениями; формы слов и опечатки учитываются; \`--text\` добавляет текст.
+- \`${run} search "слова"${v}\` — пути, строки, дата изменения, размер в токенах и строки с совпадениями; формы слов и опечатки учитываются; \`--text\` добавляет текст.
 - \`${run} read "заметка" --heading "заголовок"${v}\` — один раздел; \`--from N --to N\` — строки.
 - \`${run} outline "папка или заметка"${v}\` — карта папок или заголовков с размерами.
 - \`${run} profiles${v}\` — профили поиска из плагина; \`search ... --profile "имя"\` ищет только в его папках и метках.
@@ -21,7 +21,7 @@ export function agentInstructions(run: string, lang: string, vault?: string): st
 	}
 	return `## Vault search (GistWise)
 Order: if the vault has a map or index note (index.md or the like), look there first; then search with GistWise and read only the section you need, not the whole note; exact string search (grep) is for exact strings and code.
-- \`${run} search "words"${v}\` — paths, line ranges, token sizes and matching lines; word forms and typos are handled; \`--text\` adds the text.
+- \`${run} search "words"${v}\` — paths, line ranges, date changed, token sizes and matching lines; word forms and typos are handled; \`--text\` adds the text.
 - \`${run} read "note" --heading "heading"${v}\` — one section; \`--from N --to N\` for lines.
 - \`${run} outline "folder or note"${v}\` — map of folders or headings with sizes.
 - \`${run} profiles${v}\` — search profiles made in the plugin; \`search ... --profile "name"\` looks only in its folders and tags.
