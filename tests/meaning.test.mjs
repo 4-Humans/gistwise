@@ -225,39 +225,3 @@ console.log("meaning 1.2.0: ok");
 }
 
 console.log("meaning 1.3.0: ok");
-
-// 1.7.0: what an index says a note is ("- [[Note]] — what it is") is read with the note's title.
-{
-	const e = new Engine();
-	const index = "# Указатель\n\n- [[Экспорт бесед Claude]] — выгрузка бесед с другого аккаунта и карта «беседа → проект».\n- [[Кот]] — кот.\n";
-	e.addNote({ path: "wiki/Экспорт бесед Claude.md", title: "Экспорт бесед Claude", aliases: [], tags: [], props: {}, content: "# Как\n\nФайл conversations.json." });
-	e.setMeaning({ dims: 2, bySection: true, partText: (about, text) => `${about}\n${text}` });
-	const before = e.pendingTexts(100).map((x) => x.text);
-	assert.ok(!before.some((t) => t.includes("выгрузка")), before.join(" | "));
-	e.putVectors(e.pendingTexts(100).map((x) => [x.id, quantize(new Float32Array([0, 1]))]));
-	// The index comes later: the note's own block is read again, with what the index says.
-	e.addNote({ path: "index.md", title: "index", aliases: [], tags: [], props: {}, content: index });
-	const texts = e.pendingTexts(100).map((x) => x.text);
-	assert.ok(texts.includes("Экспорт бесед Claude. выгрузка бесед с другого аккаунта и карта «беседа → проект»."), texts.join(" | "));
-	assert.ok(!texts.some((t) => t.startsWith("Экспорт бесед Claude — ") || t.startsWith("Экспорт бесед Claude\nФайл") ), "its sections are not read again");
-	assert.ok(!texts.some((t) => t.startsWith("Кот")), "two words say too little; no note Кот anyway");
-	// The note is found by what the index says, by meaning.
-	// The index's own long section is read too; here it stands for a part about many notes, not close to the query.
-	const say = (t) => (/^Экспорт бесед Claude\. выгрузк/.test(t) ? new Float32Array([1, 0]) : new Float32Array([0, 1]));
-	e.putVectors(e.pendingTexts(100).map((x) => [x.id, quantize(say(x.text))]));
-	const queryVectors = new Map([["как сохранить переписку", new Float32Array([1, 0])]]);
-	const r = e.search("как сохранить переписку", { meaning: true, granularity: "section", queryVectors, wordsWeight: { all: 0, some: 0 } });
-	assert.equal(r.results[0]?.path, "wiki/Экспорт бесед Claude.md", JSON.stringify(r.results.map((x) => x.path)));
-	// Saved and loaded: the same text.
-	const copy = new Engine();
-	assert.ok(copy.importState(JSON.parse(JSON.stringify(e.exportState()))));
-	copy.setMeaning({ dims: 2, bySection: true, partText: (about, text) => `${about}\n${text}` });
-	assert.ok(copy.pendingTexts(100).some((x) => x.text.includes("выгрузка бесед")));
-	// The index line is gone: the note's own block is no longer read.
-	e.addNote({ path: "index.md", title: "index", aliases: [], tags: [], props: {}, content: "# Указатель\n" });
-	assert.ok(!e.pendingTexts(100).some((x) => x.text.includes("выгрузка")));
-	e.removeNote("index.md");
-	assert.equal(e.search("как сохранить переписку", { meaning: true, granularity: "section", queryVectors, wordsWeight: { all: 0, some: 0 } }).results[0]?.path ?? null, null);
-}
-
-console.log("meaning 1.7.0: ok");

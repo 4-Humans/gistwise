@@ -3,7 +3,7 @@ import { estimateTokens, fold, Token, tokenize, words } from "../text/fold";
 import { switchLayout } from "../text/layout";
 import { detectLang, Lang } from "../text/lang";
 import { stemKey, stemKeys } from "../text/stem";
-import { linkKey, linkTargets, parseNote, RawSection, saidAbout } from "./markdown";
+import { linkTargets, parseNote, RawSection } from "./markdown";
 import { isEmptyQuery, parseAlternatives, parseQuery, ParsedQuery, PropFilter, queryParts } from "./query";
 
 export type Field = "title" | "alias" | "heading" | "tag" | "prop" | "path" | "body";
@@ -39,10 +39,6 @@ interface NoteRec {
 	lineCount: number;
 	/** Title, aliases, tags and description: what the note is about, read with each of its parts in search by meaning. */
 	about: string;
-	/** The name other notes link to it by (see linkKey). */
-	key: string;
-	/** What this note says about notes it lists ("- [[Note]] — what it is"): their key and the words. */
-	said: [string, string][];
 	/** The language most of the note is written in, when its words tell. */
 	lang: Lang | null;
 }
@@ -59,7 +55,7 @@ interface Block {
 	keys: string[];
 	/** The language whose rules gave this block's words their common forms. */
 	lang: Lang | null;
-	/** For the note's own block: title, aliases and tags, and what other notes say it is, read for search by meaning. */
+	/** For the note's own block: title, aliases and tags, read for search by meaning. */
 	about?: string;
 }
 
@@ -168,7 +164,7 @@ interface Variant {
 }
 
 const BLOCK_KINDS: Block["kind"][] = ["meta", "heading", "text", "code"];
-const STATE_VERSION = 5;
+const STATE_VERSION = 4;
 
 type StateBlock = [id: number, section: number, kind: number, startLine: number, endLine: number, text: string, len: number, lang: Lang | null];
 
@@ -186,7 +182,6 @@ export interface EngineState {
 		lineCount: number;
 		blocks: StateBlock[];
 		about?: string;
-		said?: [string, string][];
 	}[];
 	/** For each word: block id followed by its count in every field, repeated. */
 	postings: Record<string, number[]>;
@@ -213,8 +208,6 @@ export const MEANING_MIN = 20;
 /** Nor those much further than the closest one: less than this share of its closeness. */
 const MEANING_FROM_TOP = 0.6;
 const META_IN_PARTS = 0.9;
-/** What other notes say a note is (index lines): at most so many, read with its title. */
-const SAID_MAX = 3;
 
 /** A unit-length vector as signed bytes, the way the index keeps it. */
 export function quantize(v: Float32Array): Int8Array {
@@ -366,10 +359,6 @@ export class Engine {
 	private model: Embedder | null = null;
 	private vecs = new Map<number, Int8Array>();
 	private pending = new Set<number>();
-	/** For each linked name: the notes that say what it is, and what they say. */
-	private saidTo = new Map<string, Map<string, string[]>>();
-	/** Notes by the name links use for them. */
-	private byKey = new Map<string, Set<string>>();
 	/** How many blocks are in each language: a query's words are put in their common form by the rules of each. */
 	private langs = new Map<Lang, number>();
 	/** The words of the query being searched, in lower case as typed (accents kept), by their folded form. */
@@ -392,7 +381,7 @@ export class Engine {
 	}
 
 	addNote(input: NoteInput): void {
-		const old = this.drop(input.path);
+		this.removeNote(input.path);
 		const parsed = parseNote(input.content, input.title);
 		const foldedPath = fold(input.path);
 		const note: NoteRec = {
@@ -407,12 +396,9 @@ export class Engine {
 			blocks: [],
 			lineCount: input.content.split("\n").length,
 			about: input.title,
-			key: linkKey(input.path),
-			said: saidAbout(input.content),
 			lang: null,
 		};
 		this.notes.set(input.path, note);
-		this.register(note);
 		this.sectionCount += parsed.sections.length;
 
 		// The note's own block: title, aliases, tags, properties, folders.
@@ -428,70 +414,13 @@ export class Engine {
 		const about = aboutOf(input.title, input.aliases, input.tags, input.props);
 		note.about = about;
 		note.lang = detectLang(words(parsed.blocks.map((b) => b.text).join("\n")));
-		this.addBlock(note, "meta", 0, parsed.sections[0]?.startLine ?? 0, parsed.sections[0]?.startLine ?? 0, input.title, meta, this.metaAbout(note));
+		this.addBlock(note, "meta", 0, parsed.sections[0]?.startLine ?? 0, parsed.sections[0]?.startLine ?? 0, input.title, meta, about);
 
 		for (const b of parsed.blocks) {
 			const field: Field = b.kind === "heading" ? "heading" : "body";
 			this.addBlock(note, b.kind, b.section, b.startLine, b.endLine, b.text, [[field, b.text]]);
 		}
 		this.queueMeaning(note);
-		this.refreshSaid([...(old?.said ?? []), ...note.said].map(([k]) => k), note.path);
-	}
-
-	/** Puts a note in the lists of names and of what notes say about others. */
-	private register(note: NoteRec): void {
-		let paths = this.byKey.get(note.key);
-		if (!paths) this.byKey.set(note.key, (paths = new Set()));
-		paths.add(note.path);
-		for (const [k, text] of note.said) {
-			let from = this.saidTo.get(k);
-			if (!from) this.saidTo.set(k, (from = new Map()));
-			const list = from.get(note.path);
-			if (list) list.push(text);
-			else from.set(note.path, [text]);
-		}
-	}
-
-	private unregister(note: NoteRec): void {
-		const paths = this.byKey.get(note.key);
-		paths?.delete(note.path);
-		if (paths?.size === 0) this.byKey.delete(note.key);
-		for (const [k] of note.said) {
-			const from = this.saidTo.get(k);
-			from?.delete(note.path);
-			if (from?.size === 0) this.saidTo.delete(k);
-		}
-	}
-
-	/** What a note's own block is read as: what it is about, then what other notes say it is. */
-	private metaAbout(note: NoteRec): string {
-		const from = this.saidTo.get(note.key);
-		if (!from) return note.about;
-		const texts: string[] = [];
-		for (const path of [...from.keys()].sort()) {
-			if (path === note.path) continue;
-			for (const t of from.get(path) ?? []) if (!texts.includes(t)) texts.push(t);
-		}
-		if (texts.length === 0) return note.about;
-		return `${note.about}. ${texts.slice(0, SAID_MAX).join(". ")}`;
-	}
-
-	/** After a note that says what others are was added or removed: their own blocks are read again if what is said changed. */
-	private refreshSaid(keys: string[], except: string): void {
-		for (const k of new Set(keys)) {
-			for (const path of this.byKey.get(k) ?? []) {
-				if (path === except) continue;
-				const note = this.notes.get(path);
-				const meta = note?.blocks.find((b) => b.kind === "meta");
-				if (!note || !meta) continue;
-				const about = this.metaAbout(note);
-				if (about === meta.about) continue;
-				meta.about = about;
-				this.vecs.delete(meta.id);
-				this.pending.delete(meta.id);
-				if (this.model && (!this.model.bySection || about !== note.about)) this.pending.add(meta.id);
-			}
-		}
 	}
 
 	private addBlock(note: NoteRec, kind: Block["kind"], section: number, startLine: number, endLine: number, text: string, parts: [Field, string][], about?: string): void {
@@ -538,14 +467,8 @@ export class Engine {
 	}
 
 	removeNote(path: string): void {
-		const note = this.drop(path);
-		if (note) this.refreshSaid(note.said.map(([k]) => k), path);
-	}
-
-	/** Takes a note out of the index; what it said about others stays to be refreshed by the caller. */
-	private drop(path: string): NoteRec | undefined {
 		const note = this.notes.get(path);
-		if (!note) return undefined;
+		if (!note) return;
 		for (const b of note.blocks) {
 			for (const k of b.keys) {
 				const p = this.postings.get(k);
@@ -565,8 +488,6 @@ export class Engine {
 		}
 		this.sectionCount -= note.sections.length;
 		this.notes.delete(path);
-		this.unregister(note);
-		return note;
 	}
 
 	renameNote(oldPath: string, input: NoteInput): void {
@@ -580,8 +501,6 @@ export class Engine {
 		this.postings.clear();
 		this.vecs.clear();
 		this.pending.clear();
-		this.saidTo.clear();
-		this.byKey.clear();
 		this.langs.clear();
 		this.totalLen = 0;
 		this.sectionCount = 0;
@@ -605,7 +524,6 @@ export class Engine {
 				sections: n.sections.map((s) => [s.heading, s.level, s.startLine, s.endLine] as [string, number, number, number]),
 				lineCount: n.lineCount,
 				about: n.about,
-				said: n.said,
 				blocks: n.blocks.map((b) => [b.id, b.section, kinds.indexOf(b.kind), b.startLine, b.endLine, b.text, b.len, b.lang] as StateBlock),
 			})),
 			postings: Object.fromEntries([...this.postings].map(([k, m]) => [k, [...m].flatMap(([id, arr]) => [id, ...arr])])),
@@ -630,12 +548,9 @@ export class Engine {
 				blocks: [],
 				lineCount: n.lineCount,
 				about: n.about ?? [n.title, ...n.tags.map((t) => t.replace(/[/_-]/g, " "))].join(". "),
-				key: linkKey(n.path),
-				said: Array.isArray(n.said) ? n.said : [],
 				lang: null,
 			};
 			this.notes.set(n.path, note);
-			this.register(note);
 			this.sectionCount += note.sections.length;
 			for (const [id, section, kind, startLine, endLine, text, len, lang] of n.blocks) {
 				const block: Block = { id, note, section, kind: BLOCK_KINDS[kind] ?? "text", startLine, endLine, text, len, keys: [], lang: lang ?? null };
@@ -645,11 +560,6 @@ export class Engine {
 				this.totalLen += len;
 				if (block.lang) this.langs.set(block.lang, (this.langs.get(block.lang) ?? 0) + 1);
 			}
-		}
-		// What notes say about each other is known once all are in.
-		for (const note of this.notes.values()) {
-			const meta = note.blocks.find((b) => b.kind === "meta");
-			if (meta) meta.about = this.metaAbout(note);
 			this.queueMeaning(note);
 		}
 		const width = FIELDS.length + 1;
@@ -710,8 +620,6 @@ export class Engine {
 		}
 		const seen = new Set<number>();
 		for (const b of note.blocks) {
-			// A model that reads sections whole reads the note's own block only when other notes say what it is.
-			if (b.kind === "meta" && b.about !== undefined && b.about !== note.about) this.pending.add(b.id);
 			if ((b.kind !== "text" && b.kind !== "heading") || seen.has(b.section)) continue;
 			seen.add(b.section);
 			this.pending.add(b.id);
